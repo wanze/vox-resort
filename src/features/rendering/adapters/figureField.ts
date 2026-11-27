@@ -60,25 +60,27 @@ const STANDING_GESTURE_CHANCE = 0.35;
 // From hanging, not from the lap: the same height at the chest as a sitter's gesture.
 const STANDING_GESTURE_LIFT = SIT_ARMS + GESTURE_LIFT;
 
-// Waiting in line, a slot of ~19 real seconds holds by chance a look at the phone, a look round
-// or shifting foot to foot, over a share of it; whatever is left of the chances holds nothing.
-const QUEUE_SLOT = 200;
-const QUEUE_SHARE = 0.6;
+// With time to kill, in line or alone, a slot of ~19 real seconds holds by chance a look at the
+// phone, a look round or shifting foot to foot, over a share of it; the rest holds nothing.
+const FIDGET_SLOT = 200;
+const FIDGET_SHARE = 0.6;
 // Of the share, for the phone arm to come up and go down again.
-const QUEUE_EASE = 0.1;
-const QUEUE_PHONE_SHARE = 0.35;
-const QUEUE_LOOK_SHARE = 0.3;
-const QUEUE_SHIFT_SHARE = 0.2;
-// Off the sip's and the lounge's seeds, so a queue's fidgets follow neither.
-const QUEUE_SEED = 2_000_003;
+const FIDGET_EASE = 0.1;
+const FIDGET_PHONE_SHARE = 0.35;
+const FIDGET_LOOK_SHARE = 0.3;
+const FIDGET_SHIFT_SHARE = 0.2;
+// Off the sip's and the lounge's seeds, so fidgets follow neither.
+const FIDGET_SEED = 2_000_003;
 // From hanging: the hand comes up in front of the chest, where a phone is read.
-const QUEUE_PHONE_LIFT = 1.3;
+const FIDGET_PHONE_LIFT = 1.3;
 // Radians the head turns each way looking round, short of HEAD_TURN: a glance, not a stare.
-const QUEUE_LOOK_TURN = 0.7;
+const FIDGET_LOOK_TURN = 0.7;
 // Voxels of sideways lean per voxel of height, so the feet stay put and the head sways most;
 // and how many times weight goes from one foot to the other and back over the share.
-const QUEUE_LEAN = 0.03;
-const QUEUE_SHIFTS = 2;
+const FIDGET_LEAN = 0.03;
+const FIDGET_SHIFTS = 2;
+// Sat with nobody to talk to, a slot holds a look round by this chance; the hands are for sipping.
+const SEATED_GLANCE_SHARE = 0.3;
 
 // Spells of ~8 real seconds looking at the neighbour, then ~8 looking ahead, eased between.
 const LOOK_RATE = 0.037;
@@ -331,7 +333,8 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
   const quarterIs = (k: number) => quarter.sub(k).abs().step(0.5).oneMinus();
   const talksTo = (k: number) => sitting.mul(quarterIs(k));
   const chatting = sitting.mul(quarter.step(0.5)).add(standing.mul(quarterIs(STANDING.talking)));
-  const waiting = standing.mul(quarterIs(STANDING.waiting));
+  const idle = standing.mul(quarterIs(STANDING.idle));
+  const alone = sitting.mul(quarterIs(TALK.none));
   const sipRoll = hash(sipSeed);
   const gestureFrom = sitting.mul(SIP_CHANCE);
   const gestureTo = gestureFrom
@@ -345,29 +348,32 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
     sin(clock.mul(LOOK_RATE).add(phase.mul(LOOK_SPREAD))),
   );
 
-  const queueClock = clock.div(QUEUE_SLOT).add(phase.div(2 * Math.PI));
-  const queueSeed = queueClock.floor().add(phase.mul(SIP_SEEDS).floor()).mul(2).add(QUEUE_SEED);
-  const queueRoll = hash(queueSeed);
-  const queueStart = hash(queueSeed.add(1)).mul(1 - QUEUE_SHARE);
-  const queueAt = queueClock.fract().sub(queueStart).div(QUEUE_SHARE).saturate();
-  const queueHold = smoothstep(0, QUEUE_EASE, queueAt).mul(
-    smoothstep(0, QUEUE_EASE, queueAt.oneMinus()),
+  const fidgetClock = clock.div(FIDGET_SLOT).add(phase.div(2 * Math.PI));
+  const fidgetSeed = fidgetClock.floor().add(phase.mul(SIP_SEEDS).floor()).mul(2).add(FIDGET_SEED);
+  const fidgetRoll = hash(fidgetSeed);
+  const fidgetStart = hash(fidgetSeed.add(1)).mul(1 - FIDGET_SHARE);
+  const fidgetAt = fidgetClock.fract().sub(fidgetStart).div(FIDGET_SHARE).saturate();
+  const fidgetHold = smoothstep(0, FIDGET_EASE, fidgetAt).mul(
+    smoothstep(0, FIDGET_EASE, fidgetAt.oneMinus()),
   );
   const fidget = (from: number, to: number) =>
-    waiting.mul(queueRoll.step(from)).mul(queueRoll.step(to).oneMinus());
-  const LOOK_FROM = QUEUE_PHONE_SHARE;
-  const SHIFT_FROM = LOOK_FROM + QUEUE_LOOK_SHARE;
-  const onPhone = fidget(0, LOOK_FROM).mul(queueHold);
-  const lookRound = fidget(LOOK_FROM, SHIFT_FROM).mul(sin(queueAt.mul(2 * Math.PI)));
-  const shift = fidget(SHIFT_FROM, SHIFT_FROM + QUEUE_SHIFT_SHARE).mul(
-    sin(queueAt.mul(2 * Math.PI * QUEUE_SHIFTS)),
+    idle.mul(fidgetRoll.step(from)).mul(fidgetRoll.step(to).oneMinus());
+  const LOOK_FROM = FIDGET_PHONE_SHARE;
+  const SHIFT_FROM = LOOK_FROM + FIDGET_LOOK_SHARE;
+  const onPhone = fidget(0, LOOK_FROM).mul(fidgetHold);
+  const glance = alone.mul(fidgetRoll.step(SEATED_GLANCE_SHARE).oneMinus());
+  const lookRound = fidget(LOOK_FROM, SHIFT_FROM)
+    .add(glance)
+    .mul(sin(fidgetAt.mul(2 * Math.PI)));
+  const shift = fidget(SHIFT_FROM, SHIFT_FROM + FIDGET_SHIFT_SHARE).mul(
+    sin(fidgetAt.mul(2 * Math.PI * FIDGET_SHIFTS)),
   );
 
   const headAngle = talksTo(TALK.plusX)
     .sub(talksTo(TALK.minusX))
     .mul(look)
     .mul(HEAD_TURN)
-    .add(lookRound.mul(QUEUE_LOOK_TURN));
+    .add(lookRound.mul(FIDGET_LOOK_TURN));
 
   const loungeClock = clock.div(LOUNGE_SLOT).add(phase.div(2 * Math.PI));
   const loungeRoll = hash(
@@ -446,7 +452,7 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
         .mul(loungeEase),
     )
     .add(prone.mul(PRONE_ARMS))
-    .add(onPhone.mul(side.max(0)).mul(QUEUE_PHONE_LIFT));
+    .add(onPhone.mul(side.max(0)).mul(FIDGET_PHONE_LIFT));
   // A true turn about the shoulder, thickness and all: a shear, as the legs bend, would turn a
   // raised arm inside out and the back faces would be culled.
   const fromShoulder = axis.sub(SHOULDER_ABOVE_HIP);
@@ -461,7 +467,7 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
   const headSin = sin(headAngle);
   const headAcross = weight.mul(headCos).add(thick.mul(headSin)).mul(head);
   const headAlong = thick.mul(headCos).sub(weight.mul(headSin)).mul(head);
-  const across = headAcross.add(shift.mul(QUEUE_LEAN).mul(axis.add(hip)));
+  const across = headAcross.add(shift.mul(FIDGET_LEAN).mul(axis.add(hip)));
 
   const limbAlong = legAlong.add(tuckAlong).add(armAlong).add(headAlong);
   const limbUp = tuckUp.add(armUp);

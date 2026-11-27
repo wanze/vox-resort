@@ -679,19 +679,24 @@ describe('buildCrowdField', () => {
     const at = (x: number) => drawn().find((each) => each.x === x)!;
     expect(at(40.5).sin).toBe(0);
     expect(at(40.5).pose).toBeCloseTo(poseWith(RESTING.standing, STANDING.talking / 4), 5);
-    expect(at(48.5).pose).toBe(RESTING.standing);
+    expect(at(48.5).pose).toBeCloseTo(poseWith(RESTING.standing, STANDING.idle / 4), 5);
     field.advance(1 / 60, 1);
-    expect(at(40.5).sin).toBeGreaterThan(0);
+    const firstFrame = at(40.5).sin;
+    expect(firstFrame).toBeGreaterThan(0);
     expect(at(44.5).sin).toBeLessThan(0);
     expect(at(48.5).sin).toBe(0);
-    for (let frame = 0; frame < 600; frame++) field.advance(1 / 60, 10);
-    const turned = at(40.5).sin;
     field.advance(1 / 60, 10);
+    expect(at(40.5).sin).toBeCloseTo(2 * firstFrame, 3);
+    for (let frame = 0; frame < 300; frame++) field.advance(1 / 60, 1);
+    const turned = at(40.5).sin;
+    field.advance(1 / 60, 1);
     expect(at(40.5).sin).toBe(turned);
     drawnAs.pose[1] = DRAWN_POSE.cheer;
     field.advance(1 / 60, 1);
-    expect(at(44.5).sin).toBeCloseTo(0, 5);
+    expect(at(44.5).sin).toBeLessThan(0);
     expect(at(40.5).sin).toBeLessThan(turned);
+    for (let frame = 0; frame < 30; frame++) field.advance(1 / 60, 1);
+    expect(at(44.5).sin).toBeCloseTo(0, 5);
     field.dispose();
   });
 
@@ -724,10 +729,14 @@ describe('buildCrowdField', () => {
     field.dispose();
   });
 
-  it('tells the shader who stands waiting in line, but not who sits waiting', () => {
-    const crowd = crowdOf(2);
-    const drawnAs: DrawnAs = createCast(2, []);
-    drawnAs.lastWaiting.set([1, 1]);
+  it('tells the shader who has time to kill in line, but not who sits or watches a game', () => {
+    const crowd = crowdOf(3);
+    const drawnAs: DrawnAs = createCast(3, []);
+    drawnAs.lastWaiting.set([1, 1, 0]);
+    drawnAs.shown[2] = SHOWN.placed;
+    drawnAs.x[2] = 120.5;
+    drawnAs.pose[2] = RESTING.standing;
+    drawnAs.party[2] = 3;
     holdAt(crowd, 0, 40.5, 0, 3.5, 0);
     drawnAs.shown[1] = SHOWN.placed;
     drawnAs.x[1] = 80.5;
@@ -740,8 +749,9 @@ describe('buildCrowdField', () => {
       })),
     );
     const poseAt = (x: number) => drawn.find((each) => each.x === x)!.pose;
-    expect(poseAt(40.5)).toBeCloseTo(poseWith(RESTING.standing, STANDING.waiting / 4), 5);
+    expect(poseAt(40.5)).toBeCloseTo(poseWith(RESTING.standing, STANDING.idle / 4), 5);
     expect(poseAt(80.5)).toBe(RESTING.sitting);
+    expect(poseAt(120.5)).toBe(RESTING.standing);
     field.dispose();
   });
 

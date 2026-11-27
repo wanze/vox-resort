@@ -167,9 +167,11 @@ function drawnPose(resting: number, seated: boolean): number {
   return resting === RESTING.none ? DRAWN_POSE.ride : RESTING.sitting;
 }
 
-// Radians a second in the crowd's clock, about 11x real time: a quarter turn takes ~1.5 real
-// seconds, so nobody snaps round to their party or back.
-const MINGLE_TURN_RATE = 0.1;
+// Radians a real second, not the crowd's: at rush speed the crowd's clock would snap them round.
+// A quarter turn to the party takes ~1.5 s; back to the place, on walking off or cheering, a
+// quarter of a second, or they would set off sideways.
+const MINGLE_TURN_RATE = 1;
+const MINGLE_RELEASE_RATE = 6;
 
 interface Talk {
   count: number;
@@ -214,18 +216,18 @@ const partyOf = (drawnAs: DrawnAs | null, person: number, resting: number): numb
     ? drawnAs.party[person]! + 1
     : 0;
 
-// Whoever stops standing about faces their place again at once: they walk off or start cheering.
-function easeMinglers(talk: Talk, step: number, clock: number): void {
+function easeMinglers(talk: Talk, seconds: number, clock: number): void {
   for (let person = 0; person < talk.count; person++) {
     const party = talk.party[person]!;
     const target = party > 0 && facesParty(clock, party) ? talk.turn[person]! : 0;
-    talk.turned[person] = party === 0 ? 0 : easeTurn(talk.turned[person]!, target, step);
+    const rate = party > 0 ? MINGLE_TURN_RATE : MINGLE_RELEASE_RATE;
+    talk.turned[person] = easeTurn(talk.turned[person]!, target, seconds * rate);
   }
 }
 
 interface Moment {
-  // How far the crowd's clock moved this frame, and where it stands.
-  readonly step: number;
+  // Real seconds this frame, 0 while paused, and where the crowd's clock stands.
+  readonly seconds: number;
   readonly clock: number;
 }
 
@@ -251,12 +253,12 @@ function findTalkers(talk: Talk, crowd: Crowd, drawnAs: DrawnAs | null, moment: 
   talk.count = crowd.count;
   talkSides(talk, talk.grid, talk.side);
   mingleTurns(talk, talk.grid, talk);
-  easeMinglers(talk, moment.step * MINGLE_TURN_RATE, moment.clock);
+  easeMinglers(talk, moment.seconds, moment.clock);
 }
 
 // Sitting and standing have no progress of their own, so it carries which way to talk, and
-// standing whether they wait in line. With the party, they are turned to them: a sitter in a
-// wheelchair talks ahead.
+// standing whether they have time to kill: in line, or stood about with nobody of their party
+// near. With the party, they are turned to them: a sitter in a wheelchair talks ahead.
 function packedPose(drawn: number, talk: Talk, person: number): number {
   const talks = talk.talks[person] === 1;
   if (drawn === RESTING.sitting) {
@@ -264,7 +266,8 @@ function packedPose(drawn: number, talk: Talk, person: number): number {
   }
   if (drawn !== RESTING.standing) return drawn;
   if (talks) return poseWith(drawn, STANDING.talking / 4);
-  return talk.waiting[person] === 1 ? poseWith(drawn, STANDING.waiting / 4) : drawn;
+  const idle = talk.waiting[person] === 1 || talk.party[person]! > 0;
+  return idle ? poseWith(drawn, STANDING.idle / 4) : drawn;
 }
 
 // Column-major, and the figure faces +z, so the yaw matches crowd.ts's atan2(dx, dz).
@@ -350,11 +353,10 @@ export function buildCrowdField(options: CrowdFieldOptions): CrowdField {
   let drawnCount = 0;
   let hidden: number | null = null;
   let talk = talkFor(crowd.capacity);
-  // `step` is how far the crowd's clock moved, for how far a mingler turns this frame.
-  const writeAll = (step = 0): void => {
+  const writeAll = (seconds = 0): void => {
     drawnCount = 0;
     if (talk.side.length < crowd.capacity) talk = talkFor(crowd.capacity);
-    findTalkers(talk, crowd, drawnAs, { step, clock });
+    findTalkers(talk, crowd, drawnAs, { seconds, clock });
     chairs?.begin();
     for (const part of parts) {
       drawnCount += writeInstances(part, crowd, view, drawnAs, chairs, hidden, talk);
@@ -403,7 +405,7 @@ export function buildCrowdField(options: CrowdFieldOptions): CrowdField {
         clock += step;
         walk.setClock(clock);
       }
-      writeAll(step > 0 ? step : 0);
+      writeAll(step > 0 ? step / scale : 0);
     },
     relocate(network, holds) {
       crowd = reseatCrowd(crowd, network, holds);

@@ -20,5 +20,5 @@ export const poseWith = (code: number, progress: number): number =>
   code + Math.min(Math.max(progress, 0), 0.999);
 
 // What RESTING.standing's progress carries, in quarters as TALK does for sitting: standing with
-// the party, already turned to them, or waiting in line with time to kill.
-export const STANDING = { still: 0, waiting: 1, talking: 2 } as const;
+// the party, already turned to them, or in line or alone with time to kill.
+export const STANDING = { still: 0, idle: 1, talking: 2 } as const;

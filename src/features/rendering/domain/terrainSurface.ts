@@ -1121,6 +1121,47 @@ function layStandingTile(
       zs[fj]!,
     );
   }
+  closeLift(wall, [xs[0]!, xs[3]!, zs[0]!, zs[3]!], bench, top);
+}
+
+// In voxels: the depth gap the camera resolves, so a plate's side in the tile's plane hides it.
+const LIFT_INSET = 0.5;
+
+const dropsAlong = (bench: number, points: (k: number) => number): boolean =>
+  [0, 1, 2, 3].some((k) => RIM_TOP[points(k)]! < bench);
+
+type Rect = readonly [number, number, number, number];
+
+type LiftSide = readonly [boolean, Corner, Corner, Corner, Corner, Out];
+
+// Where a side does not drop it is earth, so the strip beside it runs out to the tile's edge
+// rather than leave its end open.
+function liftSides([x0, x1, z0, z1]: Rect, [ix0, ix1, iz0, iz1]: Rect, y: number): LiftSide[] {
+  const west = dropsAlong(y, (k) => k);
+  const east = dropsAlong(y, (k) => 12 + k);
+  const north = dropsAlong(y, (k) => k * 4);
+  const south = dropsAlong(y, (k) => k * 4 + 3);
+  const [wx, ex] = [west ? ix0 : x0, east ? ix1 : x1];
+  const [nz, sz] = [north ? iz0 : z0, south ? iz1 : z1];
+  return [
+    [west, [x0, y, z0], [x0, y, z1], [ix0, y, sz], [ix0, y, nz], [-1, 0]],
+    [east, [x1, y, z1], [x1, y, z0], [ix1, y, nz], [ix1, y, sz], [1, 0]],
+    [north, [x1, y, z0], [x0, y, z0], [wx, y, iz0], [ex, y, iz0], [0, -1]],
+    [south, [x0, y, z1], [x1, y, z1], [ex, y, iz1], [wx, y, iz1], [0, 1]],
+  ];
+}
+
+// A prop with no base plate leaves the lift between the bench and the surface open, and the
+// lawn under the world shows through it. Set back behind any plate's side, under the top's edge.
+function closeLift(wall: GroundBuilder, tile: Rect, bench: number, top: number): void {
+  const [x0, x1, z0, z1] = tile;
+  const inner: Rect = [x0 + LIFT_INSET, x1 - LIFT_INSET, z0 + LIFT_INSET, z1 - LIFT_INSET];
+  if (inner[1] <= inner[0] || inner[3] <= inner[2] || top <= bench) return;
+  for (const [drops, outerA, outerB, innerB, innerA, out] of liftSides(tile, inner, bench)) {
+    if (!drops) continue;
+    wall.facing(0, 1, 0, [outerA, outerB, innerB, innerA]);
+    wall.wall(innerA[0], innerA[2], innerB[0], innerB[2], bench, top, out);
+  }
 }
 
 // Rows merge only at the same height, the same material, and both ordinary ground, so the merge is exact.

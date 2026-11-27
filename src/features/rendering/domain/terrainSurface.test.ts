@@ -375,7 +375,11 @@ describe('the terraces', () => {
           quad.x0 >= tile.x * TILE && quad.x1 <= (tile.x + 1) * TILE && quad.z1 > tile.z * TILE,
       );
     const sloped = inTile(quadsOf(bare.risers.grass!));
-    const walls = inTile(quadsOf(stood.risers.grass!));
+    const risen = stood.risers.grass!;
+    const upright = quadsOf(risen).filter(
+      (_, quad) => new Set(cornerHeightsOf(risen, quad)).size > 1,
+    );
+    const walls = inTile(upright);
     expect(sloped.length).toBeGreaterThan(0);
     expect(walls.length).toBeGreaterThan(0);
     expect(Math.max(...walls.map((quad) => quad.z1))).toBe((tile.z + 1) * TILE);
@@ -728,13 +732,23 @@ describe('the banks', () => {
     expect(banked.risers.sand!.quadCount).toBeGreaterThan(0);
   });
 
-  it('stops the wall under something standing at the bench it stands on', () => {
-    const edits: TerrainEdit[] = [{ tileX: 20, tileZ: 20, level: 1, surface: 'grass' }];
+  it('stops the wall under something standing at its bench, and closes the lift set back', () => {
+    const edits: TerrainEdit[] = [{ tileX: 20, tileZ: 20, level: 1, surface: 'sand' }];
     const { risers } = terrainSurfacesFor(request(null, 640, null, edits, ['20,20']));
-    const heights = Array.from({ length: risers.grass!.quadCount }, (_, quad) =>
-      cornerHeightsOf(risers.grass!, quad),
-    ).flat();
-    expect(Math.max(...heights)).toBe(levelHeight(1));
+    const bench = levelHeight(1);
+    const liftedAt = Array.from({ length: risers.sand!.quadCount }, (_, quad) => quad).filter(
+      (quad) => cornerHeightsOf(risers.sand!, quad).some((y) => y > bench),
+    );
+    const lifted = liftedAt.map((quad) => quadsOf(risers.sand!)[quad]!);
+    expect(lifted).toHaveLength(4);
+    for (const quad of lifted) {
+      expect(quad.x0).toBeGreaterThan(20 * TILE);
+      expect(quad.x1).toBeLessThan(21 * TILE);
+      expect(quad.z0).toBeGreaterThan(20 * TILE);
+      expect(quad.z1).toBeLessThan(21 * TILE);
+    }
+    const heights = liftedAt.flatMap((quad) => cornerHeightsOf(risers.sand!, quad));
+    expect(Math.max(...heights)).toBeCloseTo(bench + SAND_LEVEL, 5);
   });
 
   it('rounds a dune off at its crest, but leaves a grass step sharp', () => {

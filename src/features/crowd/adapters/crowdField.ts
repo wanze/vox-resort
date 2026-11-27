@@ -20,10 +20,11 @@ import {
   POSE_SIN,
   POSE_STRIDE,
 } from '../../rendering/adapters/figureField';
-import { DRAWN_POSE, poseWith, STANDING } from '../../rendering/domain/poses';
+import { DRAWN_POSE, poseWith, STANDING, WALK } from '../../rendering/domain/poses';
 import { pixelsPerVoxel, standsOut, type DetailView } from '../../rendering/domain/levelOfDetail';
 import type { ModelGeometry } from '../../rendering/adapters/voxelMeshBuilder';
 import { standTurned } from '../../rendering/adapters/movingField';
+import { buildPutField, type PutField } from '../../rendering/adapters/putField';
 import { CHAIR_SEAT_VOXELS } from '../../../../voxel-gen/props/wheelchair.ts';
 import { WHEELCHAIR_SHARE } from '../../guests/domain/parties';
 import { MAX_STEP, reseatCrowd, RESTING, restingOn, stepCrowd, type Crowd } from '../domain/crowd';
@@ -44,6 +45,16 @@ import {
   type Posture,
   type Spectacles,
 } from '../domain/spectacle';
+import {
+  canopyAt,
+  gustOf,
+  gustTurn,
+  rainwearOf,
+  UMBRELLA_COLOURS,
+  umbrellaColourOf,
+  type Gust,
+  type Point,
+} from '../domain/rainwear';
 import type { WalkNetwork } from '../domain/walkNetwork';
 import { buildChairField, type ChairField } from './chairField';
 
@@ -69,6 +80,8 @@ export interface CrowdField {
   watch(spectacles: Spectacles | null): void;
   // Takes a restored crowd as it is, where relocate would re-anchor everybody.
   adopt(crowd: Crowd): void;
+  // Read on every write from then on; gusty wobbles the umbrellas, as in a storm.
+  rain(on: boolean, gusty?: boolean): void;
   dispose(): void;
 }
 
@@ -83,10 +96,46 @@ export interface CrowdFieldOptions {
   readonly chair?: ModelGeometry;
   // False for people at work, who look but neither cheer nor clap.
   readonly joinsIn?: boolean;
+  // One per colour, as umbrellaColourOf deals them. Left out, nobody dresses for the rain.
+  readonly umbrellas?: readonly ModelGeometry[];
 }
 
 // Parties are a few people each, so this is room for twice the share's worth of users.
 const chairsFor = (capacity: number): number => Math.ceil(capacity * WHEELCHAIR_SHARE) + 8;
+
+// Exactly who could ever carry each colour: rainwearOf and the colour are the person's alone.
+function umbrellaRoom(capacity: number): number[] {
+  const room = Array.from({ length: UMBRELLA_COLOURS }, () => 0);
+  for (let person = 0; person < capacity; person++) {
+    if (rainwearOf(person, false, false) === 'umbrella') room[umbrellaColourOf(person)]!++;
+  }
+  return room;
+}
+
+interface Rain {
+  readonly umbrellas: readonly PutField[];
+  on: boolean;
+  gusty: boolean;
+  // The crowd's, for the gusts to keep step with the walk.
+  clock: number;
+  // Whether the fields may hold anything, so a dry frame empties them only once. True at first:
+  // a mesh starts out drawing every instance it has room for.
+  wet: boolean;
+}
+
+function buildRain(
+  models: readonly ModelGeometry[],
+  capacity: number,
+  lightVolume: BakedLightVolume | null,
+): Rain {
+  const room = umbrellaRoom(capacity);
+  const umbrellas = models
+    .slice(0, UMBRELLA_COLOURS)
+    .map((model, colour) =>
+      buildPutField({ name: model.id, model, capacity: room[colour]!, lightVolume }),
+    );
+  return { umbrellas, on: false, gusty: false, clock: 0, wet: true };
+}
 
 interface PersonMesh {
   readonly mesh: InstancedMesh;
@@ -412,13 +461,53 @@ function uploadGaze(part: PersonMesh, slots: number, gazing: boolean): void {
   part.gazed = gazing;
 }
 
+interface Figure extends Point {
+  height: number;
+  cos: number;
+  sin: number;
+}
+
+// Written into, so a frame allocates nothing.
+const figure: Figure = { x: 0, y: 0, z: 0, height: 0, cos: 1, sin: 0 };
+const canopy: Point = { x: 0, y: 0, z: 0 };
+const gust: Gust = { roll: 0, pitch: 0 };
+const gustMatrix = new Float32Array(9);
+
+function putUmbrella(rain: Rain, person: number): boolean {
+  const field = rain.umbrellas[umbrellaColourOf(person)];
+  if (!field) return false;
+  canopyAt(figure, figure.height, figure.cos, figure.sin, canopy);
+  if (!rain.gusty) return field.put(canopy.x, canopy.y, canopy.z, figure.cos, figure.sin);
+  gustTurn(figure.cos, figure.sin, gustOf(rain.clock, person, gust), gustMatrix);
+  return field.putTurned(canopy.x, canopy.y, canopy.z, gustMatrix);
+}
+
+// Only the plain walk and plain standing: a cheer or a clap takes both hands. Stood without an
+// umbrella, they stand as they would; there is no code for shielding still.
+function rainPose(rain: Rain | null, pose: number, person: number, chair: boolean): number {
+  if (!rain) return pose;
+  const walking = Math.floor(pose) === RESTING.none;
+  const standing = Math.floor(pose) === RESTING.standing;
+  const wear = rainwearOf(person, !walking && !standing, chair);
+  if (wear === 'none') return pose;
+  const sheltered = wear === 'umbrella' && putUmbrella(rain, person);
+  if (standing) return sheltered ? poseWith(RESTING.standing, STANDING.umbrella / 4) : pose;
+  return poseWith(RESTING.none, (sheltered ? WALK.umbrella : WALK.shielding) / 4);
+}
+
+// What a frame draws besides the people, each null when it draws nothing.
+interface Carried {
+  readonly chairs: ChairField | null;
+  readonly rain: Rain | null;
+}
+
 // Column-major, and the figure faces +z, so the yaw matches crowd.ts's atan2(dx, dz).
 function writeInstances(
   part: PersonMesh,
   crowd: Crowd,
   view: DetailView | null,
   drawnAs: DrawnAs | null,
-  chairs: ChairField | null,
+  carried: Carried,
   hidden: number | null,
   talk: Talk,
 ): number {
@@ -442,14 +531,19 @@ function writeInstances(
     const yawSin = Math.sin(heading);
     const resting = restingOf(crowd, placed, person);
     const seated = drawnAs?.chair[person] === 1;
-    const drawnY = seated
-      ? seatInChair(chairs, { x, y, z }, resting, { cos: yawCos, sin: yawSin })
-      : y;
-    standTurned(matrices as Float32Array, slot, { x, y: drawnY, z }, yawCos, yawSin);
+    figure.x = x;
+    figure.y = y;
+    figure.z = z;
+    figure.height = part.height;
+    figure.cos = yawCos;
+    figure.sin = yawSin;
+    if (seated) figure.y = seatInChair(carried.chairs, figure, resting, figure);
+    standTurned(matrices as Float32Array, slot, figure, yawCos, yawSin);
     const packed = slot * POSE_STRIDE;
     pose[packed + POSE_SIN] = yawSin;
     pose[packed + POSE_COS] = yawCos;
-    pose[packed + POSE_RESTING] = packedPose(drawnPose(resting, seated), talk, person);
+    const plain = packedPose(drawnPose(resting, seated), talk, person);
+    pose[packed + POSE_RESTING] = rainPose(carried.rain, plain, person, seated);
     // The person's own, placed or not, so the walk cycle does not jump when they are let go.
     pose[packed + POSE_PHASE] = crowd.phase[person]!;
     gazing = writeGaze(gaze, slot, talk, person) || gazing;
@@ -492,6 +586,14 @@ export function buildCrowdField(options: CrowdFieldOptions): CrowdField {
       })
     : null;
   if (chairs) group.add(chairs.group);
+  const rain = buildRain(options.umbrellas ?? [], crowd.capacity, options.lightVolume ?? null);
+  for (const field of rain.umbrellas) group.add(field.group);
+  const putFields: readonly { readonly drawCalls: number; readonly triangleCount: number }[] = [
+    ...(chairs ? [chairs] : []),
+    ...rain.umbrellas,
+  ];
+  const dry: Carried = { chairs, rain: null };
+  const wet: Carried = { chairs, rain };
 
   const triangles = parts.reduce((total, part) => total + part.triangles * part.people.length, 0);
   let clock = 0;
@@ -504,11 +606,18 @@ export function buildCrowdField(options: CrowdFieldOptions): CrowdField {
     drawnCount = 0;
     if (talk.side.length < crowd.capacity) talk = talkFor(crowd.capacity);
     findTalkers(talk, crowd, drawnAs, { seconds, clock, watching });
+    const wears = rain.on && rain.umbrellas.length > 0;
+    const umbrellas = wears || rain.wet ? rain.umbrellas : [];
+    rain.clock = clock;
     chairs?.begin();
+    for (const field of umbrellas) field.begin();
+    const carried = wears ? wet : dry;
     for (const part of parts) {
-      drawnCount += writeInstances(part, crowd, view, drawnAs, chairs, hidden, talk);
+      drawnCount += writeInstances(part, crowd, view, drawnAs, carried, hidden, talk);
     }
     chairs?.end();
+    for (const field of umbrellas) field.end();
+    rain.wet = wears;
   };
   writeAll();
 
@@ -537,10 +646,16 @@ export function buildCrowdField(options: CrowdFieldOptions): CrowdField {
     },
     // Empty meshes are skipped by the renderer, so the HUD must not count them either.
     get drawCalls() {
-      return (drawnCount === 0 ? 0 : parts.length) + (chairs?.drawCalls ?? 0);
+      return putFields.reduce(
+        (total, field) => total + field.drawCalls,
+        drawnCount === 0 ? 0 : parts.length,
+      );
     },
     get triangleCount() {
-      return (drawnCount === 0 ? 0 : triangles) + (chairs?.triangleCount ?? 0);
+      return putFields.reduce(
+        (total, field) => total + field.triangleCount,
+        drawnCount === 0 ? 0 : triangles,
+      );
     },
     advance(dt, scale) {
       // Clamped so a backgrounded tab neither teleports the crowd nor spins its legs; legs swing at the same
@@ -566,6 +681,10 @@ export function buildCrowdField(options: CrowdFieldOptions): CrowdField {
       crowd = next;
       writeAll();
     },
+    rain(on, gusty = false) {
+      rain.on = on;
+      rain.gusty = gusty;
+    },
     dispose() {
       for (const part of parts) {
         part.mesh.dispose();
@@ -573,6 +692,7 @@ export function buildCrowdField(options: CrowdFieldOptions): CrowdField {
         part.geometry.dispose();
       }
       chairs?.dispose();
+      for (const field of rain.umbrellas) field.dispose();
       group.clear();
       walk.material.dispose();
     },

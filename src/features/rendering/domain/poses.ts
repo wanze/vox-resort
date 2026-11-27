@@ -22,5 +22,12 @@ export const poseWith = (code: number, progress: number): number =>
   code + Math.min(Math.max(progress, 0), 0.999);
 
 // What RESTING.standing's progress carries, in quarters as TALK does for sitting: standing with
-// the party, already turned to them, or in line or alone with time to kill.
-export const STANDING = { still: 0, idle: 1, talking: 2 } as const;
+// the party, already turned to them, or in line or alone with time to kill; or under an umbrella.
+export const STANDING = { still: 0, idle: 1, talking: 2, umbrella: 3 } as const;
+
+// What RESTING.none's progress carries, in the same quarters, for a walker in the rain.
+export const WALK = { plain: 0, umbrella: 1, shielding: 2 } as const;
+
+// Radians up and forward the umbrella arm is held, still: the canopy is put where this leaves
+// the hand, so the shader and the crowd field must agree on it.
+export const UMBRELLA_ARM = 0.78 * Math.PI;

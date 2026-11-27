@@ -382,6 +382,7 @@ import {
 } from '../features/balloons/domain/balloons';
 import { stageSpectacles } from '../features/choreography/domain/shows';
 import { emptiedFor, spectaclesFor, type Spectacles } from '../features/crowd/domain/spectacle';
+import { isRainy } from '../features/crowd/domain/rainwear';
 import type { SeaField } from '../features/sea/adapters/seaField';
 import { buildSeaField } from '../features/sea/adapters/seaField';
 import { createFlotilla, driftingCraftFor } from '../features/sea/domain/flotilla';
@@ -392,6 +393,7 @@ import { fleetsFor, hutAllowances, type RentalHut } from '../features/sea/domain
 import type { Mooring, SailingGround, SwimAreaOptions } from '../features/sea/domain/swimArea';
 import { sailingGroundFor } from '../features/sea/domain/swimArea';
 import { BUOY_INDEX } from '../../voxel-gen/sea/index.ts';
+import { UMBRELLA_IDS } from '../../voxel-gen/props/umbrella.ts';
 import type {
   CameraFraming,
   CameraMode,
@@ -719,8 +721,9 @@ function litterKindsOf(models: readonly ModelGeometry[]): LitterKinds {
 
 const PROP_IDS: ReadonlySet<string> = new Set(PROP_MODELS.map((model) => model.id));
 
-// A prop the crowd field draws under its users, not a ball.
+// Props the crowd field draws with its users, not balls.
 const WHEELCHAIR_ID = 'wheelchair';
+const CARRIED_IDS: ReadonlySet<string> = new Set([WHEELCHAIR_ID, ...UMBRELLA_IDS]);
 
 const KEPT_APART_IDS: ReadonlySet<string> = new Set([
   ...PEOPLE_IDS,
@@ -1163,12 +1166,15 @@ function buildResort(
   const cast = createCast(population, places, { sand: network.sand, swim: bathing }, homes);
   const overlay = buildOverlayField();
   const chair = parts.props.find((model) => model.id === WHEELCHAIR_ID);
+  // In UMBRELLA_IDS' order, which is the colour a guest is dealt.
+  const umbrellas = UMBRELLA_IDS.flatMap((id) => parts.props.filter((model) => model.id === id));
   const crowd = buildCrowdField({
     crowd: state.crowd.crowd,
     models: parts.people,
     lightVolume: lighting.volume,
     drawnAs: cast,
     ...(chair ? { chair } : {}),
+    umbrellas,
   });
   const staffCast = createCast(staffPool.count, places);
   const staff = buildCrowdField({
@@ -1190,7 +1196,7 @@ function buildResort(
     lightVolume: lighting.volume,
   });
   const ballField = buildBallField({
-    models: parts.props.filter((model) => model.id !== WHEELCHAIR_ID),
+    models: parts.props.filter((model) => !CARRIED_IDS.has(model.id)),
     capacity: BALLS_PER_KIND,
     lightVolume: lighting.volume,
   });
@@ -2682,6 +2688,8 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
     roughSea.advance(elapsedSeconds, weather);
     flags.show(weather);
     current().sea.roughen(roughSea.value);
+    // Before the early return: a resort swapped in by a load has not been told yet.
+    current().crowd.rain(isRainy(weather), weather === 'storm');
     if (weather === lastWeather) return;
     lastWeather = weather;
     hud.publish({ weather });

@@ -21,7 +21,7 @@ import { meshVoxelModel } from '../../model-compare/domain/voxelMesh';
 import { ARM_WEIGHT, figureGeometry } from '../../rendering/adapters/figureField';
 import type { ModelGeometry } from '../../rendering/adapters/voxelMeshBuilder';
 import { orthographicLens } from '../../rendering/domain/levelOfDetail';
-import { DRAWN_POSE, poseWith, STANDING } from '../../rendering/domain/poses';
+import { DRAWN_POSE, poseWith, STANDING, WALK } from '../../rendering/domain/poses';
 import { facesParty, MINGLE_SPELL, TALK } from '../domain/conversation';
 import {
   createCrowd,
@@ -40,6 +40,7 @@ import {
   type SpectacleKind,
   type Spectacles,
 } from '../domain/spectacle';
+import { canopyAt, rainwearOf, umbrellaColourOf } from '../domain/rainwear';
 import { walkNetworkFor, type PavedTile } from '../domain/walkNetwork';
 import { buildCrowdField } from './crowdField';
 
@@ -1002,6 +1003,171 @@ describe('a crowd watching a spectacle', () => {
     field.watch(watching('stage', { x: 40.5, z: 13.5, clap: true }));
     frames(field, 1);
     expect(drawnOf(field.group)[0]!.pose).toBe(RESTING.standing);
+    field.dispose();
+  });
+});
+
+const UMBRELLAS: readonly ModelGeometry[] = ['umbrella-coral', 'umbrella-sea', 'umbrella-sand'].map(
+  (id) => personGeometry(id, 3),
+);
+
+const peopleMeshes = (group: { children: unknown[] }): InstancedMesh[] =>
+  meshes(group).filter((mesh) => mesh.name.startsWith('crowd-'));
+
+// A colour nobody in the crowd could carry gets no mesh at all, and counts as none held.
+const umbrellaMeshes = (field: {
+  group: { getObjectByName(name: string): unknown };
+}): { count: number; getMatrixAt(slot: number, matrix: Matrix4): void }[] =>
+  UMBRELLAS.map(
+    (model) =>
+      (field.group.getObjectByName(`${model.id}-lit`) as InstancedMesh | undefined) ?? {
+        count: 0,
+        getMatrixAt: () => {},
+      },
+  );
+
+// Walkers share a path one tile wide, so a person is found by where they stand along it too.
+const poseAt = (field: { group: { children: unknown[] } }, x: number, z: number): number => {
+  for (const mesh of peopleMeshes(field.group)) {
+    for (let slot = 0; slot < mesh.count; slot++) {
+      const at = positionOf(mesh, slot);
+      if (at.x === x && at.z === z) return poseOf(mesh).getZ(slot);
+    }
+  }
+  return Number.NaN;
+};
+
+// The first people of each kind, so a test is not at the mercy of the dice.
+const firstWearing = (wear: 'umbrella' | 'shielding', from = 0): number => {
+  for (let person = from; ; person++) if (rainwearOf(person, false, false) === wear) return person;
+};
+
+describe('a crowd in the rain', () => {
+  it('draws everybody exactly as before while it is dry, and after it has rained', () => {
+    const plain = buildCrowdField({ crowd: crowdOf(30), models: MODELS });
+    const dressed = buildCrowdField({ crowd: crowdOf(30), models: MODELS, umbrellas: UMBRELLAS });
+    expect(umbrellaMeshes(dressed).map((mesh) => mesh.count)).toEqual([0, 0, 0]);
+    frames(plain, 10);
+    dressed.rain(true);
+    frames(dressed, 5);
+    dressed.rain(false);
+    frames(dressed, 5);
+    for (const [index, mesh] of peopleMeshes(plain.group).entries()) {
+      const other = peopleMeshes(dressed.group)[index]!;
+      expect(Array.from(other.instanceMatrix.array)).toEqual(Array.from(mesh.instanceMatrix.array));
+      expect(Array.from(poseOf(other).array)).toEqual(Array.from(poseOf(mesh).array));
+    }
+    for (const mesh of umbrellaMeshes(dressed)) expect(mesh.count).toBe(0);
+    expect(dressed.drawCalls).toBe(plain.drawCalls);
+    plain.dispose();
+    dressed.dispose();
+  });
+
+  it('puts an umbrella in a walker’s hand, and a hand over the head of the rest', () => {
+    const count = firstWearing('shielding', firstWearing('umbrella') + 1) + 1;
+    const crowd = crowdOf(count);
+    const field = buildCrowdField({ crowd, models: MODELS, umbrellas: UMBRELLAS });
+    field.rain(true);
+    field.advance(0, 1);
+    const umbrellas = umbrellaMeshes(field);
+    let carried = 0;
+    for (let person = 0; person < count; person++) {
+      const x = crowd.x[person]!;
+      const pose = poseAt(field, x, crowd.z[person]!);
+      if (rainwearOf(person, false, false) === 'shielding') {
+        expect(pose, `person ${person}`).toBeCloseTo(poseWith(RESTING.none, WALK.shielding / 4), 5);
+        continue;
+      }
+      carried++;
+      expect(pose, `person ${person}`).toBeCloseTo(poseWith(RESTING.none, WALK.umbrella / 4), 5);
+      const heading = crowd.heading[person]!;
+      const height = crowd.variant[person] === 0 ? ADULT_VOXELS : CHILD_VOXELS;
+      const at = { x, y: crowd.y[person]!, z: crowd.z[person]! };
+      const expected = canopyAt(at, height, Math.cos(heading), Math.sin(heading), { ...at });
+      const mesh = umbrellas[umbrellaColourOf(person)]! as InstancedMesh;
+      const held = Array.from({ length: mesh.count }, (_, slot) => positionOf(mesh, slot));
+      expect(
+        held.some(
+          (each) => each.distanceTo(new Vector3(expected.x, expected.y, expected.z)) < 1e-4,
+        ),
+        `person ${person}`,
+      ).toBe(true);
+    }
+    expect(umbrellas.reduce((total, mesh) => total + mesh.count, 0)).toBe(carried);
+    expect(carried).toBeGreaterThan(0);
+    field.dispose();
+  });
+
+  it('gives somebody seated or in a wheelchair nothing, and somebody standing an umbrella', () => {
+    const person = firstWearing('umbrella');
+    const people = Array.from({ length: person + 1 }, (_, each) => ({
+      x: 10 * each + 0.5,
+      pose: RESTING.sitting as number,
+    }));
+    const drawnAs = placedAt(people);
+    const field = buildCrowdField({
+      crowd: crowdOf(person + 1),
+      models: MODELS,
+      drawnAs,
+      chair: MODELS[0]!,
+      umbrellas: UMBRELLAS,
+    });
+    field.rain(true);
+    field.advance(0, 1);
+    expect(umbrellaMeshes(field).every((mesh) => mesh.count === 0)).toBe(true);
+    drawnAs.pose[person] = RESTING.standing;
+    drawnAs.chair[person] = 1;
+    field.advance(0, 1);
+    expect(umbrellaMeshes(field).every((mesh) => mesh.count === 0)).toBe(true);
+    drawnAs.chair[person] = 0;
+    field.advance(0, 1);
+    expect(umbrellaMeshes(field)[umbrellaColourOf(person)]!.count).toBe(1);
+    const pose = drawnOf({ children: peopleMeshes(field.group) }).find(
+      (each) => each.x === people[person]!.x,
+    )!.pose;
+    expect(pose).toBeCloseTo(poseWith(RESTING.standing, STANDING.umbrella / 4), 5);
+    field.dispose();
+  });
+
+  it('draws somebody shielding when their colour has no room left', () => {
+    let person = firstWearing('umbrella');
+    while (umbrellaColourOf(person) === 0) person = firstWearing('umbrella', person + 1);
+    const colour = umbrellaColourOf(person);
+    const others = UMBRELLAS.slice(0, colour);
+    const field = buildCrowdField({
+      crowd: crowdOf(person + 1),
+      models: MODELS,
+      umbrellas: others,
+    });
+    field.rain(true);
+    field.advance(0, 1);
+    const pose = poseAt(field, field.crowd.x[person]!, field.crowd.z[person]!);
+    expect(pose).toBeCloseTo(poseWith(RESTING.none, WALK.shielding / 4), 5);
+    field.dispose();
+  });
+
+  it('tips the umbrellas about in a storm, but not in rain', () => {
+    const person = firstWearing('umbrella');
+    const field = buildCrowdField({
+      crowd: crowdOf(person + 1),
+      models: MODELS,
+      umbrellas: UMBRELLAS,
+    });
+    const mesh = umbrellaMeshes(field)[umbrellaColourOf(person)]!;
+    const pole = (): number => {
+      const matrix = new Matrix4();
+      mesh.getMatrixAt(0, matrix);
+      return new Vector3(0, 1, 0).transformDirection(matrix).y;
+    };
+    field.rain(true);
+    field.advance(1 / 60, 1);
+    expect(pole()).toBeCloseTo(1, 6);
+    field.rain(true, true);
+    const tips = Array.from({ length: 20 }, () => {
+      field.advance(1 / 10, 1);
+      return pole();
+    });
+    expect(Math.min(...tips)).toBeLessThan(0.999);
     field.dispose();
   });
 });

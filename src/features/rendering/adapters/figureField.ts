@@ -20,7 +20,7 @@ import {
 import { TALK } from '../../crowd/domain/conversation';
 import { RESTING } from '../../crowd/domain/crowd';
 import { sealFigure } from '../domain/figureLimbs';
-import { DRAWN_POSE, STANDING } from '../domain/poses';
+import { DRAWN_POSE, STANDING, UMBRELLA_ARM, WALK } from '../domain/poses';
 import type { BakedLightVolume } from '../../lighting/adapters/bakedLightVolume';
 import { litMaterial } from './instancedWorld';
 import type { ModelGeometry } from './voxelMeshBuilder';
@@ -168,6 +168,12 @@ const CLAP_REACH = 0.45 * Math.PI;
 const CLAP_RATE = 5;
 // Voxels across per voxel down the arm, so the hands travel the chest's half width to meet.
 const CLAP_IN = CHEST_HALF_WIDTH / (shoulderHeight(ADULT_VOXELS) - handHeight(ADULT_VOXELS));
+
+// Caught in the rain without an umbrella: the far arm up over the brow and drawn in towards the
+// head as a clap draws it, and the body leant into the rain from the feet, as a fidget leans.
+const SHIELD_ARM = 0.85 * Math.PI;
+const SHIELD_IN = CLAP_IN;
+const HUNCH = 0.08;
 
 // Past any leg's taper, so the shader tells an arm from a leg by the weight alone: the hands
 // hang below the hip.
@@ -350,6 +356,10 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
   const talksTo = (k: number) => sitting.mul(quarterIs(k));
   const chatting = sitting.mul(quarter.step(0.5)).add(standing.mul(quarterIs(STANDING.talking)));
   const idle = standing.mul(quarterIs(STANDING.idle));
+  const umbrella = walking
+    .mul(quarterIs(WALK.umbrella))
+    .add(standing.mul(quarterIs(STANDING.umbrella)));
+  const shielding = walking.mul(quarterIs(WALK.shielding));
   const alone = sitting.mul(quarterIs(TALK.none));
   const sipRoll = hash(sipSeed);
   const gestureFrom = sitting.mul(SIP_CHANCE);
@@ -420,9 +430,16 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
   const crawl = cycle(STROKE)
     .negate()
     .add(side.oneMinus().mul(PI.div(2)));
+  const nearArm = side.max(0);
+  const farArm = side.negate().max(0);
+  // Held still: an umbrella swung with the stride would beat about the head.
+  const held = umbrella.mul(nearArm).add(shielding.mul(farArm));
   const armAngle = gait
     .mul(side.negate())
     .mul(ARM_SWING)
+    .mul(held.oneMinus())
+    .add(umbrella.mul(nearArm).mul(UMBRELLA_ARM))
+    .add(shielding.mul(farArm).mul(SHIELD_ARM))
     .add(swimming.mul(crawl))
     .add(
       wading.mul(
@@ -494,9 +511,10 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
     .mul(onArm)
     .mul(sin(cycle(CLAP_RATE)).abs())
     .mul(CLAP_IN);
+  const drawnIn = clapIn.add(shielding.mul(farArm).mul(SHIELD_IN));
   const across = headAcross
     .add(shift.mul(FIDGET_LEAN).mul(axis.add(hip)))
-    .sub(clapIn.mul(side).mul(fromShoulder.negate().max(0)));
+    .sub(drawnIn.mul(side).mul(fromShoulder.negate().max(0)));
 
   const limbAlong = legAlong.add(tuckAlong).add(armAlong).add(headAlong);
   const limbUp = tuckUp.add(armUp).add(tippedUp);
@@ -535,6 +553,7 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
   const proneUp = bodyThick.negate().add(LIE_CLEAR).sub(bodyAxis).sub(hip);
 
   const along = limbAlong
+    .add(shielding.mul(HUNCH).mul(axis.add(hip)))
     .add(sitAlong.mul(seated))
     .add(flatAlong.mul(sittingFlat))
     .add(lieAlong.mul(supine))

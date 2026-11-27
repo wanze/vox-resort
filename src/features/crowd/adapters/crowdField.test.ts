@@ -23,7 +23,23 @@ import type { ModelGeometry } from '../../rendering/adapters/voxelMeshBuilder';
 import { orthographicLens } from '../../rendering/domain/levelOfDetail';
 import { DRAWN_POSE, poseWith, STANDING } from '../../rendering/domain/poses';
 import { facesParty, MINGLE_SPELL, TALK } from '../domain/conversation';
-import { createCrowd, holdAt, putOnPlot, RESTING, takeOffPlot, type Crowd } from '../domain/crowd';
+import {
+  createCrowd,
+  holdAt,
+  putOnPlot,
+  RESTING,
+  restingOn,
+  takeOffPlot,
+  type Crowd,
+} from '../domain/crowd';
+import {
+  claimSpectacle,
+  SEATED_TURN_LIMIT,
+  spectaclesFor,
+  type Spectacle,
+  type SpectacleKind,
+  type Spectacles,
+} from '../domain/spectacle';
 import { walkNetworkFor, type PavedTile } from '../domain/walkNetwork';
 import { buildCrowdField } from './crowdField';
 
@@ -827,5 +843,165 @@ describe('buildCrowdField', () => {
     }
     plain.dispose();
     cast.dispose();
+  });
+});
+
+// One spectacle long under way, so the wave has reached everybody unless a test says otherwise.
+function watching(kind: SpectacleKind, at: Partial<Spectacle>): Spectacles {
+  const spectacles = spectaclesFor(2);
+  Object.assign(claimSpectacle(spectacles, kind)!, { y: 0, strength: 1, age: 1_000, ...at });
+  return spectacles;
+}
+
+// Everybody placed as given, facing +z, at z 3.5.
+function placedAt(people: readonly { x: number; pose: number }[]): DrawnAs {
+  const drawnAs: DrawnAs = createCast(people.length, []);
+  for (const [person, { x, pose }] of people.entries()) {
+    drawnAs.shown[person] = SHOWN.placed;
+    drawnAs.x[person] = x;
+    drawnAs.z[person] = 3.5;
+    drawnAs.pose[person] = pose;
+  }
+  return drawnAs;
+}
+
+interface Drawn {
+  readonly x: number;
+  readonly sin: number;
+  readonly cos: number;
+  readonly pose: number;
+  readonly yaw: number;
+  readonly pitch: number;
+}
+
+const drawnOf = (group: { children: unknown[] }): Drawn[] =>
+  meshes(group).flatMap((mesh) =>
+    Array.from({ length: mesh.count }, (_, slot) => ({
+      x: positionOf(mesh, slot).x,
+      sin: poseOf(mesh).getX(slot),
+      cos: poseOf(mesh).getY(slot),
+      pose: poseOf(mesh).getZ(slot),
+      yaw: mesh.geometry.getAttribute('gaze').getX(slot),
+      pitch: mesh.geometry.getAttribute('gaze').getY(slot),
+    })),
+  );
+
+const frames = (field: { advance(dt: number, scale: number): void }, count: number): void => {
+  for (let frame = 0; frame < count; frame++) field.advance(1 / 60, 1);
+};
+
+describe('a crowd watching a spectacle', () => {
+  it('draws everybody exactly as before while there is nothing to watch', () => {
+    const plain = buildCrowdField({ crowd: crowdOf(30), models: MODELS });
+    const watched = buildCrowdField({ crowd: crowdOf(30), models: MODELS });
+    watched.watch(spectaclesFor(4));
+    frames(plain, 30);
+    frames(watched, 30);
+    for (const [index, mesh] of meshes(plain.group).entries()) {
+      const other = meshes(watched.group)[index]!;
+      expect(Array.from(other.instanceMatrix.array)).toEqual(Array.from(mesh.instanceMatrix.array));
+      expect(Array.from(poseOf(other).array)).toEqual(Array.from(poseOf(mesh).array));
+      expect(Array.from(other.geometry.getAttribute('gaze').array).every((v) => v === 0)).toBe(
+        true,
+      );
+    }
+    plain.dispose();
+    watched.dispose();
+  });
+
+  it('turns somebody standing to a burst in the sky, stood still, head tipped up', () => {
+    const drawnAs = placedAt([{ x: 40.5, pose: RESTING.standing }]);
+    const field = buildCrowdField({ crowd: crowdOf(1), models: MODELS, drawnAs });
+    field.watch(watching('sky', { x: 80.5, y: 200, z: 3.5, strength: 0.5 }));
+    frames(field, 90);
+    const [person] = drawnOf(field.group);
+    expect(person!.sin).toBeCloseTo(1, 3);
+    expect(person!.pitch).toBeGreaterThan(0);
+    expect(person!.pose).toBe(RESTING.standing);
+    field.watch(null);
+    frames(field, 90);
+    const [after] = drawnOf(field.group);
+    expect(after!.sin).toBeCloseTo(0, 5);
+    expect(after!.pitch).toBeCloseTo(0, 5);
+    field.dispose();
+  });
+
+  it('turns only a walker’s head, level, and draws them heading the way they walk', () => {
+    const crowd = crowdOf(12);
+    const field = buildCrowdField({ crowd, models: MODELS });
+    field.watch(watching('sky', { x: 60, y: 200, z: 40 }));
+    frames(field, 120);
+    const walkers = drawnOf(field.group).filter((each) => each.pose === RESTING.none);
+    expect(walkers.length).toBeGreaterThan(0);
+    for (const walker of walkers) {
+      const person = [...Array.from({ length: crowd.count }).keys()].find(
+        (index) => restingOn(crowd, index) === RESTING.none && crowd.x[index] === walker.x,
+      )!;
+      expect(walker.sin).toBeCloseTo(Math.sin(crowd.heading[person]!), 5);
+      expect(walker.cos).toBeCloseTo(Math.cos(crowd.heading[person]!), 5);
+      expect(walker.yaw).not.toBe(0);
+      expect(walker.pitch).toBe(0);
+    }
+    field.dispose();
+  });
+
+  it('turns a sitter no further than SEATED_TURN_LIMIT, and their head the rest', () => {
+    const drawnAs = placedAt([{ x: 40.5, pose: RESTING.sitting }]);
+    const field = buildCrowdField({ crowd: crowdOf(1), models: MODELS, drawnAs });
+    field.watch(watching('sky', { x: 80.5, y: 200, z: 3.5 }));
+    frames(field, 120);
+    const [sitter] = drawnOf(field.group);
+    expect(sitter!.sin).toBeCloseTo(Math.sin(SEATED_TURN_LIMIT), 3);
+    expect(sitter!.yaw).toBeCloseTo(Math.PI / 2 - SEATED_TURN_LIMIT, 3);
+    expect(sitter!.pose).toBeCloseTo(poseWith(RESTING.sitting, TALK.ahead / 4), 5);
+    field.dispose();
+  });
+
+  it('reaches the near before the far, as a wave', () => {
+    const drawnAs = placedAt([
+      { x: 10.5, pose: RESTING.standing },
+      { x: 120.5, pose: RESTING.standing },
+    ]);
+    const field = buildCrowdField({ crowd: crowdOf(2), models: MODELS, drawnAs });
+    const spectacles = watching('sky', { x: 0.5, y: 200, z: 3.5, age: 0 });
+    field.watch(spectacles);
+    const at = (x: number) => drawnOf(field.group).find((each) => each.x === x)!;
+    for (let frame = 0; frame < 60; frame++) {
+      spectacles.items[0]!.age += 1 / 60;
+      field.advance(1 / 60, 1);
+    }
+    expect(at(10.5).sin).toBeLessThan(0);
+    expect(at(120.5).sin).toBe(0);
+    for (let frame = 0; frame < 6 * 60; frame++) {
+      spectacles.items[0]!.age += 1 / 60;
+      field.advance(1 / 60, 1);
+    }
+    expect(at(120.5).sin).toBeLessThan(0);
+    field.dispose();
+  });
+
+  it('leaves a show’s audience as the show draws it, and has it clap once the show is over', () => {
+    const drawnAs = placedAt([{ x: 40.5, pose: DRAWN_POSE.cheer }]);
+    const field = buildCrowdField({ crowd: crowdOf(1), models: MODELS, drawnAs });
+    const spectacles = watching('stage', { x: 40.5, z: 13.5 });
+    field.watch(spectacles);
+    frames(field, 30);
+    expect(drawnOf(field.group)[0]!.pose).toBe(DRAWN_POSE.cheer);
+    expect(drawnOf(field.group)[0]!.sin).toBe(0);
+    drawnAs.pose[0] = RESTING.standing;
+    spectacles.items[0]!.clap = true;
+    spectacles.items[0]!.age = Infinity;
+    frames(field, 1);
+    expect(drawnOf(field.group)[0]!.pose).toBe(DRAWN_POSE.clap);
+    field.dispose();
+  });
+
+  it('has people at work look, but neither cheer nor clap', () => {
+    const drawnAs = placedAt([{ x: 40.5, pose: RESTING.standing }]);
+    const field = buildCrowdField({ crowd: crowdOf(1), models: MODELS, drawnAs, joinsIn: false });
+    field.watch(watching('stage', { x: 40.5, z: 13.5, clap: true }));
+    frames(field, 1);
+    expect(drawnOf(field.group)[0]!.pose).toBe(RESTING.standing);
+    field.dispose();
   });
 });

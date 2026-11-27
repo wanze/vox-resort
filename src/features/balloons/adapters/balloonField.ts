@@ -20,6 +20,9 @@ export interface BalloonField {
   readonly count: number;
   readonly drawCalls: number;
   readonly triangleCount: number;
+  // Read-only, for the crowd to look up at; only advance moves them.
+  readonly balloons: Readonly<Balloons>;
+  readonly sites: readonly ReleaseSite[];
   advance(dt: number, readiness: number): void;
   dispose(): void;
 }
@@ -76,6 +79,8 @@ export function buildBalloonField(options: BalloonFieldOptions): BalloonField {
     get count() {
       return balloons.count;
     },
+    balloons,
+    sites,
     drawCalls: parts.length,
     triangleCount: fieldTriangles(parts),
     advance(dt, readiness) {

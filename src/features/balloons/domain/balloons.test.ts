@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { spectaclesFor } from '../../crowd/domain/spectacle';
 import { SUNSET_TIME } from '../../lighting/domain/dayNight';
 import {
   createBalloons,
   FLIGHT_SECONDS,
   flyingCount,
+  lanternSpectacles,
   poseOf,
   releaseStrength,
   stepBalloons,
@@ -164,5 +166,45 @@ describe('poseOf', () => {
     expect(poseOf(balloons, index).scale).toBeLessThan(0.01);
     balloons.age[index] = FLIGHT_SECONDS / 2;
     expect(poseOf(balloons, index).scale).toBe(1);
+  });
+});
+
+describe('lanternSpectacles', () => {
+  it('sees nothing while every lantern is held', () => {
+    const spectacles = spectaclesFor(4);
+    lanternSpectacles(balloonsOf(), SITES, spectacles);
+    expect(spectacles.count).toBe(0);
+  });
+
+  it('gives each site with lanterns up one spectacle, among its lanterns, gentler than a show', () => {
+    const balloons = balloonsOf(60);
+    run(balloons, 40, 1);
+    const spectacles = spectaclesFor(SITES.length);
+    lanternSpectacles(balloons, SITES, spectacles);
+    expect(spectacles.count).toBeGreaterThan(0);
+    for (let index = 0; index < spectacles.count; index++) {
+      const spectacle = spectacles.items[index]!;
+      expect(spectacle.kind).toBe('sky');
+      expect(spectacle.y).toBeGreaterThan(0);
+      expect(spectacle.strength).toBeGreaterThan(0);
+      expect(spectacle.strength).toBeLessThanOrEqual(0.5);
+      expect(spectacle.age).toBeGreaterThan(0);
+      expect(spectacle.age).toBeLessThan(FLIGHT_SECONDS);
+      expect(spectacle.clap).toBe(false);
+    }
+  });
+
+  it('puts a lone lantern’s spectacle where the lantern is', () => {
+    const balloons = balloonsOf(1);
+    balloons.fromX[0] = SITES[1]!.x;
+    balloons.fromZ[0] = SITES[1]!.z;
+    balloons.age[0] = 10;
+    const spectacles = spectaclesFor(SITES.length);
+    lanternSpectacles(balloons, SITES, spectacles);
+    expect(spectacles.count).toBe(1);
+    const pose = poseOf(balloons, 0);
+    expect(spectacles.items[0]!.x).toBeCloseTo(pose.x, 5);
+    expect(spectacles.items[0]!.y).toBeCloseTo(pose.y, 5);
+    expect(spectacles.items[0]!.age).toBe(10);
   });
 });

@@ -6,8 +6,10 @@ import type { Placement } from '../../layout/domain/resortLayout';
 import { DRAWN_POSE } from '../../rendering/domain/poses';
 import { venuesOn } from '../../sim/domain/venues';
 import { perform } from './acts';
+import { spectaclesFor } from '../../crowd/domain/spectacle';
 import { createCast, noteShows, recast, type Cast } from './casting';
 import { placesFor } from './places';
+import { CLAP_SECONDS, stageSpectacles } from './shows';
 
 // Drawn only: a seeded draw here would move every replay of the simulation.
 vi.mock('../../layout/domain/random', () => {
@@ -224,5 +226,48 @@ describe('the game hall', () => {
       }
     });
     expect(poses).toEqual(new Set([DRAWN_POSE.cheer, DRAWN_POSE.hop]));
+  });
+});
+
+describe('stageSpectacles', () => {
+  it('sees nothing at a stage with no show on, and never has', () => {
+    const { cast } = venueFull('open-air-stage');
+    run(cast, 0, 1);
+    const spectacles = spectaclesFor(4);
+    stageSpectacles(cast, 1, 1, spectacles);
+    expect(spectacles.count).toBe(0);
+  });
+
+  it('puts a running show at the animator, aged in real seconds', () => {
+    const { cast } = venueFull('open-air-stage');
+    const animator = cast.places[cast.venues[0]!.animators.start]!;
+    noteShows(cast, () => true);
+    run(cast, 0, 10);
+    const spectacles = spectaclesFor(4);
+    const clock = 10;
+    stageSpectacles(cast, clock, 4, spectacles);
+    expect(spectacles.count).toBe(1);
+    const spectacle = spectacles.items[0]!;
+    expect([spectacle.x, spectacle.z]).toEqual([animator.x, animator.z]);
+    expect(spectacle.kind).toBe('stage');
+    expect(spectacle.clap).toBe(false);
+    expect(spectacle.age).toBeCloseTo((clock - cast.showFrom[0]!) / 4, 5);
+  });
+
+  it('asks for applause for CLAP_SECONDS of real time after the show ends, and then nothing', () => {
+    const { cast } = venueFull('open-air-stage');
+    noteShows(cast, () => true);
+    run(cast, 0, 10);
+    noteShows(cast, () => false);
+    run(cast, 10, 11);
+    const ended = cast.showTo[0]!;
+    const scale = 3;
+    const spectacles = spectaclesFor(4);
+    stageSpectacles(cast, ended + (CLAP_SECONDS - 0.5) * scale, scale, spectacles);
+    expect(spectacles.count).toBe(1);
+    expect(spectacles.items[0]!.clap).toBe(true);
+    spectacles.count = 0;
+    stageSpectacles(cast, ended + (CLAP_SECONDS + 0.5) * scale, scale, spectacles);
+    expect(spectacles.count).toBe(0);
   });
 });

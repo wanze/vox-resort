@@ -1,4 +1,5 @@
 import { WALK_SPEED } from '../../crowd/domain/crowd';
+import { claimSpectacle, type Spectacles } from '../../crowd/domain/spectacle';
 import { DRAWN_POSE } from '../../rendering/domain/poses';
 import { mix, unitOf } from '../../random/domain/hash';
 import type { Cast } from './casting';
@@ -95,6 +96,15 @@ function setOff(cast: Cast, person: number, since: number, clock: number): void 
   cast.fromShowZ[person] = cast.z[person]!;
 }
 
+// From (aX, aZ) to (bX, bZ), `along` of the way there.
+function jogOn(cast: Cast, person: number, leg: readonly number[]): void {
+  const [aX, aZ, bX, bZ, along] = leg as [number, number, number, number, number];
+  cast.x[person] = aX + (bX - aX) * along;
+  cast.z[person] = aZ + (bZ - aZ) * along;
+  cast.heading[person] = Math.atan2(bX - aX, bZ - aZ);
+  cast.pose[person] = DRAWN_POSE.jog;
+}
+
 // Across to the spot at a run, by `via`; false while still on the way.
 function runOver(cast: Cast, person: number, clock: number): boolean {
   const fromX = cast.fromShowX[person]!;
@@ -107,14 +117,13 @@ function runOver(cast: Cast, person: number, clock: number): boolean {
     cast.z[person] = spot.z;
     return true;
   }
-  const [aX, aZ, bX, bZ, along] =
+  jogOn(
+    cast,
+    person,
     gone < first
       ? [fromX, fromZ, via.x, via.z, first > 0 ? gone / first : 1]
-      : [via.x, via.z, spot.x, spot.z, second > 0 ? (gone - first) / second : 1];
-  cast.x[person] = aX + (bX - aX) * along;
-  cast.z[person] = aZ + (bZ - aZ) * along;
-  cast.heading[person] = Math.atan2(bX - aX, bZ - aZ);
-  cast.pose[person] = DRAWN_POSE.jog;
+      : [via.x, via.z, spot.x, spot.z, second > 0 ? (gone - first) / second : 1],
+  );
   return false;
 }
 
@@ -134,14 +143,13 @@ function runBack(cast: Cast, person: number, since: number, clock: number): void
   const second = Math.hypot(toX - via.x, toZ - via.z);
   const gone = (clock - since) * JOG_SPEED;
   if (gone >= first + second) return;
-  const [aX, aZ, bX, bZ, along] =
+  jogOn(
+    cast,
+    person,
     gone < first
       ? [spot.x, spot.z, via.x, via.z, first > 0 ? gone / first : 1]
-      : [via.x, via.z, toX, toZ, second > 0 ? (gone - first) / second : 1];
-  cast.x[person] = aX + (bX - aX) * along;
-  cast.z[person] = aZ + (bZ - aZ) * along;
-  cast.heading[person] = Math.atan2(bX - aX, bZ - aZ);
-  cast.pose[person] = DRAWN_POSE.jog;
+      : [via.x, via.z, toX, toZ, second > 0 ? (gone - first) / second : 1],
+  );
 }
 
 function faceAnimator(cast: Cast, person: number, animator: number): void {
@@ -234,5 +242,30 @@ export function playShows(cast: Cast, clock: number): void {
     if (audience.animator >= 0) gatherAll(cast, audience, clock);
     if (audience.animator >= 0 && audience.cheering.length > 0) cheerAll(cast, audience, clock);
     if (audience.floor) danceAll(cast, audience, audience.floor, clock);
+  }
+}
+
+// Real seconds of applause once a show is over.
+export const CLAP_SECONDS = 4;
+
+// One per stage with a show on, at the animator, and one asking for applause just after it ends.
+// `scale` is act seconds to a real second; an ended show's applause starts everybody at once.
+export function stageSpectacles(cast: Cast, clock: number, scale: number, out: Spectacles): void {
+  for (const { venue, animator } of cast.audiences) {
+    if (animator < 0) continue;
+    const since = cast.showFrom[venue]!;
+    const ended = cast.showTo[venue]!;
+    const on = cast.shows[venue] === 1 && !Number.isNaN(since);
+    const applause = !on && (clock - ended) / scale <= CLAP_SECONDS;
+    if (!on && !applause) continue;
+    const spectacle = claimSpectacle(out, 'stage');
+    if (!spectacle) return;
+    const place = cast.places[animator]!;
+    spectacle.x = place.x;
+    spectacle.y = place.y;
+    spectacle.z = place.z;
+    spectacle.strength = 1;
+    spectacle.age = on ? (clock - since) / scale : Infinity;
+    spectacle.clap = applause;
   }
 }

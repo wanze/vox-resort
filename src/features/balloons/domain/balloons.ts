@@ -1,6 +1,7 @@
 // Driven by elapsed seconds, not the sim clock: the clock starts stopped, and balloons tied to it would
 // hang motionless the moment somebody scrubs to sunset.
 
+import { claimSpectacle, type Spectacles } from '../../crowd/domain/spectacle';
 import { createRandom } from '../../layout/domain/random';
 import { SUNSET_TIME, normalizeTime, smoothstep } from '../../lighting/domain/dayNight';
 
@@ -171,4 +172,63 @@ export function flyingCount(balloons: Balloons): number {
     if (age >= 0 && age < FLIGHT_SECONDS) flying++;
   }
   return flying;
+}
+
+// Lanterns drift up quietly: however many, short of the strength a crowd cheers at.
+const LANTERNS_FULL = 8;
+const LANTERN_STRENGTH = 0.5;
+
+// Per release site, grown as needed so a frame allocates nothing.
+let sums = new Float64Array(0);
+const SUM_STRIDE = 5;
+
+function nearestSite(sites: readonly ReleaseSite[], x: number, z: number): number {
+  let best = 0;
+  let bestDistance = Infinity;
+  for (const [index, site] of sites.entries()) {
+    const distance = (site.x - x) ** 2 + (site.z - z) ** 2;
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = index;
+    }
+  }
+  return best;
+}
+
+function sumAirborne(balloons: Balloons, sites: readonly ReleaseSite[]): void {
+  if (sums.length < sites.length * SUM_STRIDE) sums = new Float64Array(sites.length * SUM_STRIDE);
+  sums.fill(0, 0, sites.length * SUM_STRIDE);
+  for (let index = 0; index < balloons.count; index++) {
+    const age = balloons.age[index]!;
+    if (age < 0 || age >= FLIGHT_SECONDS) continue;
+    const at = nearestSite(sites, balloons.fromX[index]!, balloons.fromZ[index]!) * SUM_STRIDE;
+    const pose = poseOf(balloons, index);
+    sums[at]! += pose.x;
+    sums[at + 1]! += pose.y;
+    sums[at + 2]! += pose.z;
+    sums[at + 3]! += 1;
+    sums[at + 4] = Math.max(sums[at + 4]!, age);
+  }
+}
+
+// One per release site with lanterns in the air, where they are; aged by the oldest flight.
+export function lanternSpectacles(
+  balloons: Balloons,
+  sites: readonly ReleaseSite[],
+  out: Spectacles,
+): void {
+  if (sites.length === 0) return;
+  sumAirborne(balloons, sites);
+  for (let site = 0; site < sites.length; site++) {
+    const at = site * SUM_STRIDE;
+    const flying = sums[at + 3]!;
+    if (flying === 0) continue;
+    const spectacle = claimSpectacle(out, 'sky');
+    if (!spectacle) return;
+    spectacle.x = sums[at]! / flying;
+    spectacle.y = sums[at + 1]! / flying;
+    spectacle.z = sums[at + 2]! / flying;
+    spectacle.strength = Math.min(1, flying / LANTERNS_FULL) * LANTERN_STRENGTH;
+    spectacle.age = sums[at + 4]!;
+  }
 }

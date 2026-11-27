@@ -232,6 +232,7 @@ import {
   showSeed,
   tierIdOf,
 } from '../features/fireworks/domain/show';
+import { skySpectacles } from '../features/fireworks/domain/sightings';
 import type { DropPose, RainView } from '../features/weather/domain/rainfall';
 import { pixelsPerVoxel, type DetailView } from '../features/rendering/domain/levelOfDetail';
 import {
@@ -374,7 +375,13 @@ import { buildLitterField, type LitterField } from '../features/litter/adapters/
 import { buildBallField, type BallField } from '../features/choreography/adapters/ballField';
 import { piecesFor, type LitterKinds } from '../features/litter/domain/litterPieces';
 import { buildBalloonField } from '../features/balloons/adapters/balloonField';
-import { createBalloons, type ReleaseSite } from '../features/balloons/domain/balloons';
+import {
+  createBalloons,
+  lanternSpectacles,
+  type ReleaseSite,
+} from '../features/balloons/domain/balloons';
+import { stageSpectacles } from '../features/choreography/domain/shows';
+import { emptiedFor, spectaclesFor, type Spectacles } from '../features/crowd/domain/spectacle';
 import type { SeaField } from '../features/sea/adapters/seaField';
 import { buildSeaField } from '../features/sea/adapters/seaField';
 import { createFlotilla, driftingCraftFor } from '../features/sea/domain/flotilla';
@@ -1169,6 +1176,7 @@ function buildResort(
     models: parts.staff,
     lightVolume: lighting.volume,
     drawnAs: staffCast,
+    joinsIn: false,
   });
   const balloons = balloonsFor({
     shore,
@@ -1781,6 +1789,23 @@ function playBenchShow(resort: Resort, field: FireworksField, bench: BenchConfig
 }
 
 // While a run's show plays, its half hour lasts as long as the show on screen.
+// The fireworks' sky, every release site with lanterns up and every stage with a show, gathered
+// from the frame before: the fireworks advance after the crowd. A frame late is not seen.
+function gatherSpectacles(
+  held: Spectacles,
+  resort: Resort,
+  fireworks: FireworksField,
+  actClock: number,
+  actScale: number,
+): Spectacles {
+  const needed = 1 + resort.balloons.sites.length + resort.cast.audiences.length;
+  const spectacles = emptiedFor(held, needed);
+  skySpectacles(fireworks.show, fireworks.playhead, spectacles);
+  lanternSpectacles(resort.balloons.balloons, resort.balloons.sites, spectacles);
+  stageSpectacles(resort.cast, actClock, actScale, spectacles);
+  return spectacles;
+}
+
 function showPaceOf(resort: Resort, field: FireworksField, clock: Clock): number {
   const run = runningShowOf(resort);
   if (!run || !field.show || field.key !== bookingDayKey(run.occurrence)) return 1;
@@ -2588,6 +2613,7 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
   let lastTimeMs: number | null = null;
   // Kept across rebuilds, though a new cast starts everybody on a fresh leg anyway.
   let actSeconds = 0;
+  let spectacles = spectaclesFor(0);
   let lastShare: number | null = null;
   let drawnLitter: DrawnLitter = { litter: null, version: -1 };
   const litterKinds = litterKindsOf(catalogue.litter);
@@ -3467,6 +3493,9 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
     photo.hold();
     current().ballField.write(current().cast.played);
     const crowdStarted = timer.start();
+    spectacles = gatherSpectacles(spectacles, current(), fireworks, actSeconds, crowdScale);
+    current().crowd.watch(spectacles);
+    current().staff.watch(spectacles);
     current().crowd.advance(walked, crowdScale);
     current().staff.advance(walked, crowdScale);
     timer.end('vox:frame:crowd', crowdStarted);

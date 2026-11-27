@@ -13,6 +13,8 @@ export const DRAWN_POSE = {
   sitFlat: 13,
   // Sat as RESTING.sitting, but on a moving slide or boat, so the hands do not sip.
   ride: 14,
+  // Both forearms forward and meeting, for the end of a show.
+  clap: 15,
 } as const;
 
 // Short of 1, so the shader's floor still reads the code the progress was added to.

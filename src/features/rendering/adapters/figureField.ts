@@ -163,6 +163,12 @@ const PHOTO_ARMS = 0.55 * Math.PI;
 
 const REACH_HOP_VOXELS = 0.8;
 
+// Both arms a little short of level, and the hands swung in to meet before the chest, twice a cycle.
+const CLAP_REACH = 0.45 * Math.PI;
+const CLAP_RATE = 5;
+// Voxels across per voxel down the arm, so the hands travel the chest's half width to meet.
+const CLAP_IN = CHEST_HALF_WIDTH / (shoulderHeight(ADULT_VOXELS) - handHeight(ADULT_VOXELS));
+
 // Past any leg's taper, so the shader tells an arm from a leg by the weight alone: the hands
 // hang below the hip.
 export const ARM_WEIGHT = 2;
@@ -260,6 +266,9 @@ export function figureGeometry(model: ModelGeometry, capacity: number): BufferGe
   const pose = new InstancedBufferAttribute(new Float32Array(capacity * POSE_STRIDE), POSE_STRIDE);
   pose.setUsage(DynamicDrawUsage);
   geometry.setAttribute('pose', pose);
+  const gaze = new InstancedBufferAttribute(new Float32Array(capacity * GAZE_STRIDE), GAZE_STRIDE);
+  gaze.setUsage(DynamicDrawUsage);
+  geometry.setAttribute('gaze', gaze);
   return geometry;
 }
 
@@ -270,6 +279,11 @@ export const POSE_SIN = 0;
 export const POSE_COS = 1;
 export const POSE_RESTING = 2;
 export const POSE_PHASE = 3;
+
+// Its own attribute, as `pose` is full: the head's turn on top of the pose's, and its tilt up.
+export const GAZE_STRIDE = 2;
+export const GAZE_YAW = 0;
+export const GAZE_PITCH = 1;
 
 export interface FigureMaterial {
   readonly material: MeshStandardNodeMaterial;
@@ -283,6 +297,7 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
   const clock = uniform(0);
   const material = litMaterial(volume);
   const pose = attribute<'vec4'>('pose', 'vec4');
+  const gaze = attribute<'vec2'>('gaze', 'vec2');
   const facing = pose.xy;
   const figure = attribute<'vec4'>('figure', 'vec4');
   const weight = figure.x;
@@ -310,6 +325,7 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
   const selfie = is(DRAWN_POSE.selfie);
   const photographing = is(DRAWN_POSE.photo);
   const sittingFlat = is(DRAWN_POSE.sitFlat);
+  const clapping = is(DRAWN_POSE.clap);
 
   const phase = pose.w;
   const cycle = (rate: number) => clock.mul(rate).add(phase);
@@ -373,7 +389,8 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
     .sub(talksTo(TALK.minusX))
     .mul(look)
     .mul(HEAD_TURN)
-    .add(lookRound.mul(FIDGET_LOOK_TURN));
+    .add(lookRound.mul(FIDGET_LOOK_TURN))
+    .add(gaze.x);
 
   const loungeClock = clock.div(LOUNGE_SLOT).add(phase.div(2 * Math.PI));
   const loungeRoll = hash(
@@ -433,6 +450,7 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
     .add(reaching.mul(progress).mul(PI))
     .add(selfie.mul(side.max(0)).mul(SELFIE_REACH))
     .add(photographing.mul(PHOTO_ARMS))
+    .add(clapping.mul(CLAP_REACH))
     .add(seated.add(sittingFlat).mul(SIT_ARMS))
     .add(sip.mul(side.max(0)).mul(SIP_LIFT))
     .add(
@@ -461,16 +479,27 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
   const armAlong = thick.mul(armCos).sub(fromShoulder.mul(armSin)).mul(onArm);
   const armUp = thick.mul(armSin).add(fromShoulder.mul(armCos)).mul(onArm);
 
-  // A true turn about the head's middle, as the arm turns about the shoulder.
   const head = offArm.mul(axis.step(0)).mul(weight.abs().step(HEAD_WEIGHT));
+  // Tipped up about the neck first, then turned about its middle as the arm turns about the shoulder.
+  const pitchCos = cos(gaze.y).sub(1);
+  const pitchSin = sin(gaze.y);
+  const tippedAlong = thick.mul(pitchCos).sub(fromShoulder.mul(pitchSin)).mul(head);
+  const tippedUp = thick.mul(pitchSin).add(fromShoulder.mul(pitchCos)).mul(head);
+  const headThick = thick.add(tippedAlong);
   const headCos = cos(headAngle).sub(1);
   const headSin = sin(headAngle);
-  const headAcross = weight.mul(headCos).add(thick.mul(headSin)).mul(head);
-  const headAlong = thick.mul(headCos).sub(weight.mul(headSin)).mul(head);
-  const across = headAcross.add(shift.mul(FIDGET_LEAN).mul(axis.add(hip)));
+  const headAcross = weight.mul(headCos).add(headThick.mul(headSin)).mul(head);
+  const headAlong = tippedAlong.add(headThick.mul(headCos).sub(weight.mul(headSin)).mul(head));
+  const clapIn = clapping
+    .mul(onArm)
+    .mul(sin(cycle(CLAP_RATE)).abs())
+    .mul(CLAP_IN);
+  const across = headAcross
+    .add(shift.mul(FIDGET_LEAN).mul(axis.add(hip)))
+    .sub(clapIn.mul(side).mul(fromShoulder.negate().max(0)));
 
   const limbAlong = legAlong.add(tuckAlong).add(armAlong).add(headAlong);
-  const limbUp = tuckUp.add(armUp);
+  const limbUp = tuckUp.add(armUp).add(tippedUp);
   const bodyThick = thick.add(limbAlong);
   const bodyAxis = axis.add(limbUp);
 

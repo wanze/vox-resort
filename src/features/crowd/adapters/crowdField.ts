@@ -11,6 +11,9 @@ import type { BakedLightVolume } from '../../lighting/adapters/bakedLightVolume'
 import {
   figureGeometry,
   figureMaterial,
+  GAZE_PITCH,
+  GAZE_STRIDE,
+  GAZE_YAW,
   POSE_COS,
   POSE_PHASE,
   POSE_RESTING,
@@ -33,6 +36,14 @@ import {
   talkSides,
   type TalkGrid,
 } from '../domain/conversation';
+import {
+  POSTURE,
+  reactionFor,
+  reactionOf,
+  strongestSpectacle,
+  type Posture,
+  type Spectacles,
+} from '../domain/spectacle';
 import type { WalkNetwork } from '../domain/walkNetwork';
 import { buildChairField, type ChairField } from './chairField';
 
@@ -54,6 +65,8 @@ export interface CrowdField {
   hide(person: number | null): void;
   // `holds` names who the sim keeps where they stand; reseatCrowd says how.
   relocate(network: WalkNetwork, holds?: (person: number) => boolean): void;
+  // What there is to look at, read on every write from then on; null for nothing.
+  watch(spectacles: Spectacles | null): void;
   // Takes a restored crowd as it is, where relocate would re-anchor everybody.
   adopt(crowd: Crowd): void;
   dispose(): void;
@@ -68,6 +81,8 @@ export interface CrowdFieldOptions {
   readonly drawnAs?: DrawnAs;
   // Left out, nobody is drawn in a wheelchair.
   readonly chair?: ModelGeometry;
+  // False for people at work, who look but neither cheer nor clap.
+  readonly joinsIn?: boolean;
 }
 
 // Parties are a few people each, so this is room for twice the share's worth of users.
@@ -80,6 +95,9 @@ interface PersonMesh {
   readonly triangles: number;
   readonly height: number;
   readonly pose: InstancedBufferAttribute;
+  readonly gaze: InstancedBufferAttribute;
+  // Whether the last upload held any gaze, so a crowd that looks at nothing uploads none.
+  gazed: boolean;
 }
 
 function buildPersonMesh(
@@ -115,6 +133,8 @@ function buildPersonMesh(
     triangles: (geometry.getIndex()?.count ?? 0) / 3,
     height: box.max.y - box.min.y,
     pose: geometry.getAttribute('pose') as InstancedBufferAttribute,
+    gaze: geometry.getAttribute('gaze') as InstancedBufferAttribute,
+    gazed: false,
   };
 }
 
@@ -172,6 +192,11 @@ function drawnPose(resting: number, seated: boolean): number {
 // quarter of a second, or they would set off sideways.
 const MINGLE_TURN_RATE = 1;
 const MINGLE_RELEASE_RATE = 6;
+// Faster than to the party: a burst overhead is a reason to look round, a friend is not.
+const REACT_TURN_RATE = 3;
+const GAZE_RATE = 2.5;
+
+const CHEERS = { none: 0, cheer: 1, clap: 2 } as const;
 
 interface Talk {
   count: number;
@@ -188,6 +213,15 @@ interface Talk {
   readonly talks: Uint8Array;
   // Eased towards `turn` frame by frame, and what the figure is drawn turned by.
   readonly turned: Float32Array;
+  readonly posture: Uint8Array;
+  // 1 while a spectacle holds the turn, which then wins over the party's.
+  readonly reacts: Uint8Array;
+  readonly cheers: Uint8Array;
+  readonly yaw: Float32Array;
+  readonly pitch: Float32Array;
+  // Eased towards yaw and pitch, and what the head is drawn turned and tipped by.
+  readonly gazeYaw: Float32Array;
+  readonly gazePitch: Float32Array;
 }
 
 const talkFor = (capacity: number): Talk => ({
@@ -204,6 +238,13 @@ const talkFor = (capacity: number): Talk => ({
   turn: new Float32Array(capacity),
   talks: new Uint8Array(capacity),
   turned: new Float32Array(capacity),
+  posture: new Uint8Array(capacity),
+  reacts: new Uint8Array(capacity),
+  cheers: new Uint8Array(capacity),
+  yaw: new Float32Array(capacity),
+  pitch: new Float32Array(capacity),
+  gazeYaw: new Float32Array(capacity),
+  gazePitch: new Float32Array(capacity),
 });
 
 // Placed by the cast, so never in a queue's lane; a show's audience cheers rather than stands.
@@ -219,9 +260,73 @@ const partyOf = (drawnAs: DrawnAs | null, person: number, resting: number): numb
 function easeMinglers(talk: Talk, seconds: number, clock: number): void {
   for (let person = 0; person < talk.count; person++) {
     const party = talk.party[person]!;
-    const target = party > 0 && facesParty(clock, party) ? talk.turn[person]! : 0;
-    const rate = party > 0 ? MINGLE_TURN_RATE : MINGLE_RELEASE_RATE;
+    const reacts = talk.reacts[person] === 1;
+    const faces = reacts || (party > 0 && facesParty(clock, party));
+    const target = faces ? talk.turn[person]! : 0;
+    const rate = reacts ? REACT_TURN_RATE : party > 0 ? MINGLE_TURN_RATE : MINGLE_RELEASE_RATE;
     talk.turned[person] = easeTurn(talk.turned[person]!, target, seconds * rate);
+    talk.gazeYaw[person] = easeTurn(talk.gazeYaw[person]!, talk.yaw[person]!, seconds * GAZE_RATE);
+    talk.gazePitch[person] = easeTurn(
+      talk.gazePitch[person]!,
+      talk.pitch[person]!,
+      seconds * GAZE_RATE,
+    );
+  }
+}
+
+// A wheelchair rolling along, a slide or a boat moves on regardless: a walker's head turn only.
+function postureOf(pose: number): Posture {
+  if (pose === RESTING.none || pose === DRAWN_POSE.ride) return POSTURE.walking;
+  if (pose === RESTING.standing) return POSTURE.standing;
+  if (pose === RESTING.sitting || pose === DRAWN_POSE.sitFlat) return POSTURE.seated;
+  return pose === RESTING.lying ? POSTURE.lying : POSTURE.none;
+}
+
+interface Watching {
+  readonly spectacles: Spectacles | null;
+  readonly joinsIn: boolean;
+}
+
+// Written into, so a frame allocates nothing.
+const felt = { strength: 0 };
+const reaction = reactionFor();
+const onlooker = { x: 0, y: 0, z: 0, heading: 0, posture: POSTURE.none as Posture };
+
+function cheersOf(watching: Watching): number {
+  if (!watching.joinsIn) return CHEERS.none;
+  if (reaction.clap) return CHEERS.clap;
+  return reaction.cheer ? CHEERS.cheer : CHEERS.none;
+}
+
+function react(talk: Talk, person: number, watching: Watching): void {
+  const spectacles = watching.spectacles!;
+  const index = strongestSpectacle(spectacles, talk.x[person]!, talk.z[person]!, felt);
+  if (index < 0) return;
+  onlooker.x = talk.x[person]!;
+  onlooker.y = talk.y[person]!;
+  onlooker.z = talk.z[person]!;
+  onlooker.heading = talk.heading[person]!;
+  onlooker.posture = talk.posture[person] as Posture;
+  if (!reactionOf(spectacles.items[index]!, felt.strength, person, onlooker, reaction)) return;
+  talk.yaw[person] = reaction.yaw;
+  talk.pitch[person] = reaction.pitch;
+  const turns = onlooker.posture === POSTURE.standing || onlooker.posture === POSTURE.seated;
+  if (!turns) return;
+  talk.reacts[person] = 1;
+  talk.turn[person] = reaction.turn;
+  talk.talks[person] = 0;
+  talk.cheers[person] = cheersOf(watching);
+}
+
+// After mingling, so a reaction overrides the turn to the party for as long as it lasts.
+function reactAll(talk: Talk, watching: Watching): void {
+  const watched = (watching.spectacles?.count ?? 0) > 0;
+  for (let person = 0; person < talk.count; person++) {
+    talk.reacts[person] = 0;
+    talk.cheers[person] = CHEERS.none;
+    talk.yaw[person] = 0;
+    talk.pitch[person] = 0;
+    if (watched && talk.posture[person] !== POSTURE.none) react(talk, person, watching);
   }
 }
 
@@ -229,6 +334,7 @@ interface Moment {
   // Real seconds this frame, 0 while paused, and where the crowd's clock stands.
   readonly seconds: number;
   readonly clock: number;
+  readonly watching: Watching;
 }
 
 // Over everybody drawn, the hidden first-person body too: the people beside it still turn to it.
@@ -237,6 +343,7 @@ function findTalkers(talk: Talk, crowd: Crowd, drawnAs: DrawnAs | null, moment: 
     talk.sitting[person] = 0;
     talk.party[person] = 0;
     talk.waiting[person] = 0;
+    talk.posture[person] = POSTURE.none;
     if (!isDrawn(crowd, drawnAs, person, null)) continue;
     const placed = placedIn(drawnAs, person);
     const from = placed ?? crowd;
@@ -249,10 +356,13 @@ function findTalkers(talk: Talk, crowd: Crowd, drawnAs: DrawnAs | null, moment: 
     talk.sitting[person] = pose === RESTING.sitting ? 1 : 0;
     talk.party[person] = partyOf(drawnAs, person, resting);
     talk.waiting[person] = drawnAs?.lastWaiting[person] ?? 0;
+    // Floored: a placed pose may carry poseWith's progress.
+    talk.posture[person] = postureOf(Math.floor(pose));
   }
   talk.count = crowd.count;
   talkSides(talk, talk.grid, talk.side);
   mingleTurns(talk, talk.grid, talk);
+  reactAll(talk, moment.watching);
   easeMinglers(talk, moment.seconds, moment.clock);
 }
 
@@ -261,13 +371,45 @@ function findTalkers(talk: Talk, crowd: Crowd, drawnAs: DrawnAs | null, moment: 
 // near. With the party, they are turned to them: a sitter in a wheelchair talks ahead.
 function packedPose(drawn: number, talk: Talk, person: number): number {
   const talks = talk.talks[person] === 1;
+  // Watching, a sitter talks ahead so no glance round pulls the head away, and nobody fidgets.
+  const reacts = talk.reacts[person] === 1;
   if (drawn === RESTING.sitting) {
-    return poseWith(drawn, (talks ? TALK.ahead : talk.side[person]!) / 4);
+    return poseWith(drawn, (talks || reacts ? TALK.ahead : talk.side[person]!) / 4);
   }
-  if (drawn !== RESTING.standing) return drawn;
-  if (talks) return poseWith(drawn, STANDING.talking / 4);
+  return drawn === RESTING.standing ? standingPose(talk, person) : drawn;
+}
+
+function standingPose(talk: Talk, person: number): number {
+  const cheers = talk.cheers[person]!;
+  if (cheers !== CHEERS.none) return cheers === CHEERS.clap ? DRAWN_POSE.clap : DRAWN_POSE.cheer;
+  if (talk.reacts[person] === 1) return RESTING.standing;
+  if (talk.talks[person] === 1) return poseWith(RESTING.standing, STANDING.talking / 4);
   const idle = talk.waiting[person] === 1 || talk.party[person]! > 0;
-  return idle ? poseWith(drawn, STANDING.idle / 4) : drawn;
+  return idle ? poseWith(RESTING.standing, STANDING.idle / 4) : RESTING.standing;
+}
+
+// True if the person's head is turned or tipped at all.
+function writeGaze(
+  gaze: InstancedBufferAttribute['array'],
+  slot: number,
+  talk: Talk,
+  person: number,
+): boolean {
+  const yaw = talk.gazeYaw[person]!;
+  const pitch = talk.gazePitch[person]!;
+  gaze[slot * GAZE_STRIDE + GAZE_YAW] = yaw;
+  gaze[slot * GAZE_STRIDE + GAZE_PITCH] = pitch;
+  return yaw !== 0 || pitch !== 0;
+}
+
+// Once more after the last gaze, to upload the zeros it eased back to.
+function uploadGaze(part: PersonMesh, slots: number, gazing: boolean): void {
+  if (gazing || part.gazed) {
+    part.gaze.clearUpdateRanges();
+    part.gaze.addUpdateRange(0, slots * GAZE_STRIDE);
+    part.gaze.needsUpdate = true;
+  }
+  part.gazed = gazing;
 }
 
 // Column-major, and the figure faces +z, so the yaw matches crowd.ts's atan2(dx, dz).
@@ -282,6 +424,8 @@ function writeInstances(
 ): number {
   const matrices = part.mesh.instanceMatrix.array;
   const pose = part.pose.array;
+  const gaze = part.gaze.array;
+  let gazing = false;
   let slot = 0;
   for (let index = 0; index < part.people.length; index++) {
     const person = part.people[index]!;
@@ -308,6 +452,7 @@ function writeInstances(
     pose[packed + POSE_RESTING] = packedPose(drawnPose(resting, seated), talk, person);
     // The person's own, placed or not, so the walk cycle does not jump when they are let go.
     pose[packed + POSE_PHASE] = crowd.phase[person]!;
+    gazing = writeGaze(gaze, slot, talk, person) || gazing;
     slot++;
   }
   part.mesh.count = slot;
@@ -318,6 +463,7 @@ function writeInstances(
   part.pose.clearUpdateRanges();
   part.pose.addUpdateRange(0, slot * POSE_STRIDE);
   part.pose.needsUpdate = true;
+  uploadGaze(part, slot, gazing);
   return slot;
 }
 
@@ -353,10 +499,11 @@ export function buildCrowdField(options: CrowdFieldOptions): CrowdField {
   let drawnCount = 0;
   let hidden: number | null = null;
   let talk = talkFor(crowd.capacity);
+  let watching: Watching = { spectacles: null, joinsIn: options.joinsIn ?? true };
   const writeAll = (seconds = 0): void => {
     drawnCount = 0;
     if (talk.side.length < crowd.capacity) talk = talkFor(crowd.capacity);
-    findTalkers(talk, crowd, drawnAs, { seconds, clock });
+    findTalkers(talk, crowd, drawnAs, { seconds, clock, watching });
     chairs?.begin();
     for (const part of parts) {
       drawnCount += writeInstances(part, crowd, view, drawnAs, chairs, hidden, talk);
@@ -406,6 +553,9 @@ export function buildCrowdField(options: CrowdFieldOptions): CrowdField {
         walk.setClock(clock);
       }
       writeAll(step > 0 ? step / scale : 0);
+    },
+    watch(spectacles) {
+      if (spectacles !== watching.spectacles) watching = { ...watching, spectacles };
     },
     relocate(network, holds) {
       crowd = reseatCrowd(crowd, network, holds);

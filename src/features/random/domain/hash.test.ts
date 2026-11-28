@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fnv, mix, unitAt, unitOf } from './hash';
+import { cellSlot, fnv, mix, unitAt, unitOf } from './hash';
 
 // Pinned values: every bedtime, style roll and visual draw follows from these.
 describe('mix', () => {
@@ -48,5 +48,20 @@ describe('unitAt', () => {
     for (const [seed, index] of pairs) {
       expect(unitAt(seed, index)).toBe(unitOf(mix(Math.imul(index + 1, 0x9e37_79b1) ^ seed)));
     }
+  });
+});
+
+describe('cellSlot', () => {
+  it('stays inside the table, negative cells too, and gives most neighbouring cells slots of their own', () => {
+    const slots = new Set<number>();
+    for (let cellZ = -4; cellZ < 4; cellZ++) {
+      for (let cellX = -4; cellX < 4; cellX++) {
+        const slot = cellSlot(cellX, cellZ, 1024);
+        expect(slot).toBeGreaterThanOrEqual(0);
+        expect(slot).toBeLessThan(1024);
+        slots.add(slot);
+      }
+    }
+    expect(slots.size).toBeGreaterThan(48);
   });
 });

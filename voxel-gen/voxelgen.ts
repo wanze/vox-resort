@@ -832,6 +832,8 @@ export interface ModelFacts extends Omit<VoxelModel, 'voxels' | 'canopy'> {
   readonly dominantColor: Color;
   // Per tile of the model's own grid, row by row, the top of its highest solid layer; 0 for none.
   readonly solidTops: readonly number[];
+  // x, top, z of a flat spot high on each model tile that has one, in the model's own voxels.
+  readonly perches: readonly number[];
   readonly turnless: boolean;
   // Tile voxels between the edge of its footprint and the nearest of its lowest layers; 0 for a
   // model on a plate, whose plate is its foot.
@@ -858,6 +860,72 @@ export function solidTopsOf(
       if (filled[tile * layers + y]! >= SOLID_CELLS) return y + 1;
     return 0;
   });
+}
+
+// Off the ground by more than a person's height: lower is a deck, a court or a hedge.
+const PERCH_LAYERS = 12;
+// Layers a perch may stand above its tile's solid top: a parapet or a ridge, not a post or a lamp.
+const ROOF_DEPTH = 4;
+
+type PerchModel = Pick<VoxelModel, 'width' | 'height' | 'depth' | 'voxels' | 'scale'> & {
+  readonly canopy?: ModelCanopy | null;
+};
+
+// A canopy opens and furls over its columns, so nothing stands there: -1 marks them.
+function columnTopsOf(model: PerchModel): Int16Array {
+  const tops = new Int16Array(model.width * model.depth);
+  for (const { x, y, z } of model.voxels) {
+    const cell = z * model.width + x;
+    tops[cell] = Math.max(tops[cell]!, y + 1);
+  }
+  for (const { x, z } of [...(model.canopy?.open ?? []), ...(model.canopy?.furled ?? [])]) {
+    tops[z * model.width + x] = -1;
+  }
+  return tops;
+}
+
+const topAt = (tops: Int16Array, width: number, x: number, z: number): number =>
+  x < 0 || x >= width || z < 0 || z * width >= tops.length ? -1 : tops[z * width + x]!;
+
+// Level with both neighbours along one axis: a ridge, a parapet or a flat roof, not a slope.
+function isLevel(tops: Int16Array, width: number, x: number, z: number): boolean {
+  const top = topAt(tops, width, x, z);
+  const along = topAt(tops, width, x - 1, z) === top && topAt(tops, width, x + 1, z) === top;
+  return along || (topAt(tops, width, x, z - 1) === top && topAt(tops, width, x, z + 1) === top);
+}
+
+interface Perch {
+  readonly top: number;
+  readonly off: number;
+  readonly x: number;
+  readonly z: number;
+}
+
+const offMiddle = (at: number): number =>
+  Math.abs(at + 0.5 - (Math.floor(at / TILE_VOXELS) + 0.5) * TILE_VOXELS);
+
+const outranks = (held: Perch | undefined, top: number, off: number): boolean =>
+  held !== undefined && (held.top > top || (held.top === top && held.off <= off));
+
+// The highest level cell over each tile's roof, the one nearest its middle among equals.
+export function perchesOf(model: PerchModel): number[] {
+  if ((model.scale ?? 1) !== 1) return [];
+  const { width, depth } = model;
+  const tops = columnTopsOf(model);
+  const roofs = solidTopsOf(model);
+  const across = Math.ceil(width / TILE_VOXELS);
+  const best = new Map<number, Perch>();
+  for (let z = 0; z < depth; z++) {
+    for (let x = 0; x < width; x++) {
+      const top = tops[z * width + x]!;
+      const tile = Math.floor(z / TILE_VOXELS) * across + Math.floor(x / TILE_VOXELS);
+      if (top < PERCH_LAYERS || top - roofs[tile]! > ROOF_DEPTH) continue;
+      const off = offMiddle(x) + offMiddle(z);
+      if (!isLevel(tops, width, x, z) || outranks(best.get(tile), top, off)) continue;
+      best.set(tile, { top, off, x, z });
+    }
+  }
+  return [...best.values()].flatMap(({ top, x, z }) => [x + 0.5, top, z + 0.5]);
 }
 
 // A seat, a light or a sign faces somewhere even on a symmetric model, so any of them rules it out.
@@ -915,6 +983,7 @@ export function factsOf(model: VoxelModel): ModelFacts {
     dayVoxelCount: voxels.length + (canopy?.open.length ?? 0),
     dominantColor: dominantColorOf(model),
     solidTops: solidTopsOf(model),
+    perches: perchesOf(model),
     turnless: turnlessOf(model),
     footInset: footInsetOf(model),
   };

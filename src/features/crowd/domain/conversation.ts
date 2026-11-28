@@ -1,4 +1,4 @@
-import { unitAt } from '../../random/domain/hash';
+import { cellSlot, unitAt } from '../../random/domain/hash';
 
 // Which way a sitter would talk: to a neighbour on their own +x or -x side (the figure faces
 // +z), or one across a table in front of them. The figure shader reads these codes.
@@ -78,8 +78,7 @@ export const talkGridFor = (capacity: number): TalkGrid => ({
 });
 
 // Cells collide in the table now and then; that only adds candidates the distance turns away.
-const bucketOf = (cellX: number, cellZ: number): number =>
-  (Math.imul(cellX, 73_856_093) ^ Math.imul(cellZ, 19_349_663)) & (TABLE_SIZE - 1);
+const bucketOf = (cellX: number, cellZ: number): number => cellSlot(cellX, cellZ, TABLE_SIZE);
 
 const cellOf = (at: number, radius: number): number => Math.floor(at / radius);
 

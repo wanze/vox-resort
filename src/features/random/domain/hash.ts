@@ -5,6 +5,10 @@ export function mix(value: number): number {
   return (hash ^ (hash >>> 16)) >>> 0;
 }
 
+// A grid cell's slot in a hash table of a power-of-two size. Cells share a slot now and then.
+export const cellSlot = (cellX: number, cellZ: number, size: number): number =>
+  (Math.imul(cellX, 73_856_093) ^ Math.imul(cellZ, 19_349_663)) & (size - 1);
+
 export const unitOf = (hash: number): number => hash / 4_294_967_296;
 
 // The index is spread by the golden ratio before the seed goes in, so neighbouring

@@ -37,6 +37,7 @@
         "dayVoxelCount": 512,
         "dominantColor": 10127978,
         "solidTops": [2],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -78,6 +79,7 @@
         "dayVoxelCount": 512,
         "dominantColor": 7034428,
         "solidTops": [2],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -119,6 +121,7 @@
         "dayVoxelCount": 512,
         "dominantColor": 5651233,
         "solidTops": [2],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -160,6 +163,7 @@
         "dayVoxelCount": 576,
         "dominantColor": 5651233,
         "solidTops": [6],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -201,6 +205,7 @@
         "dayVoxelCount": 616,
         "dominantColor": 5651233,
         "solidTops": [6],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -242,6 +247,7 @@
         "dayVoxelCount": 1664,
         "dominantColor": 10127978,
         "solidTops": [9],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -283,6 +289,7 @@
         "dayVoxelCount": 1664,
         "dominantColor": 7034428,
         "solidTops": [9],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -324,6 +331,7 @@
         "dayVoxelCount": 1664,
         "dominantColor": 10127978,
         "solidTops": [9],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -368,6 +376,7 @@
         "dayVoxelCount": 512,
         "dominantColor": 8012329,
         "solidTops": [2],
+        "perches": [],
         "turnless": true,
         "footInset": 0
       }
@@ -412,6 +421,7 @@
         "dayVoxelCount": 512,
         "dominantColor": 8012329,
         "solidTops": [2],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -456,6 +466,7 @@
         "dayVoxelCount": 512,
         "dominantColor": 8012329,
         "solidTops": [2],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -500,6 +511,7 @@
         "dayVoxelCount": 512,
         "dominantColor": 8012329,
         "solidTops": [2],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -544,6 +556,7 @@
         "dayVoxelCount": 512,
         "dominantColor": 8012329,
         "solidTops": [2],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -588,6 +601,7 @@
         "dayVoxelCount": 512,
         "dominantColor": 8012329,
         "solidTops": [2],
+        "perches": [],
         "turnless": true,
         "footInset": 0
       }
@@ -632,6 +646,7 @@
         "dayVoxelCount": 512,
         "dominantColor": 12234910,
         "solidTops": [2],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -676,6 +691,7 @@
         "dayVoxelCount": 512,
         "dominantColor": 12234910,
         "solidTops": [2],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -720,6 +736,7 @@
         "dayVoxelCount": 512,
         "dominantColor": 12234910,
         "solidTops": [2],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -764,6 +781,7 @@
         "dayVoxelCount": 512,
         "dominantColor": 12234910,
         "solidTops": [2],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -808,6 +826,7 @@
         "dayVoxelCount": 512,
         "dominantColor": 12234910,
         "solidTops": [2],
+        "perches": [],
         "turnless": true,
         "footInset": 0
       }
@@ -852,6 +871,7 @@
         "dayVoxelCount": 512,
         "dominantColor": 12234910,
         "solidTops": [2],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -896,6 +916,7 @@
         "dayVoxelCount": 512,
         "dominantColor": 12234910,
         "solidTops": [2],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -940,6 +961,7 @@
         "dayVoxelCount": 512,
         "dominantColor": 12234910,
         "solidTops": [2],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -984,6 +1006,7 @@
         "dayVoxelCount": 512,
         "dominantColor": 12234910,
         "solidTops": [2],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1028,6 +1051,7 @@
         "dayVoxelCount": 512,
         "dominantColor": 12234910,
         "solidTops": [2],
+        "perches": [],
         "turnless": true,
         "footInset": 0
       }
@@ -1072,6 +1096,7 @@
         "dayVoxelCount": 512,
         "dominantColor": 10919059,
         "solidTops": [2],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1116,6 +1141,7 @@
         "dayVoxelCount": 512,
         "dominantColor": 10919059,
         "solidTops": [2],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1160,6 +1186,7 @@
         "dayVoxelCount": 512,
         "dominantColor": 10919059,
         "solidTops": [2],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1204,6 +1231,7 @@
         "dayVoxelCount": 512,
         "dominantColor": 10919059,
         "solidTops": [2],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1248,6 +1276,7 @@
         "dayVoxelCount": 512,
         "dominantColor": 10919059,
         "solidTops": [2],
+        "perches": [],
         "turnless": true,
         "footInset": 0
       }
@@ -1289,6 +1318,7 @@
         "dayVoxelCount": 1024,
         "dominantColor": 10919059,
         "solidTops": [5],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1330,6 +1360,7 @@
         "dayVoxelCount": 2048,
         "dominantColor": 10919059,
         "solidTops": [9],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1371,6 +1402,7 @@
         "dayVoxelCount": 1024,
         "dominantColor": 7034428,
         "solidTops": [5],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1412,6 +1444,7 @@
         "dayVoxelCount": 2048,
         "dominantColor": 7034428,
         "solidTops": [9],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1453,6 +1486,7 @@
         "dayVoxelCount": 54,
         "dominantColor": 12234910,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1494,6 +1528,7 @@
         "dayVoxelCount": 54,
         "dominantColor": 7228459,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1535,6 +1570,7 @@
         "dayVoxelCount": 17,
         "dominantColor": 14994604,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1576,6 +1612,7 @@
         "dayVoxelCount": 2,
         "dominantColor": 14994604,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1626,6 +1663,7 @@
         "dayVoxelCount": 144,
         "dominantColor": 10781282,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1667,6 +1705,7 @@
         "dayVoxelCount": 117,
         "dominantColor": 12234910,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1708,6 +1747,7 @@
         "dayVoxelCount": 117,
         "dominantColor": 12234910,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1749,6 +1789,7 @@
         "dayVoxelCount": 117,
         "dominantColor": 7228459,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1790,6 +1831,7 @@
         "dayVoxelCount": 117,
         "dominantColor": 7228459,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1831,6 +1873,7 @@
         "dayVoxelCount": 82,
         "dominantColor": 12234910,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1872,6 +1915,7 @@
         "dayVoxelCount": 82,
         "dominantColor": 12234910,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1913,6 +1957,7 @@
         "dayVoxelCount": 138,
         "dominantColor": 12234910,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1954,6 +1999,7 @@
         "dayVoxelCount": 138,
         "dominantColor": 12234910,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1995,6 +2041,7 @@
         "dayVoxelCount": 82,
         "dominantColor": 7228459,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2036,6 +2083,7 @@
         "dayVoxelCount": 82,
         "dominantColor": 7228459,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2077,6 +2125,7 @@
         "dayVoxelCount": 138,
         "dominantColor": 7228459,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2118,6 +2167,7 @@
         "dayVoxelCount": 138,
         "dominantColor": 7228459,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2168,6 +2218,7 @@
         "dayVoxelCount": 184,
         "dominantColor": 5651233,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2218,6 +2269,7 @@
         "dayVoxelCount": 136,
         "dominantColor": 5651233,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2268,6 +2320,7 @@
         "dayVoxelCount": 136,
         "dominantColor": 5651233,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2312,6 +2365,7 @@
         "dayVoxelCount": 480,
         "dominantColor": 4154926,
         "solidTops": [8],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2356,6 +2410,7 @@
         "dayVoxelCount": 372,
         "dominantColor": 4154926,
         "solidTops": [2],
+        "perches": [],
         "turnless": false,
         "footInset": 1
       }
@@ -2400,6 +2455,7 @@
         "dayVoxelCount": 426,
         "dominantColor": 4154926,
         "solidTops": [2],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2444,6 +2500,7 @@
         "dayVoxelCount": 480,
         "dominantColor": 4154926,
         "solidTops": [8],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2488,6 +2545,7 @@
         "dayVoxelCount": 654,
         "dominantColor": 4154926,
         "solidTops": [8],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2532,6 +2590,7 @@
         "dayVoxelCount": 828,
         "dominantColor": 4154926,
         "solidTops": [8],
+        "perches": [],
         "turnless": true,
         "footInset": 0
       }
@@ -2576,6 +2635,7 @@
         "dayVoxelCount": 320,
         "dominantColor": 14994604,
         "solidTops": [6],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2620,6 +2680,7 @@
         "dayVoxelCount": 240,
         "dominantColor": 14994604,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 2
       }
@@ -2664,6 +2725,7 @@
         "dayVoxelCount": 280,
         "dominantColor": 14994604,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2708,6 +2770,7 @@
         "dayVoxelCount": 320,
         "dominantColor": 14994604,
         "solidTops": [6],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2752,6 +2815,7 @@
         "dayVoxelCount": 440,
         "dominantColor": 14994604,
         "solidTops": [6],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2796,6 +2860,7 @@
         "dayVoxelCount": 560,
         "dominantColor": 14994604,
         "solidTops": [6],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2846,6 +2911,7 @@
         "dayVoxelCount": 128,
         "dominantColor": 5923440,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 6
       }
@@ -2887,6 +2953,7 @@
         "dayVoxelCount": 208,
         "dominantColor": 7228459,
         "solidTops": [6],
+        "perches": [],
         "turnless": true,
         "footInset": 4
       }
@@ -2928,6 +2995,7 @@
         "dayVoxelCount": 130,
         "dominantColor": 15590611,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 1
       }
@@ -2969,6 +3037,7 @@
         "dayVoxelCount": 646,
         "dominantColor": 10310965,
         "solidTops": [6],
+        "perches": [],
         "turnless": false,
         "footInset": 2
       }
@@ -3010,6 +3079,7 @@
         "dayVoxelCount": 463,
         "dominantColor": 3112261,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 6
       }
@@ -3051,6 +3121,7 @@
         "dayVoxelCount": 5816,
         "dominantColor": 4825182,
         "solidTops": [50, 49, 48, 49],
+        "perches": [13.5, 52, 11.5, 18.5, 52, 10.5, 13.5, 52, 16.5, 19.5, 52, 16.5],
         "turnless": false,
         "footInset": 13
       }
@@ -3092,6 +3163,7 @@
         "dayVoxelCount": 1037,
         "dominantColor": 4825182,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 4
       }
@@ -3133,6 +3205,7 @@
         "dayVoxelCount": 939,
         "dominantColor": 10334348,
         "solidTops": [20],
+        "perches": [6.5, 22, 8.5],
         "turnless": false,
         "footInset": 5
       }
@@ -3174,6 +3247,7 @@
         "dayVoxelCount": 10293,
         "dominantColor": 4825182,
         "solidTops": [42, 44, 41, 41],
+        "perches": [15.5, 46, 10.5, 18.5, 47, 11.5, 14.5, 45, 20.5, 23.5, 45, 17.5],
         "turnless": false,
         "footInset": 12
       }
@@ -3215,6 +3289,7 @@
         "dayVoxelCount": 1371,
         "dominantColor": 16235732,
         "solidTops": [23],
+        "perches": [9.5, 24, 8.5],
         "turnless": false,
         "footInset": 2
       }
@@ -3256,6 +3331,7 @@
         "dayVoxelCount": 6655,
         "dominantColor": 10273378,
         "solidTops": [35, 35, 34, 35],
+        "perches": [13.5, 37, 15.5, 18.5, 37, 12.5, 10.5, 36, 18.5, 17.5, 37, 16.5],
         "turnless": false,
         "footInset": 7
       }
@@ -3297,6 +3373,7 @@
         "dayVoxelCount": 472,
         "dominantColor": 13616056,
         "solidTops": [6],
+        "perches": [],
         "turnless": false,
         "footInset": 3
       }
@@ -3346,6 +3423,7 @@
         "dayVoxelCount": 269,
         "dominantColor": 15329762,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 1
       }
@@ -3389,6 +3467,7 @@
         "dayVoxelCount": 1584,
         "dominantColor": 7787493,
         "solidTops": [17, 17, 19, 19],
+        "perches": [7.5, 18, 13.5, 23.5, 18, 13.5, 7.5, 20, 26.5, 23.5, 20, 26.5],
         "turnless": false,
         "footInset": 0
       }
@@ -3452,6 +3531,7 @@
         "dayVoxelCount": 102,
         "dominantColor": 9068342,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 1
       }
@@ -3550,6 +3630,7 @@
         "dayVoxelCount": 272,
         "dominantColor": 5651233,
         "solidTops": [0, 0],
+        "perches": [],
         "turnless": false,
         "footInset": 3
       }
@@ -3600,6 +3681,7 @@
         "dayVoxelCount": 108,
         "dominantColor": 9407104,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 4
       }
@@ -3709,6 +3791,7 @@
         "dayVoxelCount": 1055,
         "dominantColor": 13482383,
         "solidTops": [9],
+        "perches": [10.5, 13, 7.5],
         "turnless": false,
         "footInset": 0
       }
@@ -3799,6 +3882,7 @@
         "dayVoxelCount": 12645,
         "dominantColor": 13616056,
         "solidTops": [37, 37, 37, 37],
+        "perches": [7.5, 41, 7.5, 23.5, 37, 7.5, 39.5, 37, 7.5, 55.5, 41, 7.5],
         "turnless": false,
         "footInset": 0
       }
@@ -3857,6 +3941,7 @@
         "dayVoxelCount": 3428,
         "dominantColor": 13616056,
         "solidTops": [4, 4, 4, 4],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -4032,6 +4117,7 @@
         "dayVoxelCount": 3992,
         "dominantColor": 13616056,
         "solidTops": [18, 18, 18, 18],
+        "perches": [6.5, 18, 7.5, 22.5, 18, 7.5, 6.5, 18, 23.5, 22.5, 18, 23.5],
         "turnless": false,
         "footInset": 0
       }
@@ -4136,6 +4222,7 @@
         "dayVoxelCount": 5261,
         "dominantColor": 15788761,
         "solidTops": [17, 17],
+        "perches": [13.5, 19, 9.5, 18.5, 19, 9.5],
         "turnless": false,
         "footInset": 0
       }
@@ -4204,6 +4291,7 @@
         "dayVoxelCount": 5784,
         "dominantColor": 10133667,
         "solidTops": [18, 18],
+        "perches": [7.5, 20, 10.5, 25.5, 20, 10.5],
         "turnless": false,
         "footInset": 0
       }
@@ -4273,6 +4361,7 @@
         "dayVoxelCount": 3876,
         "dominantColor": 15260870,
         "solidTops": [14, 14],
+        "perches": [5.5, 16, 7.5, 26.5, 16, 7.5],
         "turnless": false,
         "footInset": 0
       }
@@ -4402,6 +4491,7 @@
         "dayVoxelCount": 5684,
         "dominantColor": 9068342,
         "solidTops": [23, 23, 3, 3],
+        "perches": [15.5, 25, 7.5, 16.5, 25, 7.5],
         "turnless": false,
         "footInset": 0
       }
@@ -4474,6 +4564,7 @@
         "dayVoxelCount": 660,
         "dominantColor": 14466709,
         "solidTops": [3],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -4551,6 +4642,7 @@
         "dayVoxelCount": 10328,
         "dominantColor": 15260870,
         "solidTops": [17, 17, 17, 17],
+        "perches": [7.5, 18, 3.5, 23.5, 18, 3.5, 9.5, 20, 23.5, 22.5, 20, 23.5],
         "turnless": false,
         "footInset": 0
       }
@@ -4605,6 +4697,7 @@
         "dayVoxelCount": 10552,
         "dominantColor": 10133667,
         "solidTops": [19, 19, 18, 18],
+        "perches": [12.5, 22, 13.5, 19.5, 22, 13.5, 8.5, 20, 16.5, 23.5, 20, 16.5],
         "turnless": false,
         "footInset": 0
       }
@@ -4722,6 +4815,7 @@
         "dayVoxelCount": 10604,
         "dominantColor": 15260870,
         "solidTops": [20, 21, 17, 17],
+        "perches": [7.5, 22, 10.5, 23.5, 22, 10.5, 7.5, 19, 16.5, 23.5, 19, 16.5],
         "turnless": false,
         "footInset": 0
       }
@@ -4781,6 +4875,7 @@
         "dayVoxelCount": 933,
         "dominantColor": 14466709,
         "solidTops": [11],
+        "perches": [7.5, 15, 3.5],
         "turnless": false,
         "footInset": 0
       }
@@ -4972,6 +5067,10 @@
         "dayVoxelCount": 23465,
         "dominantColor": 15260870,
         "solidTops": [22, 22, 22, 20, 20, 20, 3, 3, 3],
+        "perches": [
+          7.5, 24, 13.5, 23.5, 24, 13.5, 39.5, 24, 13.5, 7.5, 22, 16.5, 23.5, 22, 16.5, 39.5, 22,
+          16.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -5108,6 +5207,7 @@
         "dayVoxelCount": 5268,
         "dominantColor": 13616056,
         "solidTops": [19, 19, 3, 3],
+        "perches": [10.5, 21, 7.5, 21.5, 21, 7.5],
         "turnless": false,
         "footInset": 0
       }
@@ -5301,6 +5401,7 @@
         "dayVoxelCount": 8788,
         "dominantColor": 9068342,
         "solidTops": [19, 21, 19, 3, 3, 3],
+        "perches": [8.5, 21, 8.5, 23.5, 24, 7.5, 39.5, 21, 8.5],
         "turnless": false,
         "footInset": 0
       }
@@ -5432,6 +5533,10 @@
         "dayVoxelCount": 10084,
         "dominantColor": 13616056,
         "solidTops": [20, 22, 20, 20, 22, 20],
+        "perches": [
+          14.5, 23, 13.5, 33.5, 23, 13.5, 23.5, 25, 15.5, 13.5, 23, 17.5, 23.5, 25, 16.5, 34.5, 23,
+          17.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -5752,6 +5857,7 @@
         "dayVoxelCount": 14731,
         "dominantColor": 13616056,
         "solidTops": [17, 5, 5, 7, 5, 4, 4, 4, 5, 5, 4, 7],
+        "perches": [10.5, 19, 12.5],
         "turnless": false,
         "footInset": 0
       }
@@ -6095,6 +6201,7 @@
         "dayVoxelCount": 16204,
         "dominantColor": 13616056,
         "solidTops": [21, 21, 3, 18, 18, 3, 3, 4, 3],
+        "perches": [7.5, 23, 11.5, 23.5, 23, 11.5, 7.5, 20, 16.5, 23.5, 20, 16.5],
         "turnless": false,
         "footInset": 0
       }
@@ -6193,6 +6300,7 @@
         "dayVoxelCount": 5626,
         "dominantColor": 14466709,
         "solidTops": [19, 2, 5, 5],
+        "perches": [8.5, 21, 6.5],
         "turnless": false,
         "footInset": 0
       }
@@ -6314,6 +6422,7 @@
         "dayVoxelCount": 8309,
         "dominantColor": 14466709,
         "solidTops": [20, 18, 2, 2, 5, 5],
+        "perches": [9.5, 22, 7.5, 23.5, 22, 3.5],
         "turnless": false,
         "footInset": 0
       }
@@ -6411,6 +6520,10 @@
         "dayVoxelCount": 16993,
         "dominantColor": 9068342,
         "solidTops": [26, 31, 26, 23, 26, 23],
+        "perches": [
+          14.5, 30, 10.5, 23.5, 34, 12.5, 33.5, 30, 10.5, 10.5, 27, 17.5, 23.5, 29, 16.5, 37.5, 27,
+          17.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -6510,6 +6623,10 @@
         "dayVoxelCount": 46875,
         "dominantColor": 15260870,
         "solidTops": [31, 32, 31, 36, 37, 36, 31, 32, 31],
+        "perches": [
+          7.5, 33, 14.5, 23.5, 33, 14.5, 39.5, 33, 14.5, 7.5, 38, 23.5, 23.5, 38, 23.5, 39.5, 38,
+          23.5, 7.5, 33, 33.5, 23.5, 33, 33.5, 39.5, 33, 33.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -6597,6 +6714,10 @@
         "dayVoxelCount": 23586,
         "dominantColor": 15260870,
         "solidTops": [23, 23, 23, 23, 21, 21],
+        "perches": [
+          15.5, 25, 7.5, 16.5, 25, 7.5, 15.5, 25, 23.5, 16.5, 25, 23.5, 15.5, 25, 38.5, 16.5, 25,
+          38.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -6700,6 +6821,11 @@
         "dayVoxelCount": 68924,
         "dominantColor": 15260870,
         "solidTops": [3, 33, 33, 32, 3, 39, 39, 38, 3, 35, 35, 34, 3, 17, 17, 17],
+        "perches": [
+          23.5, 34, 14.5, 39.5, 34, 14.5, 55.5, 34, 14.5, 23.5, 40, 25.5, 39.5, 40, 25.5, 55.5, 40,
+          25.5, 23.5, 36, 33.5, 39.5, 36, 33.5, 55.5, 36, 33.5, 23.5, 21, 52.5, 39.5, 21, 52.5,
+          55.5, 21, 52.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -6906,6 +7032,17 @@
           64, 64, 65, 65, 65, 79, 79, 65, 65, 65, 67, 67, 65, 65, 65, 65, 65, 65, 3, 53, 53, 53, 53,
           53, 53, 53, 53, 3
         ],
+        "perches": [
+          7.5, 69, 9.5, 23.5, 69, 9.5, 39.5, 69, 9.5, 55.5, 69, 9.5, 71.5, 69, 9.5, 87.5, 69, 9.5,
+          103.5, 69, 9.5, 119.5, 69, 9.5, 135.5, 69, 9.5, 151.5, 69, 9.5, 5.5, 69, 23.5, 30.5, 66,
+          23.5, 39.5, 66, 20.5, 55.5, 66, 20.5, 69.5, 66, 23.5, 87.5, 65, 23.5, 103.5, 65, 23.5,
+          119.5, 80, 23.5, 135.5, 65, 23.5, 154.5, 69, 23.5, 5.5, 69, 39.5, 30.5, 66, 39.5, 39.5,
+          64, 39.5, 55.5, 64, 39.5, 69.5, 66, 39.5, 87.5, 65, 39.5, 103.5, 65, 39.5, 119.5, 80,
+          42.5, 134.5, 80, 39.5, 154.5, 69, 39.5, 5.5, 69, 55.5, 30.5, 66, 48.5, 40.5, 69, 58.5,
+          53.5, 69, 58.5, 65.5, 69, 58.5, 87.5, 65, 55.5, 103.5, 65, 55.5, 119.5, 65, 55.5, 135.5,
+          65, 55.5, 154.5, 69, 55.5, 22.5, 57, 68.5, 40.5, 57, 69.5, 55.5, 57, 69.5, 71.5, 57, 69.5,
+          87.5, 57, 69.5, 103.5, 57, 69.5, 119.5, 57, 69.5, 134.5, 57, 68.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -6998,6 +7135,10 @@
         "dayVoxelCount": 38295,
         "dominantColor": 15260870,
         "solidTops": [17, 17, 17, 17, 17, 17, 17, 17, 13, 17, 17, 8],
+        "perches": [
+          13.5, 21, 10.5, 20.5, 21, 10.5, 39.5, 19, 2.5, 55.5, 19, 2.5, 12.5, 21, 16.5, 21.5, 21,
+          16.5, 39.5, 20, 23.5, 62.5, 19, 23.5, 7.5, 17, 32.5, 23.5, 19, 35.5, 42.5, 20, 34.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -7114,6 +7255,11 @@
         "dayVoxelCount": 37112,
         "dominantColor": 15260870,
         "solidTops": [19, 22, 22, 19, 20, 24, 24, 20, 17, 18, 18, 17],
+        "perches": [
+          15.5, 22, 12.5, 23.5, 23, 14.5, 39.5, 23, 14.5, 48.5, 22, 12.5, 14.5, 22, 23.5, 23.5, 26,
+          20.5, 39.5, 26, 20.5, 49.5, 22, 23.5, 8.5, 19, 32.5, 23.5, 19, 33.5, 39.5, 19, 33.5, 55.5,
+          19, 32.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -7319,6 +7465,10 @@
         "dayVoxelCount": 18607,
         "dominantColor": 13616056,
         "solidTops": [20, 22, 20, 3, 20, 23, 20, 3, 3, 3, 3, 3],
+        "perches": [
+          15.5, 23, 14.5, 23.5, 23, 14.5, 32.5, 23, 14.5, 14.5, 23, 18.5, 23.5, 25, 17.5, 33.5, 23,
+          18.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -7481,6 +7631,11 @@
         "dayVoxelCount": 25381,
         "dominantColor": 13616056,
         "solidTops": [17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 3, 3, 3, 3],
+        "perches": [
+          10.5, 20, 9.5, 23.5, 19, 4.5, 46.5, 20, 13.5, 48.5, 20, 13.5, 3.5, 19, 23.5, 26.5, 20,
+          30.5, 46.5, 20, 16.5, 48.5, 20, 16.5, 9.5, 20, 47.5, 25.5, 20, 32.5, 46.5, 20, 47.5, 53.5,
+          20, 47.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -7638,6 +7793,10 @@
         "dayVoxelCount": 24884,
         "dominantColor": 13616056,
         "solidTops": [22, 22, 22, 22, 20, 20, 20, 20, 3, 3, 3, 3],
+        "perches": [
+          7.5, 24, 13.5, 23.5, 24, 13.5, 39.5, 24, 13.5, 55.5, 24, 13.5, 7.5, 22, 16.5, 23.5, 22,
+          16.5, 39.5, 22, 16.5, 55.5, 22, 16.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -7959,6 +8118,7 @@
           22, 24, 23, 6, 9, 8, 6, 6, 6, 6, 9, 8, 7, 6, 6, 8, 8, 6, 8, 6, 6, 8, 6, 7, 2, 4, 4, 3, 5,
           2
         ],
+        "perches": [9.5, 24, 7.5, 23.5, 27, 8.5, 39.5, 27, 8.5],
         "turnless": false,
         "footInset": 0
       }
@@ -8454,6 +8614,7 @@
         "dayVoxelCount": 20358,
         "dominantColor": 10133667,
         "solidTops": [18, 19, 19, 18, 7, 5, 5, 9, 7, 5, 5, 5],
+        "perches": [7.5, 21, 9.5, 25.5, 21, 9.5, 38.5, 21, 9.5, 55.5, 21, 9.5],
         "turnless": false,
         "footInset": 0
       }
@@ -9265,6 +9426,10 @@
           14, 2, 29, 29, 29, 29, 2, 14, 2, 12, 6, 6, 6, 6, 12, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
           2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2
         ],
+        "perches": [
+          7.5, 16, 7.5, 39.5, 29, 7.5, 55.5, 29, 7.5, 71.5, 29, 7.5, 87.5, 29, 7.5, 120.5, 16, 7.5,
+          16.5, 14, 21.5, 111.5, 14, 21.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -9714,6 +9879,7 @@
           4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 3, 4, 4, 3, 3, 3, 3, 4, 4, 4, 4, 3, 3, 3, 3, 4,
           4, 4, 4, 4, 4, 4, 4, 4, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4
         ],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -10050,6 +10216,7 @@
           4, 4, 6, 4, 4, 4, 6, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
           4, 4, 4, 4, 4, 4, 4, 4, 6, 4, 4, 4, 6, 4, 4
         ],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -10523,6 +10690,7 @@
           3, 3, 7, 7, 7, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
           3, 3, 3, 3, 3, 3, 3, 3, 3, 3
         ],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -10797,6 +10965,7 @@
         "dayVoxelCount": 12634,
         "dominantColor": 14466709,
         "solidTops": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -10990,6 +11159,7 @@
         "dayVoxelCount": 2398,
         "dominantColor": 14466709,
         "solidTops": [2, 2, 2, 2],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -11545,6 +11715,7 @@
           4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 18, 4, 5, 4, 4, 4, 4, 4, 5, 19, 4, 4, 4, 4, 4, 4, 4, 5, 4,
           4, 4, 4, 4, 4
         ],
+        "perches": [53.5, 30, 20.5, 120.5, 38, 36.5, 56.5, 20, 79.5, 56.5, 20, 84.5],
         "turnless": false,
         "footInset": 0
       }
@@ -11586,6 +11757,7 @@
         "dayVoxelCount": 571,
         "dominantColor": 4154926,
         "solidTops": [33],
+        "perches": [8.5, 36, 7.5],
         "turnless": false,
         "footInset": 5
       }
@@ -11680,6 +11852,7 @@
         "dayVoxelCount": 1237,
         "dominantColor": 13616056,
         "solidTops": [15],
+        "perches": [8.5, 16, 7.5],
         "turnless": false,
         "footInset": 0
       }
@@ -11769,6 +11942,7 @@
         "dayVoxelCount": 4101,
         "dominantColor": 9068342,
         "solidTops": [16, 13],
+        "perches": [7.5, 17, 11.5, 20.5, 17, 7.5],
         "turnless": false,
         "footInset": 0
       }
@@ -11858,6 +12032,7 @@
         "dayVoxelCount": 4067,
         "dominantColor": 15246140,
         "solidTops": [15, 18],
+        "perches": [10.5, 18, 7.5, 21.5, 22, 8.5],
         "turnless": false,
         "footInset": 0
       }
@@ -11999,6 +12174,7 @@
         "dayVoxelCount": 7784,
         "dominantColor": 13616056,
         "solidTops": [20, 20, 17, 17],
+        "perches": [7.5, 23, 11.5, 23.5, 23, 11.5, 7.5, 19, 16.5, 23.5, 19, 16.5],
         "turnless": false,
         "footInset": 0
       }
@@ -12168,6 +12344,7 @@
         "dayVoxelCount": 4354,
         "dominantColor": 13616056,
         "solidTops": [17, 17, 3, 3],
+        "perches": [15.5, 19, 11.5, 16.5, 19, 11.5],
         "turnless": false,
         "footInset": 0
       }
@@ -12264,6 +12441,10 @@
         "dayVoxelCount": 14004,
         "dominantColor": 14466709,
         "solidTops": [26, 32, 26, 23, 27, 23],
+        "perches": [
+          15.5, 30, 8.5, 23.5, 36, 11.5, 32.5, 30, 8.5, 12.5, 27, 18.5, 23.5, 30, 16.5, 35.5, 27,
+          18.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -12359,6 +12540,7 @@
         "dayVoxelCount": 15469,
         "dominantColor": 15590611,
         "solidTops": [21, 21, 21, 7, 18, 2],
+        "perches": [7.5, 21, 7.5, 23.5, 21, 7.5, 38.5, 25, 5.5, 23.5, 21, 17.5],
         "turnless": false,
         "footInset": 0
       }
@@ -12461,6 +12643,7 @@
         "dayVoxelCount": 17463,
         "dominantColor": 15590611,
         "solidTops": [33, 21, 21, 2, 7, 7],
+        "perches": [7.5, 33, 7.5, 23.5, 25, 1.5, 44.5, 25, 7.5],
         "turnless": false,
         "footInset": 0
       }
@@ -12544,6 +12727,10 @@
         "dayVoxelCount": 20015,
         "dominantColor": 15260870,
         "solidTops": [20, 20, 22, 22, 18, 18],
+        "perches": [
+          14.5, 23, 13.5, 17.5, 23, 13.5, 15.5, 25, 22.5, 16.5, 25, 22.5, 8.5, 20, 32.5, 23.5, 20,
+          32.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -12627,6 +12814,10 @@
         "dayVoxelCount": 18531,
         "dominantColor": 15260870,
         "solidTops": [19, 19, 20, 20, 18, 18],
+        "perches": [
+          15.5, 22, 14.5, 16.5, 22, 14.5, 14.5, 22, 23.5, 17.5, 22, 23.5, 10.5, 20, 32.5, 21.5, 20,
+          32.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -12730,6 +12921,10 @@
         "dayVoxelCount": 49103,
         "dominantColor": 15260870,
         "solidTops": [17, 33, 34, 33, 20, 34, 35, 35, 4, 4, 31, 33, 6, 6, 4, 4],
+        "perches": [
+          23.5, 35, 14.5, 39.5, 35, 14.5, 55.5, 35, 14.5, 8.5, 19, 15.5, 11.5, 22, 23.5, 23.5, 37,
+          17.5, 39.5, 37, 17.5, 55.5, 37, 17.5, 46.5, 33, 39.5, 50.5, 35, 39.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -12833,6 +13028,11 @@
         "dayVoxelCount": 69905,
         "dominantColor": 15260870,
         "solidTops": [31, 32, 32, 31, 33, 35, 33, 34, 31, 32, 32, 33, 4, 4, 4, 30],
+        "perches": [
+          12.5, 33, 13.5, 23.5, 33, 13.5, 37.5, 33, 13.5, 52.5, 34, 14.5, 14.5, 34, 23.5, 23.5, 37,
+          23.5, 32.5, 35, 23.5, 53.5, 34, 23.5, 11.5, 33, 32.5, 23.5, 33, 33.5, 38.5, 33, 32.5,
+          53.5, 34, 39.5, 55.5, 31, 49.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -12883,6 +13083,7 @@
         "dayVoxelCount": 14,
         "dominantColor": 13616056,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 6
       }
@@ -12924,6 +13125,7 @@
         "dayVoxelCount": 232,
         "dominantColor": 15260870,
         "solidTops": [2],
+        "perches": [],
         "turnless": true,
         "footInset": 4
       }
@@ -12965,6 +13167,7 @@
         "dayVoxelCount": 175,
         "dominantColor": 15260870,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 1
       }
@@ -13006,6 +13209,7 @@
         "dayVoxelCount": 660,
         "dominantColor": 15260870,
         "solidTops": [6],
+        "perches": [],
         "turnless": false,
         "footInset": 2
       }
@@ -13047,6 +13251,7 @@
         "dayVoxelCount": 4260,
         "dominantColor": 5209914,
         "solidTops": [48, 48, 48, 45],
+        "perches": [11.5, 49, 10.5, 21.5, 49, 12.5, 8.5, 49, 20.5, 23.5, 49, 17.5],
         "turnless": false,
         "footInset": 11
       }
@@ -13088,6 +13293,7 @@
         "dayVoxelCount": 1033,
         "dominantColor": 4154926,
         "solidTops": [2],
+        "perches": [],
         "turnless": false,
         "footInset": 2
       }
@@ -13129,6 +13335,7 @@
         "dayVoxelCount": 806,
         "dominantColor": 7773029,
         "solidTops": [18],
+        "perches": [7.5, 20, 8.5],
         "turnless": false,
         "footInset": 2
       }
@@ -13170,6 +13377,7 @@
         "dayVoxelCount": 7751,
         "dominantColor": 4154926,
         "solidTops": [39, 37, 37, 39],
+        "perches": [21.5, 39, 15.5, 10.5, 40, 9.5, 10.5, 39, 16.5, 23.5, 40, 20.5],
         "turnless": false,
         "footInset": 10
       }
@@ -13211,6 +13419,7 @@
         "dayVoxelCount": 704,
         "dominantColor": 15590611,
         "solidTops": [17],
+        "perches": [8.5, 21, 9.5],
         "turnless": false,
         "footInset": 6
       }
@@ -13252,6 +13461,7 @@
         "dayVoxelCount": 6152,
         "dominantColor": 8231484,
         "solidTops": [36, 33, 33, 35],
+        "perches": [11.5, 37, 10.5, 16.5, 36, 11.5, 9.5, 36, 16.5, 22.5, 36, 19.5],
         "turnless": false,
         "footInset": 10
       }
@@ -13293,6 +13503,7 @@
         "dayVoxelCount": 478,
         "dominantColor": 13616056,
         "solidTops": [7],
+        "perches": [],
         "turnless": false,
         "footInset": 3
       }
@@ -13342,6 +13553,7 @@
         "dayVoxelCount": 279,
         "dominantColor": 15590611,
         "solidTops": [0],
+        "perches": [],
         "turnless": false,
         "footInset": 1
       }
@@ -13405,6 +13617,7 @@
         "dayVoxelCount": 464,
         "dominantColor": 15260870,
         "solidTops": [6],
+        "perches": [],
         "turnless": false,
         "footInset": 1
       }
@@ -13503,6 +13716,7 @@
         "dayVoxelCount": 240,
         "dominantColor": 9068342,
         "solidTops": [0, 0],
+        "perches": [],
         "turnless": false,
         "footInset": 1
       }
@@ -13553,6 +13767,7 @@
         "dayVoxelCount": 698,
         "dominantColor": 14340296,
         "solidTops": [7],
+        "perches": [],
         "turnless": false,
         "footInset": 3
       }
@@ -13624,6 +13839,7 @@
         "dayVoxelCount": 1014,
         "dominantColor": 14466709,
         "solidTops": [3],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -13683,6 +13899,7 @@
         "dayVoxelCount": 1233,
         "dominantColor": 14466709,
         "solidTops": [19],
+        "perches": [7.5, 20, 6.5],
         "turnless": false,
         "footInset": 0
       }
@@ -13765,6 +13982,7 @@
         "dayVoxelCount": 14350,
         "dominantColor": 14466709,
         "solidTops": [39, 35, 35, 39],
+        "perches": [11.5, 42, 7.5, 52.5, 42, 7.5, 16.5, 39, 7.5, 47.5, 39, 7.5],
         "turnless": false,
         "footInset": 0
       }
@@ -13823,6 +14041,7 @@
         "dayVoxelCount": 4072,
         "dominantColor": 13616056,
         "solidTops": [5, 5, 4, 5],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -13881,6 +14100,7 @@
         "dayVoxelCount": 3288,
         "dominantColor": 13616056,
         "solidTops": [3, 3, 3, 3],
+        "perches": [],
         "turnless": false,
         "footInset": 0
       }
@@ -13947,6 +14167,7 @@
         "dayVoxelCount": 6148,
         "dominantColor": 15260870,
         "solidTops": [19, 19],
+        "perches": [8.5, 21, 7.5, 23.5, 21, 7.5],
         "turnless": false,
         "footInset": 0
       }
@@ -14015,6 +14236,7 @@
         "dayVoxelCount": 5100,
         "dominantColor": 14466709,
         "solidTops": [17, 17],
+        "perches": [7.5, 19, 7.5, 23.5, 19, 7.5],
         "turnless": false,
         "footInset": 0
       }
@@ -14127,6 +14349,7 @@
         "dayVoxelCount": 7954,
         "dominantColor": 13213786,
         "solidTops": [23, 23, 20, 20],
+        "perches": [13.5, 27, 11.5, 18.5, 27, 11.5, 9.5, 24, 16.5, 22.5, 24, 16.5],
         "turnless": false,
         "footInset": 0
       }
@@ -14203,6 +14426,7 @@
         "dayVoxelCount": 8102,
         "dominantColor": 15260870,
         "solidTops": [17, 15, 17, 3],
+        "perches": [7.5, 18, 3.5, 19.5, 18, 7.5, 7.5, 18, 24.5],
         "turnless": false,
         "footInset": 0
       }
@@ -14304,6 +14528,7 @@
         "dayVoxelCount": 12781,
         "dominantColor": 15260870,
         "solidTops": [32, 30, 29, 3],
+        "perches": [11.5, 34, 10.5, 16.5, 33, 10.5, 7.5, 31, 16.5],
         "turnless": false,
         "footInset": 0
       }
@@ -14479,6 +14704,10 @@
         "dayVoxelCount": 21897,
         "dominantColor": 15260870,
         "solidTops": [21, 23, 21, 20, 21, 20, 3, 3, 3],
+        "perches": [
+          13.5, 23, 11.5, 23.5, 25, 13.5, 34.5, 23, 11.5, 13.5, 23, 16.5, 23.5, 23, 16.5, 34.5, 23,
+          16.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -14656,6 +14885,7 @@
         "dayVoxelCount": 8585,
         "dominantColor": 13616056,
         "solidTops": [18, 18, 18, 3, 3, 3],
+        "perches": [7.5, 20, 4.5, 23.5, 20, 4.5, 39.5, 20, 4.5],
         "turnless": false,
         "footInset": 0
       }
@@ -14875,6 +15105,7 @@
         "dayVoxelCount": 8701,
         "dominantColor": 13616056,
         "solidTops": [18, 18, 18, 3, 3, 3],
+        "perches": [7.5, 19, 3.5, 23.5, 19, 3.5, 39.5, 19, 3.5],
         "turnless": false,
         "footInset": 0
       }
@@ -14989,6 +15220,10 @@
         "dayVoxelCount": 9354,
         "dominantColor": 13616056,
         "solidTops": [17, 21, 17, 18, 21, 18],
+        "perches": [
+          15.5, 20, 10.5, 32.5, 20, 10.5, 23.5, 22, 14.5, 14.5, 20, 22.5, 23.5, 24, 17.5, 33.5, 20,
+          22.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -15063,6 +15298,7 @@
         "dayVoxelCount": 5404,
         "dominantColor": 14466709,
         "solidTops": [18, 2, 5, 5],
+        "perches": [7.5, 20, 7.5],
         "turnless": false,
         "footInset": 0
       }
@@ -15317,6 +15553,7 @@
         "dayVoxelCount": 16498,
         "dominantColor": 13616056,
         "solidTops": [20, 29, 3, 18, 17, 3, 4, 3, 3],
+        "perches": [13.5, 23, 11.5, 27.5, 30, 7.5, 8.5, 20, 16.5, 19.5, 20, 16.5],
         "turnless": false,
         "footInset": 0
       }
@@ -15524,6 +15761,7 @@
         "dayVoxelCount": 14107,
         "dominantColor": 13616056,
         "solidTops": [18, 5, 4, 5, 4, 4, 4, 4, 6, 4, 4, 4],
+        "perches": [9.5, 19, 8.5],
         "turnless": false,
         "footInset": 0
       }
@@ -15619,6 +15857,10 @@
         "dayVoxelCount": 35292,
         "dominantColor": 15260870,
         "solidTops": [16, 31, 34, 20, 32, 34, 3, 30, 32],
+        "perches": [
+          30.5, 33, 7.5, 34.5, 35, 7.5, 7.5, 20, 5.5, 8.5, 22, 24.5, 30.5, 33, 23.5, 34.5, 35, 23.5,
+          30.5, 33, 39.5, 34.5, 35, 39.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -15723,6 +15965,10 @@
         "dayVoxelCount": 39239,
         "dominantColor": 15260870,
         "solidTops": [31, 33, 31, 32, 34, 32, 29, 29, 29],
+        "perches": [
+          14.5, 33, 12.5, 23.5, 34, 15.5, 33.5, 33, 12.5, 13.5, 33, 23.5, 23.5, 36, 18.5, 34.5, 33,
+          23.5, 7.5, 30, 33.5, 23.5, 30, 33.5, 39.5, 30, 33.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -15926,6 +16172,15 @@
           3, 53, 53, 77, 77, 77, 77, 53, 53, 3, 57, 60, 59, 77, 77, 77, 91, 59, 60, 57, 58, 64, 62,
           77, 79, 77, 77, 62, 64, 58, 56, 59, 58, 77, 77, 77, 77, 58, 59, 56, 3, 4, 3, 3, 3, 3, 3,
           4, 3, 3
+        ],
+        "perches": [
+          55.5, 81, 7.5, 71.5, 81, 7.5, 87.5, 81, 7.5, 103.5, 81, 7.5, 23.5, 54, 14.5, 39.5, 54,
+          14.5, 119.5, 54, 14.5, 135.5, 54, 14.5, 15.5, 59, 24.5, 23.5, 62, 30.5, 34.5, 62, 30.5,
+          51.5, 81, 23.5, 69.5, 81, 31.5, 83.5, 81, 31.5, 102.5, 93, 19.5, 125.5, 62, 30.5, 135.5,
+          62, 30.5, 144.5, 59, 24.5, 14.5, 59, 41.5, 26.5, 65, 38.5, 33.5, 63, 39.5, 51.5, 81, 39.5,
+          69.5, 81, 43.5, 89.5, 81, 43.5, 108.5, 81, 39.5, 126.5, 63, 39.5, 133.5, 65, 38.5, 145.5,
+          59, 41.5, 14.5, 59, 50.5, 23.5, 60, 49.5, 39.5, 60, 48.5, 55.5, 81, 54.5, 71.5, 81, 54.5,
+          87.5, 81, 54.5, 103.5, 81, 54.5, 120.5, 60, 48.5, 135.5, 60, 49.5, 145.5, 59, 50.5
         ],
         "turnless": false,
         "footInset": 0
@@ -16139,6 +16394,15 @@
           48, 47, 45, 43, 44, 44, 44, 43, 42, 42, 42, 42, 42, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
           3, 3
         ],
+        "perches": [
+          71.5, 42, 14.5, 91.5, 45, 13.5, 103.5, 45, 13.5, 119.5, 45, 13.5, 135.5, 45, 13.5, 144.5,
+          45, 13.5, 7.5, 42, 14.5, 23.5, 42, 14.5, 39.5, 42, 14.5, 55.5, 42, 14.5, 14.5, 45, 24.5,
+          23.5, 47, 29.5, 39.5, 47, 29.5, 55.5, 47, 29.5, 65.5, 46, 26.5, 93.5, 46, 23.5, 103.5, 49,
+          23.5, 119.5, 49, 23.5, 134.5, 49, 23.5, 145.5, 45, 23.5, 14.5, 45, 39.5, 25.5, 49, 34.5,
+          39.5, 49, 34.5, 55.5, 49, 34.5, 66.5, 46, 39.5, 90.5, 45, 33.5, 103.5, 45, 34.5, 119.5,
+          45, 34.5, 135.5, 45, 34.5, 145.5, 45, 33.5, 8.5, 43, 49.5, 23.5, 43, 50.5, 39.5, 43, 50.5,
+          55.5, 43, 50.5, 71.5, 43, 50.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -16215,6 +16479,11 @@
         "dayVoxelCount": 42668,
         "dominantColor": 15260870,
         "solidTops": [26, 28, 25, 17, 27, 29, 26, 16, 16, 16, 16, 14],
+        "perches": [
+          15.5, 30, 15.5, 23.5, 30, 15.5, 32.5, 28, 11.5, 54.5, 19, 8.5, 14.5, 30, 17.5, 23.5, 31,
+          17.5, 33.5, 28, 21.5, 55.5, 18, 19.5, 39.5, 16, 37.5, 55.5, 14, 38.5, 7.5, 16, 37.5, 23.5,
+          16, 37.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -16329,6 +16598,10 @@
         "dayVoxelCount": 37426,
         "dominantColor": 15260870,
         "solidTops": [20, 32, 32, 20, 20, 32, 32, 20, 3, 4, 4, 3],
+        "perches": [
+          31.5, 35, 7.5, 32.5, 35, 7.5, 7.5, 23, 15.5, 55.5, 23, 15.5, 7.5, 23, 16.5, 31.5, 35,
+          23.5, 32.5, 35, 23.5, 55.5, 23, 16.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -16444,6 +16717,10 @@
         "dayVoxelCount": 48876,
         "dominantColor": 15260870,
         "solidTops": [31, 32, 32, 31, 31, 34, 34, 31, 3, 29, 29, 3],
+        "perches": [
+          15.5, 33, 13.5, 23.5, 33, 13.5, 39.5, 33, 13.5, 48.5, 33, 13.5, 14.5, 33, 22.5, 23.5, 35,
+          19.5, 39.5, 35, 19.5, 49.5, 33, 22.5, 23.5, 30, 32.5, 39.5, 30, 32.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -16613,6 +16890,10 @@
         "dayVoxelCount": 22518,
         "dominantColor": 13616056,
         "solidTops": [3, 21, 22, 21, 3, 19, 20, 19, 4, 4, 3, 6],
+        "perches": [
+          23.5, 23, 13.5, 39.5, 23, 13.5, 55.5, 23, 13.5, 23.5, 21, 17.5, 39.5, 21, 17.5, 55.5, 21,
+          17.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -16759,6 +17040,11 @@
         "dayVoxelCount": 56128,
         "dominantColor": 15260870,
         "solidTops": [19, 20, 20, 19, 22, 20, 20, 20, 20, 29, 29, 20, 3, 15, 15, 3],
+        "perches": [
+          8.5, 20, 9.5, 23.5, 20, 9.5, 47.5, 23, 14.5, 49.5, 23, 14.5, 10.5, 23, 26.5, 17.5, 23,
+          26.5, 46.5, 23, 16.5, 50.5, 23, 16.5, 10.5, 22, 32.5, 26.5, 33, 39.5, 37.5, 33, 39.5,
+          55.5, 20, 39.5, 24.5, 16, 54.5, 39.5, 16, 54.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -16899,6 +17185,10 @@
         "dayVoxelCount": 31483,
         "dominantColor": 15260870,
         "solidTops": [20, 21, 20, 21, 17, 17, 18, 21, 3, 3, 3, 3],
+        "perches": [
+          14.5, 22, 10.5, 23.5, 22, 10.5, 36.5, 22, 10.5, 52.5, 23, 7.5, 7.5, 19, 16.5, 23.5, 19,
+          16.5, 47.5, 20, 23.5, 52.5, 23, 23.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -17056,6 +17346,10 @@
         "dayVoxelCount": 25655,
         "dominantColor": 13616056,
         "solidTops": [19, 20, 20, 19, 18, 19, 19, 18, 3, 3, 3, 3],
+        "perches": [
+          15.5, 22, 13.5, 23.5, 22, 12.5, 39.5, 22, 12.5, 48.5, 22, 13.5, 11.5, 20, 16.5, 23.5, 20,
+          17.5, 39.5, 20, 17.5, 52.5, 20, 16.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -17366,6 +17660,11 @@
         "solidTops": [
           22, 6, 8, 23, 24, 23, 8, 8, 8, 8, 8, 8, 15, 15, 4, 4, 15, 15, 6, 6, 4, 4, 6, 6, 3, 4, 4,
           4, 4, 3
+        ],
+        "perches": [
+          7.5, 23, 6.5, 60.5, 25, 9.5, 71.5, 25, 9.5, 83.5, 25, 9.5, 7.5, 12, 25.5, 23.5, 12, 25.5,
+          39.5, 12, 25.5, 55.5, 12, 25.5, 71.5, 12, 25.5, 87.5, 12, 25.5, 7.5, 15, 37.5, 22.5, 15,
+          39.5, 73.5, 15, 39.5, 87.5, 15, 37.5
         ],
         "turnless": false,
         "footInset": 0
@@ -17706,6 +18005,10 @@
           14, 14, 14, 14, 14, 14, 12, 12, 4, 4, 12, 12, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
           2, 2, 2
         ],
+        "perches": [
+          55.5, 15, 13.5, 71.5, 15, 13.5, 87.5, 15, 13.5, 6.5, 15, 7.5, 22.5, 15, 7.5, 38.5, 15,
+          7.5, 71.5, 13, 17.5, 87.5, 13, 17.5, 7.5, 12, 26.5, 23.5, 12, 26.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -18025,6 +18328,7 @@
           6, 6, 6, 6, 6, 6, 19, 19, 4, 4, 4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 4, 7, 7, 4, 3, 3, 3, 3,
           4, 7, 7, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4
         ],
+        "perches": [107.5, 22, 8.5, 116.5, 22, 8.5],
         "turnless": false,
         "footInset": 0
       }
@@ -18354,6 +18658,10 @@
           18, 18, 18, 29, 29, 18, 18, 18, 4, 4, 4, 4, 4, 4, 4, 4, 4, 18, 3, 3, 3, 3, 4, 4, 4, 4, 4,
           4, 4, 4, 4, 4, 4, 4, 16, 4, 4, 16, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4
         ],
+        "perches": [
+          7.5, 19, 10.5, 23.5, 19, 10.5, 39.5, 19, 10.5, 60.5, 33, 7.5, 66.5, 33, 7.5, 87.5, 19,
+          10.5, 103.5, 19, 10.5, 119.5, 19, 10.5, 21.5, 22, 42.5, 40.5, 18, 71.5, 87.5, 18, 71.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -18680,6 +18988,7 @@
           4, 4, 9, 20, 20, 20, 9, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
           4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4
         ],
+        "perches": [55.5, 21, 1.5, 71.5, 21, 1.5, 87.5, 21, 1.5],
         "turnless": false,
         "footInset": 0
       }
@@ -19168,6 +19477,9 @@
           3, 22, 22, 22, 22, 22, 22, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
           3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3
         ],
+        "perches": [
+          23.5, 22, 7.5, 39.5, 22, 7.5, 53.5, 22, 7.5, 72.5, 22, 7.5, 85.5, 22, 7.5, 103.5, 22, 7.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -19437,6 +19749,7 @@
         "dayVoxelCount": 13379,
         "dominantColor": 14466709,
         "solidTops": [2, 13, 2, 2, 13, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+        "perches": [23.5, 13, 7.5, 71.5, 13, 7.5],
         "turnless": false,
         "footInset": 0
       }
@@ -19702,6 +20015,10 @@
           36, 5, 19, 5, 4, 5, 5, 4, 5, 4, 4, 4, 4, 4, 6, 4, 4, 4, 19, 4, 4, 4, 4, 4, 4, 4, 5, 21, 4,
           6, 4, 4, 4, 14, 8, 6, 4, 4, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 18, 4, 4, 5, 5, 5, 5, 5, 4,
           4, 5, 4, 6, 5
+        ],
+        "perches": [
+          41.5, 22, 9.5, 9.5, 37, 8.5, 10.5, 22, 43.5, 10.5, 22, 55.5, 102.5, 15, 56.5, 73.5, 22,
+          82.5
         ],
         "turnless": false,
         "footInset": 0
@@ -20512,6 +20829,10 @@
           2, 6, 27, 22, 22, 27, 6, 2, 14, 2, 6, 6, 6, 26, 2, 14, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
           2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2
         ],
+        "perches": [
+          39.5, 27, 7.5, 56.5, 26, 7.5, 71.5, 26, 7.5, 87.5, 27, 10.5, 87.5, 27, 18.5, 10.5, 16,
+          26.5, 117.5, 16, 26.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -21003,6 +21324,9 @@
         "dayVoxelCount": 19420,
         "dominantColor": 13616056,
         "solidTops": [17, 18, 18, 17, 9, 5, 5, 9, 5, 5, 5, 5],
+        "perches": [
+          7.5, 17, 7.5, 23.5, 18, 7.5, 39.5, 18, 7.5, 55.5, 17, 7.5, 3.5, 13, 23.5, 60.5, 13, 23.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -21047,6 +21371,7 @@
         "dayVoxelCount": 512,
         "dominantColor": 12234910,
         "solidTops": [2],
+        "perches": [],
         "turnless": true,
         "footInset": 0
       }
@@ -21091,6 +21416,7 @@
         "dayVoxelCount": 512,
         "dominantColor": 12234910,
         "solidTops": [2],
+        "perches": [],
         "turnless": true,
         "footInset": 0
       }
@@ -21135,6 +21461,7 @@
         "dayVoxelCount": 512,
         "dominantColor": 10919059,
         "solidTops": [2],
+        "perches": [],
         "turnless": true,
         "footInset": 0
       }
@@ -21177,6 +21504,7 @@
       "dayVoxelCount": 144,
       "dominantColor": 15260870,
       "solidTops": [0],
+      "perches": [],
       "turnless": false,
       "footInset": 0
     },
@@ -21216,6 +21544,7 @@
       "dayVoxelCount": 144,
       "dominantColor": 13781052,
       "solidTops": [0],
+      "perches": [],
       "turnless": false,
       "footInset": 0
     },
@@ -21255,6 +21584,7 @@
       "dayVoxelCount": 144,
       "dominantColor": 4169394,
       "solidTops": [0],
+      "perches": [],
       "turnless": false,
       "footInset": 0
     },
@@ -21294,6 +21624,7 @@
       "dayVoxelCount": 136,
       "dominantColor": 15246140,
       "solidTops": [0],
+      "perches": [],
       "turnless": false,
       "footInset": 0
     }
@@ -21335,6 +21666,7 @@
       "dayVoxelCount": 144,
       "dominantColor": 14340296,
       "solidTops": [0],
+      "perches": [],
       "turnless": false,
       "footInset": 0
     },
@@ -21374,6 +21706,7 @@
       "dayVoxelCount": 144,
       "dominantColor": 14005630,
       "solidTops": [0],
+      "perches": [],
       "turnless": false,
       "footInset": 0
     },
@@ -21413,6 +21746,7 @@
       "dayVoxelCount": 144,
       "dominantColor": 10137703,
       "solidTops": [0],
+      "perches": [],
       "turnless": false,
       "footInset": 0
     },
@@ -21452,6 +21786,7 @@
       "dayVoxelCount": 144,
       "dominantColor": 12872258,
       "solidTops": [0],
+      "perches": [],
       "turnless": false,
       "footInset": 0
     }
@@ -21492,6 +21827,7 @@
       "dayVoxelCount": 476,
       "dominantColor": 13781052,
       "solidTops": [0],
+      "perches": [],
       "turnless": true,
       "footInset": 0
     },
@@ -21530,6 +21866,7 @@
       "dayVoxelCount": 476,
       "dominantColor": 15246140,
       "solidTops": [0],
+      "perches": [],
       "turnless": true,
       "footInset": 0
     },
@@ -21568,6 +21905,7 @@
       "dayVoxelCount": 476,
       "dominantColor": 15260870,
       "solidTops": [0],
+      "perches": [],
       "turnless": true,
       "footInset": 0
     }
@@ -21617,6 +21955,7 @@
       "dayVoxelCount": 103,
       "dominantColor": 15246140,
       "solidTops": [0],
+      "perches": [],
       "turnless": false,
       "footInset": 0
     },
@@ -21670,6 +22009,7 @@
       "dayVoxelCount": 314,
       "dominantColor": 5651233,
       "solidTops": [2],
+      "perches": [],
       "turnless": false,
       "footInset": 0
     },
@@ -21716,6 +22056,7 @@
       "dayVoxelCount": 441,
       "dominantColor": 5651233,
       "solidTops": [2, 0],
+      "perches": [],
       "turnless": false,
       "footInset": 0
     },
@@ -21769,6 +22110,7 @@
       "dayVoxelCount": 304,
       "dominantColor": 15590611,
       "solidTops": [3],
+      "perches": [],
       "turnless": false,
       "footInset": 0
     },
@@ -21822,6 +22164,7 @@
       "dayVoxelCount": 120,
       "dominantColor": 12234910,
       "solidTops": [0],
+      "perches": [],
       "turnless": false,
       "footInset": 0
     },
@@ -21868,6 +22211,7 @@
       "dayVoxelCount": 325,
       "dominantColor": 9472123,
       "solidTops": [2, 0],
+      "perches": [],
       "turnless": false,
       "footInset": 0
     },
@@ -21935,6 +22279,7 @@
       "dayVoxelCount": 144,
       "dominantColor": 12223024,
       "solidTops": [1, 0],
+      "perches": [],
       "turnless": false,
       "footInset": 0
     }
@@ -21975,6 +22320,7 @@
       "dayVoxelCount": 13,
       "dominantColor": 15590611,
       "solidTops": [0],
+      "perches": [],
       "turnless": false,
       "footInset": 0
     },
@@ -22013,6 +22359,7 @@
       "dayVoxelCount": 9,
       "dominantColor": 15246140,
       "solidTops": [0],
+      "perches": [],
       "turnless": false,
       "footInset": 0
     },
@@ -22052,6 +22399,7 @@
       "dayVoxelCount": 7,
       "dominantColor": 4154926,
       "solidTops": [0],
+      "perches": [],
       "turnless": false,
       "footInset": 0
     },
@@ -22091,6 +22439,7 @@
       "dayVoxelCount": 5,
       "dominantColor": 10919059,
       "solidTops": [0],
+      "perches": [],
       "turnless": false,
       "footInset": 0
     }
@@ -22131,6 +22480,7 @@
       "dayVoxelCount": 1,
       "dominantColor": 10137703,
       "solidTops": [0],
+      "perches": [],
       "turnless": true,
       "footInset": 0
     },
@@ -22169,6 +22519,7 @@
       "dayVoxelCount": 8,
       "dominantColor": 15590611,
       "solidTops": [0],
+      "perches": [],
       "turnless": false,
       "footInset": 0
     },
@@ -22207,6 +22558,7 @@
       "dayVoxelCount": 8,
       "dominantColor": 12223024,
       "solidTops": [0],
+      "perches": [],
       "turnless": true,
       "footInset": 0
     },
@@ -22245,6 +22597,7 @@
       "dayVoxelCount": 1,
       "dominantColor": 15590611,
       "solidTops": [0],
+      "perches": [],
       "turnless": true,
       "footInset": 0
     },
@@ -22284,6 +22637,7 @@
       "dayVoxelCount": 180,
       "dominantColor": 4169394,
       "solidTops": [0],
+      "perches": [],
       "turnless": false,
       "footInset": 0
     },
@@ -22323,6 +22677,7 @@
       "dayVoxelCount": 116,
       "dominantColor": 11573367,
       "solidTops": [1],
+      "perches": [],
       "turnless": true,
       "footInset": 0
     },
@@ -22362,6 +22717,7 @@
       "dayVoxelCount": 243,
       "dominantColor": 11573367,
       "solidTops": [3],
+      "perches": [],
       "turnless": false,
       "footInset": 0
     },
@@ -22401,6 +22757,7 @@
       "dayVoxelCount": 364,
       "dominantColor": 14466709,
       "solidTops": [3],
+      "perches": [],
       "turnless": false,
       "footInset": 0
     },
@@ -22440,6 +22797,7 @@
       "dayVoxelCount": 443,
       "dominantColor": 14466709,
       "solidTops": [3],
+      "perches": [],
       "turnless": false,
       "footInset": 0
     },
@@ -22479,6 +22837,7 @@
       "dayVoxelCount": 88,
       "dominantColor": 13781052,
       "solidTops": [7],
+      "perches": [],
       "turnless": true,
       "footInset": 0
     },
@@ -22518,6 +22877,7 @@
       "dayVoxelCount": 88,
       "dominantColor": 5228254,
       "solidTops": [7],
+      "perches": [],
       "turnless": true,
       "footInset": 0
     },
@@ -22557,7 +22917,248 @@
       "dayVoxelCount": 88,
       "dominantColor": 14466709,
       "solidTops": [7],
+      "perches": [],
       "turnless": true,
+      "footInset": 0
+    },
+    {
+      "id": "gull-glide",
+      "label": "Gull, Gliding",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 15,
+      "height": 3,
+      "depth": 10,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 98,
+      "dayVoxelCount": 98,
+      "dominantColor": 15590611,
+      "solidTops": [0],
+      "perches": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "gull-flap",
+      "label": "Gull, Flapping",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 9,
+      "height": 8,
+      "depth": 10,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 98,
+      "dayVoxelCount": 98,
+      "dominantColor": 15590611,
+      "solidTops": [0],
+      "perches": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "gull-stand",
+      "label": "Gull, Standing",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 6,
+      "depth": 10,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 75,
+      "dayVoxelCount": 75,
+      "dominantColor": 15590611,
+      "solidTops": [0],
+      "perches": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "pigeon-glide",
+      "label": "Pigeon, Gliding",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 10,
+      "height": 3,
+      "depth": 6,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 38,
+      "dayVoxelCount": 38,
+      "dominantColor": 10133667,
+      "solidTops": [0],
+      "perches": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "pigeon-flap",
+      "label": "Pigeon, Flapping",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 6,
+      "height": 6,
+      "depth": 6,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 38,
+      "dayVoxelCount": 38,
+      "dominantColor": 10133667,
+      "solidTops": [0],
+      "perches": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "pigeon-stand",
+      "label": "Pigeon, Standing",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 2,
+      "height": 5,
+      "depth": 6,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 26,
+      "dayVoxelCount": 26,
+      "dominantColor": 10133667,
+      "solidTops": [0],
+      "perches": [],
+      "turnless": false,
       "footInset": 0
     }
   ]

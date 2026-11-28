@@ -6,6 +6,7 @@ import {
   objectTypeById,
   LITTER_MODELS,
   PEOPLE_MODELS,
+  perchesById,
   PROP_MODELS,
   SEA_MODELS,
   signOf,
@@ -394,6 +395,16 @@ import type { Mooring, SailingGround, SwimAreaOptions } from '../features/sea/do
 import { sailingGroundFor } from '../features/sea/domain/swimArea';
 import { BUOY_INDEX } from '../../voxel-gen/sea/index.ts';
 import { UMBRELLA_IDS } from '../../voxel-gen/props/umbrella.ts';
+import { GULL_IDS } from '../../voxel-gen/props/gull.ts';
+import { PIGEON_IDS } from '../../voxel-gen/props/pigeon.ts';
+import {
+  buildWildlifeField,
+  type WildlifeField,
+  type WildlifeSpots,
+  type WildlifeWorld,
+} from '../features/wildlife/adapters/wildlifeField';
+import { beachSpots, plazaSpots, roofSpots, seaSpots } from '../features/wildlife/domain/spots';
+import type { Walkers } from '../features/wildlife/domain/shy';
 import type {
   CameraFraming,
   CameraMode,
@@ -453,6 +464,9 @@ const BALLOON_COUNT = 36;
 // Seeds are fixed so bench runs replay the same scene, and separate so retuning
 // one draw never reshuffles another (more berths must not move the fleet).
 const BALLOON_SEED = 2;
+
+// Mixed with the shore's own, so two resorts' birds do not fly alike.
+const WILDLIFE_SEED = 0x5ea_6011;
 
 // Four pieces on 128 tiles is already a landfill, and the advice will have said so long before.
 const LITTER_PIECES = 512;
@@ -725,6 +739,10 @@ const PROP_IDS: ReadonlySet<string> = new Set(PROP_MODELS.map((model) => model.i
 const WHEELCHAIR_ID = 'wheelchair';
 const CARRIED_IDS: ReadonlySet<string> = new Set([WHEELCHAIR_ID, ...UMBRELLA_IDS]);
 
+// In the wildlife field's order: each species' glide, flap and stand.
+const BIRD_IDS: readonly string[] = [...GULL_IDS, ...PIGEON_IDS];
+const NOT_BALL_IDS: ReadonlySet<string> = new Set([...CARRIED_IDS, ...BIRD_IDS]);
+
 const KEPT_APART_IDS: ReadonlySet<string> = new Set([
   ...PEOPLE_IDS,
   ...STAFF_IDS,
@@ -935,6 +953,8 @@ export interface Resort extends SimState {
   launchSites: readonly LaunchSite[];
   readonly overlay: OverlayField;
   readonly balloons: BalloonField;
+  // Drawn only, in real seconds: nothing in the sim or a save knows the birds are there.
+  readonly wildlife: WildlifeField;
   readonly litterField: LitterField;
   readonly ballField: BallField;
   readonly flames: FlamesField;
@@ -976,6 +996,27 @@ function balloonsFor(parts: {
     models: parts.sky,
     lightVolume: parts.lightVolume,
   });
+}
+
+// Sand under a building or a path is no place for a gull to stand.
+function wildlifeSpotsOf(parts: {
+  readonly shore: Shore | null;
+  readonly plan: ResortPlan;
+  readonly network: WalkNetwork;
+  readonly venues: readonly Venue[];
+  readonly occupancy: TileOccupancy;
+  readonly placements: readonly Placement[];
+}): WildlifeSpots {
+  const span = spanOf(parts.plan);
+  const paving = pavingIndexOf(parts.network);
+  const free = (x: number, z: number): boolean =>
+    !paving.at(x, z) && parts.occupancy.keyAt({ x, z }) === undefined;
+  return {
+    beach: beachSpots(parts.shore, span, free),
+    sea: seaSpots(parts.shore, span),
+    plazas: plazaSpots(parts.network, parts.venues),
+    roofs: roofSpots(parts.placements, perchesById),
+  };
 }
 
 // An empty ground rather than null, so nothing downstream needs a case for an inland resort.
@@ -1196,11 +1237,26 @@ function buildResort(
     lightVolume: lighting.volume,
   });
   const ballField = buildBallField({
-    models: parts.props.filter((model) => !CARRIED_IDS.has(model.id)),
+    models: parts.props.filter((model) => !NOT_BALL_IDS.has(model.id)),
     capacity: BALLS_PER_KIND,
     lightVolume: lighting.volume,
   });
   const flames = buildFlamesField();
+  // Off the layout's lists, as everything indexed by tile is: see occupancy below.
+  const occupancy = createTileOccupancy(claimingOn(plot.layout));
+  const wildlife = buildWildlifeField({
+    models: BIRD_IDS.flatMap((id) => parts.props.filter((model) => model.id === id)),
+    spots: wildlifeSpotsOf({
+      shore,
+      plan,
+      network,
+      venues,
+      occupancy,
+      placements: plot.layout.placements,
+    }),
+    seed: WILDLIFE_SEED ^ (shore?.spec.seed ?? 0),
+    lightVolume: lighting.volume,
+  });
   const waters = seaWatersFor({
     shore,
     terrain,
@@ -1261,6 +1317,7 @@ function buildResort(
     launchSites: facts.launchSites,
     overlay,
     balloons,
+    wildlife,
     litterField,
     ballField,
     flames,
@@ -1269,7 +1326,7 @@ function buildResort(
     terrain,
     // The sea is not in it: what water takes is a rule about the object, not a held tile.
     // Off the layout's lists: a benchmark's tiled copies would all claim their originals' tiles.
-    occupancy: createTileOccupancy(claimingOn(plot.layout)),
+    occupancy,
     railIndex: createRailIndex(plot.rails),
     bounds,
     framing,
@@ -1281,6 +1338,7 @@ function buildResort(
       crowd.dispose();
       staff.dispose();
       balloons.dispose();
+      wildlife.dispose();
       litterField.dispose();
       ballField.dispose();
       flames.dispose();
@@ -1433,6 +1491,7 @@ function createResortSlot(parts: ResortArt & { readonly prepared: PreparedResort
       // Without this, the previous plot's cleaners keep walking over the new one.
       scene?.scene.remove(previous.staff.group);
       scene?.scene.remove(previous.balloons.group);
+      scene?.scene.remove(previous.wildlife.group);
       scene?.scene.remove(previous.litterField.group);
       scene?.scene.remove(previous.ballField.group);
       scene?.scene.remove(previous.flames.group);
@@ -1445,6 +1504,7 @@ function createResortSlot(parts: ResortArt & { readonly prepared: PreparedResort
       scene?.scene.add(resort.crowd.group);
       scene?.scene.add(resort.staff.group);
       scene?.scene.add(resort.balloons.group);
+      scene?.scene.add(resort.wildlife.group);
       scene?.scene.add(resort.litterField.group);
       scene?.scene.add(resort.ballField.group);
       scene?.scene.add(resort.flames.group);
@@ -1500,7 +1560,7 @@ function sceneStats(parts: {
   const { handle, catalogue, rain, flags, fireworks, highlights } = parts;
   const { plot, world, shadows, construction, crowd, staff, balloons, litterField, overlay } =
     parts.resort;
-  const { sea, lighting, ballField, flames } = parts.resort;
+  const { sea, lighting, ballField, flames, wildlife } = parts.resort;
   const totals = plotTotals(plot);
   return {
     backend: handle.backend,
@@ -1517,6 +1577,7 @@ function sceneStats(parts: {
       crowd.drawCalls +
       staff.drawCalls +
       balloons.drawCalls +
+      wildlife.drawCalls +
       litterField.drawCalls +
       ballField.drawCalls +
       flames.drawCalls +
@@ -1536,6 +1597,7 @@ function sceneStats(parts: {
       crowd.triangleCount +
       staff.triangleCount +
       balloons.triangleCount +
+      wildlife.triangleCount +
       litterField.triangleCount +
       ballField.triangleCount +
       flames.triangleCount +
@@ -1640,9 +1702,9 @@ function drawLitter(resort: Resort, drawn: DrawnLitter, kinds: LitterKinds): Dra
     if (node !== undefined) return network.nodes[node]!.y;
     return isBeach(resort.shore, tileX, tileZ) ? BEACH_SURFACE : null;
   };
-  resort.litterField.write(
-    piecesFor(litter, groundOf, LITTER_PIECES, kinds, litterWindowOf(resort)),
-  );
+  const pieces = piecesFor(litter, groundOf, LITTER_PIECES, kinds, litterWindowOf(resort));
+  resort.litterField.write(pieces);
+  resort.wildlife.attract(pieces);
   return { litter, version: litter.version };
 }
 
@@ -2503,6 +2565,9 @@ function rebuildAfterEdit(resort: Resort, ticks: number, handle: SceneHandle): v
   // Before the recast, which sets the new fleets' allowances.
   refleetAfterEdit(resort, handle);
   recastAfterEdit(resort, network, wasStanding);
+  resort.wildlife.respot(
+    wildlifeSpotsOf({ ...resort, network, placements: plot.layout.placements }),
+  );
   resort.footfall = createFootfall(network.nodes.length);
   resort.pathCrowds = createPathCrowds(network);
   resort.nightNoise = createNightNoise(resort.guests.count, resort.lodgings.length);
@@ -2592,6 +2657,7 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
   handle.scene.add(current().crowd.group);
   handle.scene.add(current().staff.group);
   handle.scene.add(current().balloons.group);
+  handle.scene.add(current().wildlife.group);
   handle.scene.add(current().litterField.group);
   handle.scene.add(current().ballField.group);
   handle.scene.add(current().flames.group);
@@ -2693,6 +2759,25 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
     if (weather === lastWeather) return;
     lastWeather = weather;
     hud.publish({ weather });
+  };
+
+  // One object for the resort's lifetime and beyond: the birds read it every frame, and work out
+  // where people are drawn only when they look round.
+  const birdsSee: WildlifeWorld = {
+    get time() {
+      return clock.time;
+    },
+    get weather() {
+      return drawnWeather();
+    },
+    get fireworks() {
+      return fireworks.playing;
+    },
+    people: (): readonly Walkers[] => {
+      const { crowd, cast, drawnAt } = current();
+      const guests = whereDrawn(crowd.crowd, cast, { count: crowd.count, ...drawnAt });
+      return [{ ...guests, child: cast.child }, staffWhereDrawn(current())];
+    },
   };
 
   if (bench) pinCamera(handle);
@@ -3508,6 +3593,9 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
     current().staff.advance(walked, crowdScale);
     timer.end('vox:frame:crowd', crowdStarted);
     current().balloons.advance(step, lanternsOf(current(), clock));
+    const birdsStarted = timer.start();
+    current().wildlife.advance(step, birdsSee);
+    timer.end('vox:frame:wildlife', birdsStarted);
     advanceFireworks(step);
     drawnLitter = drawLitter(current(), drawnLitter, litterKinds);
     current().sea.advance(step, walked * crowdScale);

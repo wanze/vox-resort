@@ -215,3 +215,12 @@ const SOLID_TOPS: ReadonlyMap<string, readonly number[]> = new Map([
 ]);
 
 export const solidTopsById = (id: string): readonly number[] | undefined => SOLID_TOPS.get(id);
+
+// A tree or a lamp is not a roof, and gulls on every lamp post along a path look like a plague.
+const PERCHES: ReadonlyMap<string, readonly number[]> = new Map(
+  OBJECT_TYPES.filter((type) => type.model.category !== 'grounds').map(
+    (type) => [type.id, type.model.perches] as const,
+  ),
+);
+
+export const perchesById = (id: string): readonly number[] | undefined => PERCHES.get(id);

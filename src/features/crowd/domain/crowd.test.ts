@@ -19,6 +19,8 @@ import {
   RESTING,
   restoreCrowd,
   restingOn,
+  isPausing,
+  pauseLeft,
   rouseSunbathers,
   seatIsFree,
   snapshotCrowd,
@@ -1481,7 +1483,7 @@ describe('reseatCrowd', () => {
 });
 
 describe('pausing for a photo', () => {
-  const PAUSE: Pause = { seconds: 6, heading: 1 };
+  const PAUSE: Pause = { seconds: 6, heading: 1, pose: DRAWN_POSE.photo };
 
   const benchedStreet = (): WalkNetwork =>
     walkNetworkFor({
@@ -1544,6 +1546,34 @@ describe('pausing for a photo', () => {
     expect([crowd.x[0], crowd.z[0]]).not.toEqual(at);
   });
 
+  it.each([RESTING.standing, DRAWN_POSE.pet])(
+    'draws pose %d for the pause it was handed, and counts down what is left of it',
+    (pose) => {
+      let asked = 0;
+      const crowd = createCrowd({
+        network: benchedStreet(),
+        count: 1,
+        variants: 1,
+        seed: 52,
+        pausesAt: () => (asked++ === 0 ? { ...PAUSE, pose } : null),
+      });
+      for (let step = 0; step < 10_000; step++) {
+        stepCrowd(crowd, MAX_STEP);
+        if (asked > 0) break;
+      }
+      expect(isPausing(crowd, 0)).toBe(true);
+      expect(restingOn(crowd, 0)).toBe(pose);
+      const left = pauseLeft(crowd, 0);
+      expect(left).toBeGreaterThan(0);
+      expect(left).toBeLessThanOrEqual(PAUSE.seconds);
+      for (let step = 0; step < 10; step++) stepCrowd(crowd, MAX_STEP);
+      expect(pauseLeft(crowd, 0)).toBeCloseTo(left - 10 * MAX_STEP, 4);
+      for (let step = 0; step < 100; step++) stepCrowd(crowd, MAX_STEP);
+      expect(isPausing(crowd, 0)).toBe(false);
+      expect(restingOn(crowd, 0)).toBe(RESTING.none);
+    },
+  );
+
   // Paused once per person, at the first node they reach, so a twin's own record can match.
   const oncePerPerson = (paused: Set<number>) => (person: number) => {
     if (paused.has(person)) return null;
@@ -1600,7 +1630,7 @@ const untilPosing = (crowd: Crowd): number => {
 };
 
 describe('pausing for a photo on the sand', () => {
-  const PAUSE: Pause = { seconds: 6, heading: 1 };
+  const PAUSE: Pause = { seconds: 6, heading: 1, pose: DRAWN_POSE.photo };
   const shore = shoreFor({
     tilesX: 20,
     tilesZ: 20,

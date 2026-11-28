@@ -175,6 +175,13 @@ const SHIELD_ARM = 0.85 * Math.PI;
 const SHIELD_IN = CLAP_IN;
 const HUNCH = 0.08;
 
+// Bowed over a dog from the hip, legs straight: the shader has no knee, and legs swung back read
+// as sitting. The near arm turns back by the bow to hang, then on to reach low in front, stroking.
+const PET_BOW = 0.6;
+const PET_ARM = PET_BOW + 0.5;
+const PET_STROKE = 0.15;
+const PET_STROKE_RATE = 1.2;
+
 // Past any leg's taper, so the shader tells an arm from a leg by the weight alone: the hands
 // hang below the hip.
 export const ARM_WEIGHT = 2;
@@ -332,6 +339,7 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
   const photographing = is(DRAWN_POSE.photo);
   const sittingFlat = is(DRAWN_POSE.sitFlat);
   const clapping = is(DRAWN_POSE.clap);
+  const petting = is(DRAWN_POSE.pet);
 
   const phase = pose.w;
   const cycle = (rate: number) => clock.mul(rate).add(phase);
@@ -468,6 +476,7 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
     .add(selfie.mul(side.max(0)).mul(SELFIE_REACH))
     .add(photographing.mul(PHOTO_ARMS))
     .add(clapping.mul(CLAP_REACH))
+    .add(petting.mul(nearArm).mul(sin(cycle(PET_STROKE_RATE)).mul(PET_STROKE).add(PET_ARM)))
     .add(seated.add(sittingFlat).mul(SIT_ARMS))
     .add(sip.mul(side.max(0)).mul(SIP_LIFT))
     .add(
@@ -552,7 +561,19 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
   // mirror the figure across x, which past the instance matrix only the head still knows.
   const proneUp = bodyThick.negate().add(LIE_CLEAR).sub(bodyAxis).sub(hip);
 
+  // Everything above the hip turns about it, the arms already turned about the shoulder with it.
+  const bowed = petting.mul(onArm.max(axis.step(0)));
+  const bowAlong = bodyThick
+    .mul(Math.cos(PET_BOW) - 1)
+    .add(bodyAxis.mul(Math.sin(PET_BOW)))
+    .mul(bowed);
+  const bowUp = bodyAxis
+    .mul(Math.cos(PET_BOW) - 1)
+    .sub(bodyThick.mul(Math.sin(PET_BOW)))
+    .mul(bowed);
+
   const along = limbAlong
+    .add(bowAlong)
     .add(shielding.mul(HUNCH).mul(axis.add(hip)))
     .add(sitAlong.mul(seated))
     .add(flatAlong.mul(sittingFlat))
@@ -560,6 +581,7 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
     .add(swimAlong.mul(swimming.add(prone)));
   const up = limbUp
     .add(lift)
+    .add(bowUp)
     .add(sitUp.mul(seated))
     .add(flatUp.mul(sittingFlat))
     .add(lieUp.mul(supine))

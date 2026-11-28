@@ -1,6 +1,6 @@
 import { Group } from 'three/webgpu';
 import type { BakedLightVolume } from '../../lighting/adapters/bakedLightVolume';
-import { buildPutField, type PutField } from '../../rendering/adapters/putField';
+import { buildPutField, totalOf, type PutField } from '../../rendering/adapters/putField';
 import type { ModelGeometry } from '../../rendering/adapters/voxelMeshBuilder';
 import type { Weather } from '../../sim/domain/weather';
 import { turnMatrix } from '../domain/flight';
@@ -113,10 +113,10 @@ export function buildWildlifeField(options: WildlifeFieldOptions): WildlifeField
   return {
     group,
     get drawCalls() {
-      return drawn.reduce((total, field) => total + field.drawCalls, 0);
+      return totalOf(drawn, 'drawCalls');
     },
     get triangleCount() {
-      return drawn.reduce((total, field) => total + field.triangleCount, 0);
+      return totalOf(drawn, 'triangleCount');
     },
     flock,
     advance(dt, seen) {

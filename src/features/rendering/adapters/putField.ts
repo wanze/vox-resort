@@ -38,6 +38,11 @@ function slotOf(part: FieldMesh, slot: number, x: number, y: number, z: number):
   return matrices;
 }
 
+export const totalOf = (
+  fields: readonly PutField[],
+  count: 'drawCalls' | 'triangleCount',
+): number => fields.reduce((total, field) => total + field[count], 0);
+
 // One lit mesh, so one draw call however many are put. Past capacity an instance is left
 // undrawn rather than the buffer grown mid-frame.
 export function buildPutField(options: PutFieldOptions): PutField {

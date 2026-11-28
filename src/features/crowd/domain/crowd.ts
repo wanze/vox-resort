@@ -136,6 +136,8 @@ export interface Crowd extends Walkers {
 export interface Pause {
   readonly seconds: number;
   readonly heading: number;
+  // RESTING.standing, DRAWN_POSE.photo or DRAWN_POSE.pet: restingOn answers no other while paused.
+  readonly pose: number;
 }
 
 export interface CrowdOptions {
@@ -432,7 +434,7 @@ function standFor(crowd: Crowd, i: number, pause: Pause): void {
   crowd.pace[i] = 1;
   crowd.t[i] = 0;
   crowd.rate[i] = 1 / pause.seconds;
-  crowd.holdPose[i] = DRAWN_POSE.photo;
+  crowd.holdPose[i] = pause.pose;
 }
 
 // `offTheSand` is asked before rolling, so they cost no draw.
@@ -762,6 +764,18 @@ function outOnSand(crowd: Crowd, i: number): boolean {
   return node === ROAMING || node === ERRAND || (node === HELD && standsOnSand(crowd, i));
 }
 
+const isPausePose = (pose: number): boolean =>
+  pose === DRAWN_POSE.photo || pose === DRAWN_POSE.pet || pose === RESTING.standing;
+
+// Stood on a node or at an errand's end for a Pause: only standFor leaves them there unlaned.
+export function isPausing(crowd: Crowd, i: number): boolean {
+  const node = crowd.node[i]!;
+  return (node >= 0 || node === ERRAND) && crowd.lane[i] === LANE.none;
+}
+
+// Crowd seconds left of a Pause, at the pace standFor set.
+export const pauseLeft = (crowd: Crowd, i: number): number => (1 - crowd.t[i]!) / crowd.rate[i]!;
+
 export function isWaiting(crowd: Crowd, i: number): boolean {
   return i < crowd.count && crowd.node[i] === HELD;
 }
@@ -769,9 +783,7 @@ export function isWaiting(crowd: Crowd, i: number): boolean {
 export function restingOn(crowd: Crowd, i: number): number {
   if (crowd.node[i] === HELD) return crowd.holdPose[i]!;
   // Every walk away goes through `aim`, which sets another lane, so a stale pose never shows.
-  const node = crowd.node[i]!;
-  const standing = (node >= 0 || node === ERRAND) && crowd.lane[i] === LANE.none;
-  if (standing && crowd.holdPose[i] === DRAWN_POSE.photo) return DRAWN_POSE.photo;
+  if (isPausing(crowd, i) && isPausePose(crowd.holdPose[i]!)) return crowd.holdPose[i]!;
   if (crowd.node[i] !== SEATED) return RESTING.none;
   return crowd.network.seats[crowd.seat[i]!]!.pose === 'lie' ? RESTING.lying : RESTING.sitting;
 }

@@ -15,6 +15,8 @@ export const DRAWN_POSE = {
   ride: 14,
   // Both forearms forward and meeting, for the end of a show.
   clap: 15,
+  // Down on the knees, one hand out low to a dog.
+  pet: 16,
 } as const;
 
 // Short of 1, so the shader's floor still reads the code the progress was added to.

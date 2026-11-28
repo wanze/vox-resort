@@ -405,6 +405,8 @@ import {
 } from '../features/wildlife/adapters/wildlifeField';
 import { beachSpots, plazaSpots, roofSpots, seaSpots } from '../features/wildlife/domain/spots';
 import type { Walkers } from '../features/wildlife/domain/shy';
+import { buildDogField, type DogField, type DogWorld } from '../features/pets/adapters/dogField';
+import { DOG_IDS, LEAD_SOURCE } from '../../voxel-gen/props/dog.ts';
 import type {
   CameraFraming,
   CameraMode,
@@ -741,7 +743,12 @@ const CARRIED_IDS: ReadonlySet<string> = new Set([WHEELCHAIR_ID, ...UMBRELLA_IDS
 
 // In the wildlife field's order: each species' glide, flap and stand.
 const BIRD_IDS: readonly string[] = [...GULL_IDS, ...PIGEON_IDS];
-const NOT_BALL_IDS: ReadonlySet<string> = new Set([...CARRIED_IDS, ...BIRD_IDS]);
+const NOT_BALL_IDS: ReadonlySet<string> = new Set([
+  ...CARRIED_IDS,
+  ...BIRD_IDS,
+  ...DOG_IDS,
+  LEAD_SOURCE.id,
+]);
 
 const KEPT_APART_IDS: ReadonlySet<string> = new Set([
   ...PEOPLE_IDS,
@@ -955,6 +962,8 @@ export interface Resort extends SimState {
   readonly balloons: BalloonField;
   // Drawn only, in real seconds: nothing in the sim or a save knows the birds are there.
   readonly wildlife: WildlifeField;
+  // Drawn only, at their owners' heels: the sim knows who walks one, never where it is.
+  readonly dogs: DogField;
   readonly litterField: LitterField;
   readonly ballField: BallField;
   readonly flames: FlamesField;
@@ -1244,6 +1253,13 @@ function buildResort(
   const flames = buildFlamesField();
   // Off the layout's lists, as everything indexed by tile is: see occupancy below.
   const occupancy = createTileOccupancy(claimingOn(plot.layout));
+  const dogs = buildDogField({
+    // In DOG_IDS' order, which is coat by coat, frame by frame.
+    models: DOG_IDS.flatMap((id) => parts.props.filter((model) => model.id === id)),
+    lead: parts.props.find((model) => model.id === LEAD_SOURCE.id) ?? null,
+    capacity: state.crowd.crowd.capacity,
+    lightVolume: lighting.volume,
+  });
   const wildlife = buildWildlifeField({
     models: BIRD_IDS.flatMap((id) => parts.props.filter((model) => model.id === id)),
     spots: wildlifeSpotsOf({
@@ -1318,6 +1334,7 @@ function buildResort(
     overlay,
     balloons,
     wildlife,
+    dogs,
     litterField,
     ballField,
     flames,
@@ -1339,6 +1356,7 @@ function buildResort(
       staff.dispose();
       balloons.dispose();
       wildlife.dispose();
+      dogs.dispose();
       litterField.dispose();
       ballField.dispose();
       flames.dispose();
@@ -1492,6 +1510,7 @@ function createResortSlot(parts: ResortArt & { readonly prepared: PreparedResort
       scene?.scene.remove(previous.staff.group);
       scene?.scene.remove(previous.balloons.group);
       scene?.scene.remove(previous.wildlife.group);
+      scene?.scene.remove(previous.dogs.group);
       scene?.scene.remove(previous.litterField.group);
       scene?.scene.remove(previous.ballField.group);
       scene?.scene.remove(previous.flames.group);
@@ -1505,6 +1524,7 @@ function createResortSlot(parts: ResortArt & { readonly prepared: PreparedResort
       scene?.scene.add(resort.staff.group);
       scene?.scene.add(resort.balloons.group);
       scene?.scene.add(resort.wildlife.group);
+      scene?.scene.add(resort.dogs.group);
       scene?.scene.add(resort.litterField.group);
       scene?.scene.add(resort.ballField.group);
       scene?.scene.add(resort.flames.group);
@@ -1560,7 +1580,7 @@ function sceneStats(parts: {
   const { handle, catalogue, rain, flags, fireworks, highlights } = parts;
   const { plot, world, shadows, construction, crowd, staff, balloons, litterField, overlay } =
     parts.resort;
-  const { sea, lighting, ballField, flames, wildlife } = parts.resort;
+  const { sea, lighting, ballField, flames, wildlife, dogs } = parts.resort;
   const totals = plotTotals(plot);
   return {
     backend: handle.backend,
@@ -1578,6 +1598,7 @@ function sceneStats(parts: {
       staff.drawCalls +
       balloons.drawCalls +
       wildlife.drawCalls +
+      dogs.drawCalls +
       litterField.drawCalls +
       ballField.drawCalls +
       flames.drawCalls +
@@ -1598,6 +1619,7 @@ function sceneStats(parts: {
       staff.triangleCount +
       balloons.triangleCount +
       wildlife.triangleCount +
+      dogs.triangleCount +
       litterField.triangleCount +
       ballField.triangleCount +
       flames.triangleCount +
@@ -2658,6 +2680,7 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
   handle.scene.add(current().staff.group);
   handle.scene.add(current().balloons.group);
   handle.scene.add(current().wildlife.group);
+  handle.scene.add(current().dogs.group);
   handle.scene.add(current().litterField.group);
   handle.scene.add(current().ballField.group);
   handle.scene.add(current().flames.group);
@@ -2776,8 +2799,16 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
     people: (): readonly Walkers[] => {
       const { crowd, cast, drawnAt } = current();
       const guests = whereDrawn(crowd.crowd, cast, { count: crowd.count, ...drawnAt });
-      return [{ ...guests, child: cast.child }, staffWhereDrawn(current())];
+      return [{ ...guests, child: cast.child }, staffWhereDrawn(current()), current().dogs.walkers];
     },
+  };
+
+  // One object for the resort's lifetime, as the birds' is: an edit or a load swaps what it reads.
+  const dogsSee: DogWorld = {
+    get network() {
+      return current().crowd.crowd.network;
+    },
+    inVenue: (person) => current().router.venueIndexOf(person) >= 0,
   };
 
   if (bench) pinCamera(handle);
@@ -3591,6 +3622,7 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
     current().staff.watch(spectacles);
     current().crowd.advance(walked, crowdScale);
     current().staff.advance(walked, crowdScale);
+    current().dogs.advance(walked * crowdScale, current().crowd.drawn, current().guests, dogsSee);
     timer.end('vox:frame:crowd', crowdStarted);
     current().balloons.advance(step, lanternsOf(current(), clock));
     const birdsStarted = timer.start();

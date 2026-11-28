@@ -1,4 +1,5 @@
 import { ON_SAND, type Pause } from '../../crowd/domain/crowd';
+import { DRAWN_POSE } from '../../rendering/domain/poses';
 import { framingOf } from '../../photo/domain/framing';
 import { isBroken } from '../../sim/domain/breakdowns';
 import { countPhoto } from '../../sim/domain/dayReport';
@@ -128,7 +129,7 @@ export function photoPause(
     tilt: framing.tilt,
     minute: Math.floor(((tick % TICKS_PER_DAY) / TICKS_PER_DAY) * MINUTES_PER_DAY),
   });
-  return { seconds: PHOTO_SECONDS, heading };
+  return { seconds: PHOTO_SECONDS, heading, pose: DRAWN_POSE.photo };
 }
 
 function takePhoto(

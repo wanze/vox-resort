@@ -1,11 +1,12 @@
-// Kept out of OBJECT_TYPES, as the litter is: a ball, a wheelchair, an umbrella or a bird has
-// no footprint and must never be offered on the palette or placed by the generator.
+// Kept out of OBJECT_TYPES, as the litter is: a ball, a wheelchair, an umbrella, a bird or a dog
+// has no footprint and must never be offered on the palette or placed by the generator.
 
 import type { VoxelModelSource } from '../voxelgen.ts';
 import ball_basket from './ball-basket.ts';
 import ball_golf from './ball-golf.ts';
 import ball_tennis from './ball-tennis.ts';
 import ball_volley from './ball-volley.ts';
+import { DOG_SOURCES, LEAD_SOURCE } from './dog.ts';
 import { GULL_SOURCES } from './gull.ts';
 import { PIGEON_SOURCES } from './pigeon.ts';
 import { SANDCASTLE_SOURCES } from './sandcastle.ts';
@@ -22,4 +23,6 @@ export const PROP_SOURCES: readonly VoxelModelSource[] = [
   ...UMBRELLA_SOURCES,
   ...GULL_SOURCES,
   ...PIGEON_SOURCES,
+  ...DOG_SOURCES,
+  LEAD_SOURCE,
 ];

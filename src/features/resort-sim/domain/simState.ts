@@ -91,6 +91,8 @@ import type { Weather } from '../../sim/domain/weather';
 import { NO_ZONE, type Zones, createZones, zoneAt } from '../../sim/domain/zones';
 import { bookedPartyLeft } from './bookingSteps';
 import { NO_HOSTED } from './eventSteps';
+import { dogRosterFor } from '../../pets/domain/owners';
+import { dogPause } from './dogSteps';
 import { NO_MOMENT, photoPause } from './photoSteps';
 import type { PlotFacts } from './plotFacts';
 import { litterWindowOf, rezone } from './staffing';
@@ -366,7 +368,7 @@ export interface SimParts {
     readonly tickOfDay: () => number;
     readonly weather: () => Weather;
     // Off while the clock is paused, which is how a bench runs, so its scenes replay unchanged;
-    // absent, nobody stops for a photo.
+    // absent, nobody stops for a photo or a dog.
     readonly photosOn?: () => boolean;
   };
   // Off by default, so a report or a test replays as it did before seasons.
@@ -467,6 +469,7 @@ export function createSimState(parts: SimParts): SimState {
   const beds = bedCount(guests);
   const ageing = parts.ageing === true ? ageingParts(() => resort, clock.ticks) : null;
   const { unbuilt } = siteParts(() => resort, clock.ticks);
+  const dogWalkers = dogRosterFor(population);
   const live: NuisanceLive = (source, kind) => nuisanceNow(resort, source, kind);
   const router = createRouter({
     guests,
@@ -532,7 +535,10 @@ export function createSimState(parts: SimParts): SimState {
     offTheSand: (person) => router.offTheSand(person),
     paceOf: (i) => paceOf(guests, i),
     pausesAt: (person, node) =>
-      clock.photosOn?.() === true ? photoPause(resort, person, node, clock.ticks()) : null,
+      clock.photosOn?.() === true
+        ? (photoPause(resort, person, node, clock.ticks()) ??
+          dogPause(resort, dogWalkers, person, node, clock.ticks()))
+        : null,
     roamsBeach: false,
     seed: CROWD_SEED,
   });

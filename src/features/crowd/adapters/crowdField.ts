@@ -58,6 +58,18 @@ import {
 import type { WalkNetwork } from '../domain/walkNetwork';
 import { buildChairField, type ChairField } from './chairField';
 
+// A drawn pose's code, floored, or this for somebody not drawn at all.
+export const NOT_DRAWN = 255;
+
+export interface DrawnPeople {
+  readonly count: number;
+  readonly x: Float32Array;
+  readonly y: Float32Array;
+  readonly z: Float32Array;
+  readonly heading: Float32Array;
+  readonly code: Uint8Array;
+}
+
 export interface CrowdField {
   readonly group: Group;
   // A getter, because relocate rebinds it.
@@ -82,6 +94,8 @@ export interface CrowdField {
   adopt(crowd: Crowd): void;
   // Read on every write from then on; gusty wobbles the umbrellas, as in a storm.
   rain(on: boolean, gusty?: boolean): void;
+  // As of the last write, the hidden first-person body included; rewritten in place each frame.
+  readonly drawn: DrawnPeople;
   dispose(): void;
 }
 
@@ -255,6 +269,7 @@ interface Talk {
   readonly z: Float32Array;
   readonly heading: Float32Array;
   readonly sitting: Uint8Array;
+  readonly code: Uint8Array;
   readonly side: Uint8Array;
   readonly waiting: Uint8Array;
   readonly party: Int32Array;
@@ -281,6 +296,7 @@ const talkFor = (capacity: number): Talk => ({
   z: new Float32Array(capacity),
   heading: new Float32Array(capacity),
   sitting: new Uint8Array(capacity),
+  code: new Uint8Array(capacity).fill(NOT_DRAWN),
   side: new Uint8Array(capacity),
   waiting: new Uint8Array(capacity),
   party: new Int32Array(capacity),
@@ -393,6 +409,7 @@ function findTalkers(talk: Talk, crowd: Crowd, drawnAs: DrawnAs | null, moment: 
     talk.party[person] = 0;
     talk.waiting[person] = 0;
     talk.posture[person] = POSTURE.none;
+    talk.code[person] = NOT_DRAWN;
     if (!isDrawn(crowd, drawnAs, person, null)) continue;
     const placed = placedIn(drawnAs, person);
     const from = placed ?? crowd;
@@ -406,7 +423,8 @@ function findTalkers(talk: Talk, crowd: Crowd, drawnAs: DrawnAs | null, moment: 
     talk.party[person] = partyOf(drawnAs, person, resting);
     talk.waiting[person] = drawnAs?.lastWaiting[person] ?? 0;
     // Floored: a placed pose may carry poseWith's progress.
-    talk.posture[person] = postureOf(Math.floor(pose));
+    talk.code[person] = Math.floor(pose);
+    talk.posture[person] = postureOf(talk.code[person]!);
   }
   talk.count = crowd.count;
   talkSides(talk, talk.grid, talk.side);
@@ -631,6 +649,9 @@ export function buildCrowdField(options: CrowdFieldOptions): CrowdField {
     },
     get drawnCount() {
       return drawnCount;
+    },
+    get drawn(): DrawnPeople {
+      return talk;
     },
     setView(next) {
       view = next;

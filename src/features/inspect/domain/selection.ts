@@ -504,6 +504,7 @@ function doingNow(
   if (sitsDown(resting)) return 'Sitting';
   if (resting === RESTING.lying) return 'Lying down';
   if (resting === DRAWN_POSE.photo) return 'Taking a photo';
+  if (resting === DRAWN_POSE.pet) return 'Petting a dog';
   if (isRoaming(crowd, person)) return 'On the beach';
   return errand === null ? moving : errandWording(errand, moving);
 }

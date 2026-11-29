@@ -22,6 +22,7 @@ import {
   type HeardScene,
 } from '../features/sound/domain/hearing';
 import { moodAt } from '../features/sound/domain/playlist';
+import { whistleSound } from '../features/sound/domain/staffSound';
 import type { SoundPrefs } from '../features/sound/domain/soundPrefs';
 import { VENUE_SLOTS } from '../features/sound/domain/bank';
 import type { SoundControls } from '../features/hud/components/hudControls';
@@ -69,6 +70,10 @@ function tellEngine(
   sound.tick(scene.stormSeconds, scene.weather === 'storm');
   const listener = { x: scene.targetX * TILE_VOXELS, y: 0, z: scene.targetZ * TILE_VOXELS };
   sound.fireworks(scene.show, scene.showSeconds, listener);
+  for (const whistle of scene.whistles) {
+    const heard = whistleSound(whistle, listener, scene.tilePx);
+    if (heard) sound.whistle(heard.gain, heard.delay);
+  }
   const duck = musicDuck(scene.weather, scene.show !== null, venueMusicOf(layers.levels));
   sound.setMusic(moodAt(scene.night, step.welcome), duck);
 }

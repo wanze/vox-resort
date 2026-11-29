@@ -37,6 +37,8 @@ export interface AudioEngine {
   // At 5 Hz, with the show's own playhead.
   fireworks(show: Show | null, seconds: number, listener: Listener): void;
   pop(voice: FireworkVoice): void;
+  // A lifeguard's whistle, this many seconds from now.
+  whistle(gain: number, delay: number): void;
   dispose(): void;
 }
 
@@ -269,6 +271,9 @@ export function createAudioEngine(
     },
     pop(voice) {
       state.live?.voices.pop(voice);
+    },
+    whistle(gain, delay) {
+      state.live?.voices.whistle(gain, delay);
     },
     dispose() {
       stopListening();

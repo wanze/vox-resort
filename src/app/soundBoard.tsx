@@ -25,6 +25,8 @@ import './soundBoard.css';
 
 const HEAR_MS = 200;
 const FIREWORK_VOICES: readonly FireworkVoice[] = ['thump', 'whistle', 'bang', 'crackle'];
+// As loud as one blown right beside the listener, zoomed in.
+const BOARD_WHISTLE_GAIN = 0.3;
 const FULL = { ...DEFAULT_SOUND_PREFS, master: 1, music: 1, ambience: 1, effects: 1, interface: 1 };
 
 // One element for every file and candidate: the board plays one thing at a time.
@@ -236,6 +238,9 @@ function SynthPanel({ engine }: { readonly engine: RefObject<AudioEngine | null>
           {voice[0]!.toUpperCase() + voice.slice(1)}
         </button>
       ))}
+      <button type="button" onClick={() => engine.current?.whistle(BOARD_WHISTLE_GAIN, 0.05)}>
+        Lifeguard whistle
+      </button>
       <p className="board-none">The scene panel drives the same voices while it runs.</p>
     </section>
   );
@@ -285,6 +290,7 @@ function sceneOf(controls: SceneControls, seconds: number): HeardScene {
     stormSeconds: seconds,
     show: null,
     showSeconds: 0,
+    whistles: [],
     // The board has no bedtimes: the night slider stands in for the guests gone to bed.
     awake: 1 - controls.night,
     shore: controls.shore >= 40 ? Infinity : controls.shore,

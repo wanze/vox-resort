@@ -10,6 +10,7 @@ import { perform } from './acts';
 import { createCast, recast, recastStaff, SHOWN, WORK, type Cast, type StaffAt } from './casting';
 import { placesFor } from './places';
 import { performWork } from './work';
+import { whistlesFor, WHISTLE_FOR } from './whistle';
 
 // Drawn only: a seeded draw here would move every replay of the simulation.
 vi.mock('../../layout/domain/random', () => {
@@ -126,10 +127,27 @@ describe('the staff at work', () => {
       z += guests.z[person]! / 3;
     }
     expect(cast.heading[0]).toBeCloseTo(Math.atan2(x - cast.x[0]!, z - cast.z[0]!), 5);
-    expect(codes[1]).toEqual(new Set([RESTING.standing, DRAWN_POSE.reach]));
+    expect(codes[1]).toEqual(new Set([RESTING.standing, DRAWN_POSE.binoculars]));
     expect(swept).toBeGreaterThan(0.6);
-    expect(codes[2]).toEqual(new Set([DRAWN_POSE.strike]));
+    expect(codes[2]).toEqual(new Set([DRAWN_POSE.sweep]));
     expect(codes[3]).toEqual(new Set([DRAWN_POSE.strike, RESTING.standing]));
+  });
+
+  it('blows the whistle only after a call, facing whoever was called', () => {
+    const cast = staffAt(['lifeguard'], [POOL]);
+    const whistles = whistlesFor(1);
+    for (let time = 0; time < 200; time += STEP) {
+      performWork(cast, null, time, whistles);
+      expect(Math.floor(cast.pose[0]!)).not.toBe(DRAWN_POSE.reach);
+    }
+    whistles.blownAt[0] = 200;
+    whistles.towardX[0] = cast.x[0]! + 10;
+    whistles.towardZ[0] = cast.z[0]!;
+    performWork(cast, null, 200 + WHISTLE_FOR / 2, whistles);
+    expect(Math.floor(cast.pose[0]!)).toBe(DRAWN_POSE.reach);
+    expect(cast.heading[0]).toBeCloseTo(Math.PI / 2, 5);
+    performWork(cast, null, 200 + WHISTLE_FOR, whistles);
+    expect(Math.floor(cast.pose[0]!)).not.toBe(DRAWN_POSE.reach);
   });
 
   it('leaves a cleaner making up a room where the sim hides them', () => {
@@ -167,7 +185,7 @@ describe('the staff at work', () => {
       0.6 + 1e-5,
     );
     expect(cast.y[0]).toBe(HELD.y[0]);
-    expect(Math.floor(cast.pose[0]!)).toBe(DRAWN_POSE.strike);
+    expect(Math.floor(cast.pose[0]!)).toBe(DRAWN_POSE.sweep);
     sweeping[0] = false;
     recastNow();
     expect(cast.work[0], 'still sweeping after the tile was done').toBe(WORK.none);

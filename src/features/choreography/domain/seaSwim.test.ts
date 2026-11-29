@@ -12,6 +12,8 @@ import {
   swimAt,
   SWIM_SHARE,
   SWIM_WINDOW,
+  swimmingOut,
+  turnBack,
   type Bather,
   type SeaShore,
 } from './seaSwim';
@@ -230,5 +232,44 @@ describe('performAtSea', () => {
       performAtSea(cast, time, 0);
       expect(cast.shown.every((shown) => shown !== SHOWN.placed)).toBe(true);
     }
+  });
+});
+
+describe('turnBack', () => {
+  const STRIDE = 7;
+  const legSeconds = (legs: Float64Array, leg: number): number => legs[leg * STRIDE + 5]!;
+  // Halfway along the first swim out, after the walk down and the wade.
+  const midSwim = (trip: ReturnType<typeof firstSwimmer>['trip']): number =>
+    trip.start + legSeconds(trip.legs, 0) + legSeconds(trip.legs, 1) + legSeconds(trip.legs, 2) / 2;
+
+  it('turns a swimmer heading out for home from where they are', () => {
+    const { trip } = firstSwimmer(SEA);
+    const clock = midSwim(trip);
+    expect(swimmingOut(trip, clock)).toBe(true);
+    const before = drawn();
+    const after = drawn();
+    swimAt(trip, clock, before, 0);
+    const back = turnBack(trip, clock);
+    expect(back.seconds).toBeLessThan(trip.seconds);
+    expect(back.start).toBe(trip.start);
+    swimAt(back, clock, after, 0);
+    expect(after.x[0]).toBeCloseTo(before.x[0]!);
+    expect(after.z[0]).toBeCloseTo(before.z[0]!);
+    expect(swimmingOut(back, clock)).toBe(false);
+    swimAt(back, clock + 1, after, 0);
+    expect(after.z[0]).toBeLessThan(before.z[0]!);
+    // The last step lands on the pitch, as the planned trip's does.
+    swimAt(back, back.start + back.seconds - 1e-6, after, 0);
+    expect(after.x[0]).toBeCloseTo(trip.legs[1]!);
+    expect(after.z[0]).toBeCloseTo(trip.legs[2]!);
+  });
+
+  it('leaves a trip alone on the sand, wading, or already heading in', () => {
+    const { trip } = firstSwimmer(SEA);
+    expect(turnBack(trip, trip.start + legSeconds(trip.legs, 0) / 2)).toBe(trip);
+    expect(turnBack(trip, trip.start + trip.seconds - 1)).toBe(trip);
+    expect(turnBack(trip, trip.start - 1)).toBe(trip);
+    const back = turnBack(trip, midSwim(trip));
+    expect(turnBack(back, midSwim(trip) + 1)).toBe(back);
   });
 });

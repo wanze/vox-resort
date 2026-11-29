@@ -4,6 +4,12 @@ import { SIGN_MIN_TILE_PX } from '../../hud/domain/signs';
 import type { Weather } from '../../sim/domain/weather';
 import { NATURE_SLOTS, SOUND_KINDS, VENUE_SLOTS, type SlotName } from './bank';
 
+// In voxels, where a lifeguard blew.
+export interface HeardWhistle {
+  readonly x: number;
+  readonly z: number;
+}
+
 export interface HeardScene {
   // CSS pixels per tile at the camera's target.
   tilePx: number;
@@ -17,6 +23,8 @@ export interface HeardScene {
   // The fireworks show with launches left, and its playhead.
   show: Show | null;
   showSeconds: number;
+  // The lifeguards' whistles blown since the last hearing.
+  whistles: readonly HeardWhistle[];
   // Tiles to the nearest water, or Infinity beyond SURF_REACH.
   shore: number;
   // Of the guests on the plot, the share awake; 1 with nobody here.
@@ -70,7 +78,7 @@ const smoothstep = (from: number, to: number, value: number): number => {
   return through * through * (3 - 2 * through);
 };
 
-const zoomOf = (tilePx: number): number => smoothstep(FAR_TILE_PX, CLOSE_TILE_PX, tilePx);
+export const zoomOf = (tilePx: number): number => smoothstep(FAR_TILE_PX, CLOSE_TILE_PX, tilePx);
 
 export function hearingRadius(tilePx: number): number {
   const zoom = zoomOf(tilePx);

@@ -4,7 +4,7 @@ import { unitAt } from '../../random/domain/hash';
 
 // The lanterns' scale, four voxels to the metre.
 const VOXELS_PER_METRE = 4;
-const SOUND_VOXELS_PER_SECOND = 343 * VOXELS_PER_METRE;
+export const SOUND_VOXELS_PER_SECOND = 343 * VOXELS_PER_METRE;
 
 // Full loudness this near; quieter beyond, but never below QUIETEST: a show is heard plot-wide.
 const REFERENCE_VOXELS = 400;

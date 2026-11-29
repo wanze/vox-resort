@@ -81,7 +81,7 @@ describe('the models kept apart from the catalogue', () => {
     }
   });
 
-  it('keeps the balls, the wheelchair, the sand castles, the umbrellas, the bags, the cart, the birds, the dogs and the cats out of the catalogue, which is what they are apart from', () => {
+  it('keeps the balls, the wheelchair, the sand castles, the umbrellas, the bags, the cart, the birds, the dogs, the cats and the staff’s tools out of the catalogue, which is what they are apart from', () => {
     const catalogue = new Set(OBJECT_TYPES.map((type) => type.id));
     expect(PROP_MODELS.map((prop) => prop.id)).toEqual([
       'ball-tennis',
@@ -153,6 +153,10 @@ describe('the models kept apart from the catalogue', () => {
       'cat-calico-loaf',
       'cat-calico-crouch',
       'cat-calico-pounce',
+      'broom',
+      'hammer',
+      'toolbox',
+      'binoculars',
     ]);
     for (const prop of PROP_MODELS) {
       expect(catalogue.has(prop.id), `${prop.id} is in the catalogue too`).toBe(false);

@@ -329,9 +329,22 @@ import {
   recast,
   recastStaff,
   whereDrawn,
+  WORK,
   type Cast,
   type Casting,
 } from '../features/choreography/domain/casting';
+import { toolOf, type ToolModel } from '../features/choreography/domain/tools';
+import {
+  gatherLifeguards,
+  heedWhistles,
+  lifeguardsFor,
+  standToBlow,
+  whistleCalls,
+  whistlesFor,
+  type Lifeguards,
+  type WhistleCall,
+  type Whistles,
+} from '../features/choreography/domain/whistle';
 import { homePlacesFor, placesFor, type VenuePlaces } from '../features/choreography/domain/places';
 import { advanceActs, perform } from '../features/choreography/domain/acts';
 import { performAtSea } from '../features/choreography/domain/seaSwim';
@@ -345,7 +358,7 @@ import {
   rehome,
   unmadeCount,
 } from '../features/guests/domain/guests';
-import type { CrowdField, LuggageModels } from '../features/crowd/adapters/crowdField';
+import type { CrowdField, LuggageModels, ToolModels } from '../features/crowd/adapters/crowdField';
 import { buildCrowdField } from '../features/crowd/adapters/crowdField';
 import { createInspectPointer } from '../features/inspect/adapters/inspectPointer';
 import {
@@ -391,6 +404,7 @@ import { BUOY_INDEX } from '../../voxel-gen/sea/index.ts';
 import { UMBRELLA_IDS } from '../../voxel-gen/props/umbrella.ts';
 import { SUITCASE_IDS } from '../../voxel-gen/props/suitcase.ts';
 import { BACKPACK_IDS } from '../../voxel-gen/props/backpack.ts';
+import { TOOL_IDS } from '../../voxel-gen/props/tools.ts';
 import { carryingOf } from '../features/luggage/domain/luggage';
 import { GULL_IDS } from '../../voxel-gen/props/gull.ts';
 import { PIGEON_IDS } from '../../voxel-gen/props/pigeon.ts';
@@ -435,7 +449,7 @@ import { MAX_MARKERS } from '../features/hud/domain/markers';
 import { signAnchorOf, signSpotsOf, type SignSpot } from '../features/hud/domain/signs';
 import { roofOver, tallyStaff, type Anchor } from '../features/hud/domain/staffPins';
 import type { BuildCue } from '../features/sound/domain/cues';
-import { type HeardScene } from '../features/sound/domain/hearing';
+import { type HeardScene, type HeardWhistle } from '../features/sound/domain/hearing';
 import {
   benchRefusal,
   benchStep,
@@ -474,6 +488,8 @@ const LITTER_PIECES = 512;
 // Per kind of ball: courts playing at once beyond this go without one. Fixed, so an edit that
 // adds a court needs no new field.
 const BALLS_PER_KIND = 16;
+// A hearing every fifth of a second never has more lifeguards than this to catch up on.
+const MAX_HEARD_WHISTLES = 8;
 
 const SEA_SEED = 3;
 
@@ -746,6 +762,7 @@ const CARRIED_IDS: ReadonlySet<string> = new Set([
   ...UMBRELLA_IDS,
   ...SUITCASE_IDS,
   ...BACKPACK_IDS,
+  ...Object.values(TOOL_IDS),
 ]);
 
 // In the wildlife field's order: each species' glide, flap and stand.
@@ -964,6 +981,10 @@ export interface Resort extends SimState {
     readonly y: Float32Array;
     readonly z: Float32Array;
   };
+  // Drawn only: who a lifeguard last blew at, and the frame's lifeguards and calls.
+  readonly whistles: Whistles;
+  readonly lifeguards: Lifeguards;
+  readonly whistleCalls: WhistleCall[];
   // The points out at sea a show is launched from.
   launchSites: readonly LaunchSite[];
   readonly overlay: OverlayField;
@@ -1191,6 +1212,36 @@ function luggageModelsOf(props: readonly ModelGeometry[], state: SimState): Lugg
   };
 }
 
+// Late-bound to the staff cast an edit replaces: the resort is this same state once assigned,
+// but the field reads it once before that.
+function toolModelsOf(
+  props: readonly ModelGeometry[],
+  state: SimState,
+  first: Cast,
+): { tools?: ToolModels } {
+  const models = toolGeometries(props);
+  if (!models) return {};
+  const castNow = (): Cast => (state as Partial<Resort>).staffCast ?? first;
+  const workOf = (person: number): number => castNow().work[person] ?? WORK.none;
+  return {
+    tools: {
+      models,
+      toolOf: (person, walking) => toolOf(workOf(person), walking, state.staffPool.role[person]!),
+    },
+  };
+}
+
+// All four or none: a hand holding half a kit reads as a mistake.
+function toolGeometries(props: readonly ModelGeometry[]): ToolModels['models'] | null {
+  const models: Partial<Record<ToolModel, ModelGeometry>> = {};
+  for (const [name, id] of Object.entries(TOOL_IDS) as [ToolModel, string][]) {
+    const model = props.find((each) => each.id === id);
+    if (!model) return null;
+    models[name] = model;
+  }
+  return models as ToolModels['models'];
+}
+
 function buildResort(
   parts: ResortArt & {
     readonly prepared: PreparedResort;
@@ -1270,6 +1321,7 @@ function buildResort(
     lightVolume: lighting.volume,
     drawnAs: staffCast,
     joinsIn: false,
+    ...toolModelsOf(parts.props, state, staffCast),
   });
   const balloons = balloonsFor({
     shore,
@@ -1370,6 +1422,9 @@ function buildResort(
       y: new Float32Array(staffPool.count),
       z: new Float32Array(staffPool.count),
     },
+    whistles: whistlesFor(staffPool.count),
+    lifeguards: lifeguardsFor(staffPool.count),
+    whistleCalls: [],
     launchSites: facts.launchSites,
     overlay,
     balloons,
@@ -1476,6 +1531,28 @@ function recastAll(resort: Resort): void {
 
 // Shared by every recast: a task read per worker per frame must not allocate.
 const recastTask = createStaffTask();
+
+function onTower(resort: Resort, worker: number): boolean {
+  const task = resort.staffRouter.taskOf(worker, recastTask);
+  return task.kind === 'tower' && task.working;
+}
+
+// Every frame, after the guests are performed: the whistles first, as work raises them.
+function performStaff(resort: Resort, clock: number, heard: HeardWhistle[]): void {
+  const { staffCast, staffPool, staff, lifeguards, whistles } = resort;
+  gatherLifeguards(
+    staffCast,
+    (worker) => staffPool.role[worker]!,
+    (worker) => onTower(resort, worker),
+    staff.crowd,
+    lifeguards,
+  );
+  const calls = whistleCalls(lifeguards, resort.cast, clock, whistles, resort.whistleCalls);
+  heedWhistles(resort.cast, calls, clock);
+  for (const { x, z } of calls) if (heard.length < MAX_HEARD_WHISTLES) heard.push({ x, z });
+  performWork(staffCast, resort.cast, clock, whistles);
+  standToBlow(staffCast, whistles, staff.crowd, clock);
+}
 
 const isSweeping = (task: StaffTask): boolean => task.kind === 'sweep' && task.working;
 
@@ -2955,6 +3032,8 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
   });
 
   const { onHear } = options;
+  // Emptied by each hearing; under a bench nothing hears, and it stops filling once full.
+  const heardWhistles: HeardWhistle[] = [];
   const listen =
     bench || !onHear
       ? () => {}
@@ -2966,6 +3045,7 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
           view: viewSize,
           fireworks,
           onHear,
+          whistles: heardWhistles,
         });
 
   const statsNow = createStatsReader({
@@ -3638,7 +3718,7 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
     perform(current().cast, actSeconds);
     performAtSea(current().cast, actSeconds, clock.ticks);
     performOnSand(current().cast, actSeconds, clock.ticks);
-    performWork(current().staffCast, current().cast, actSeconds);
+    performStaff(current(), actSeconds, heardWhistles);
     photo.hold();
     current().ballField.write(current().cast.played);
     const crowdStarted = timer.start();

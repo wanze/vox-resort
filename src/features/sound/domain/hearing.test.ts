@@ -35,6 +35,7 @@ function scene(over: Partial<HeardScene> = {}, near: Partial<Record<SoundKind, n
     stormSeconds: 0,
     show: null,
     showSeconds: 0,
+    whistles: [],
     shore: Infinity,
     awake: 1,
     guests: 0,

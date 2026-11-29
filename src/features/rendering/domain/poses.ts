@@ -23,6 +23,12 @@ export const DRAWN_POSE = {
   haul: 18,
   // Walking, both arms out level on a luggage cart's bar.
   push: 19,
+  // Both hands up to the eyes, a lifeguard looking out through binoculars.
+  binoculars: 20,
+  // Both hands on a broom's handle, swung forward and back with the progress.
+  sweep: 21,
+  // Walking, the +x hand up in front holding a broom over the shoulder; progress as a haul's.
+  shoulder: 22,
 } as const;
 
 // Short of 1, so the shader's floor still reads the code the progress was added to.
@@ -46,3 +52,25 @@ export const SUITCASE_ARM = -0.35;
 
 // Radians both arms are held out to push a cart: the cart is stood where this leaves the hands.
 export const PUSH_ARM = 0.47 * Math.PI;
+
+// Radians the striking arm is raised at the top of a strike: the hammer is turned to the hand
+// this leaves, so the shader and the crowd field must agree on it.
+export const STRIKE_REACH = 2.2;
+
+export const strikeArm = (progress: number): number => Math.sin(progress * Math.PI) * STRIKE_REACH;
+
+// Radians both arms are held up, the hands before the eyes: the binoculars are put at them, so
+// the shader and the crowd field must agree on it.
+export const BINOCULARS_ARM = 0.62 * Math.PI;
+
+// Radians both arms are held forward on a broom, and swung either way about that over a stroke:
+// the broom is put at the hands, so the shader and the crowd field must agree on both.
+export const BROOM_ARM = 0.3 * Math.PI;
+export const BROOM_SWING = 0.15 * Math.PI;
+
+export const broomArm = (progress: number): number =>
+  BROOM_ARM + BROOM_SWING * Math.sin(progress * 2 * Math.PI);
+
+// Radians the +x arm is held forward, the hand under a broom laid over the shoulder: the broom
+// is laid from this hand, so the shader and the crowd field must agree on it.
+export const CARRY_SHOULDER_ARM = 0.3 * Math.PI;

@@ -20,7 +20,19 @@ import {
 import { TALK } from '../../crowd/domain/conversation';
 import { RESTING } from '../../crowd/domain/crowd';
 import { sealFigure } from '../domain/figureLimbs';
-import { DRAWN_POSE, PUSH_ARM, STANDING, SUITCASE_ARM, UMBRELLA_ARM, WALK } from '../domain/poses';
+import {
+  BINOCULARS_ARM,
+  BROOM_ARM,
+  BROOM_SWING,
+  CARRY_SHOULDER_ARM,
+  DRAWN_POSE,
+  PUSH_ARM,
+  STANDING,
+  STRIKE_REACH,
+  SUITCASE_ARM,
+  UMBRELLA_ARM,
+  WALK,
+} from '../domain/poses';
 import type { BakedLightVolume } from '../../lighting/adapters/bakedLightVolume';
 import { litMaterial } from './instancedWorld';
 import type { ModelGeometry } from './voxelMeshBuilder';
@@ -152,8 +164,6 @@ const TUCK = 0.9;
 const CHEER_RATE = 6;
 const CHEER_SWAY = 0.35;
 const CHEER_BOUNCE_VOXELS = 0.25;
-
-const STRIKE_REACH = 2.2;
 
 // One arm up and forward, holding the stick towards a camera in front.
 const SELFIE_REACH = 2.4;
@@ -331,7 +341,8 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
   // push is a walk with both arms on a cart.
   const hauling = is(DRAWN_POSE.haul);
   const pushing = is(DRAWN_POSE.push);
-  const walking = is(RESTING.none).add(hauling).add(pushing);
+  const shouldering = is(DRAWN_POSE.shoulder);
+  const walking = is(RESTING.none).add(hauling).add(pushing).add(shouldering);
   const standing = is(RESTING.standing);
   const sitting = is(RESTING.sitting);
   const riding = is(DRAWN_POSE.ride);
@@ -350,6 +361,8 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
   const clapping = is(DRAWN_POSE.clap);
   const petting = is(DRAWN_POSE.pet);
   const waving = is(DRAWN_POSE.wave);
+  const binoculars = is(DRAWN_POSE.binoculars);
+  const sweeping = is(DRAWN_POSE.sweep);
 
   const phase = pose.w;
   const cycle = (rate: number) => clock.mul(rate).add(phase);
@@ -451,7 +464,12 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
   const nearArm = side.max(0);
   const farArm = side.negate().max(0);
   // Held still: an umbrella swung with the stride would beat about the head.
-  const held = umbrella.add(hauling).mul(nearArm).add(shielding.mul(farArm)).add(pushing);
+  const held = umbrella
+    .add(hauling)
+    .add(shouldering)
+    .mul(nearArm)
+    .add(shielding.mul(farArm))
+    .add(pushing);
   const armAngle = gait
     .mul(side.negate())
     .mul(ARM_SWING)
@@ -460,6 +478,15 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
     .add(shielding.mul(farArm).mul(SHIELD_ARM))
     .add(hauling.mul(nearArm).mul(SUITCASE_ARM))
     .add(pushing.mul(PUSH_ARM))
+    .add(shouldering.mul(nearArm).mul(CARRY_SHOULDER_ARM))
+    .add(binoculars.mul(BINOCULARS_ARM))
+    .add(
+      sweeping.mul(
+        sin(progress.mul(2 * Math.PI))
+          .mul(BROOM_SWING)
+          .add(BROOM_ARM),
+      ),
+    )
     .add(waving.mul(farArm).mul(WAVE_ARM))
     .add(swimming.mul(crawl))
     .add(
@@ -533,12 +560,17 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
     .mul(onArm)
     .mul(sin(cycle(CLAP_RATE)).abs())
     .mul(CLAP_IN);
-  const drawnIn = clapIn.add(shielding.mul(farArm).mul(SHIELD_IN)).add(
-    waving
-      .mul(farArm)
-      .mul(sin(cycle(WAVE_RATE)))
-      .mul(WAVE_IN),
-  );
+  // A broom's handle and a pair of binoculars take both hands together, where a clap meets.
+  const bothHands = binoculars.add(sweeping).mul(onArm).mul(CLAP_IN);
+  const drawnIn = clapIn
+    .add(bothHands)
+    .add(shielding.mul(farArm).mul(SHIELD_IN))
+    .add(
+      waving
+        .mul(farArm)
+        .mul(sin(cycle(WAVE_RATE)))
+        .mul(WAVE_IN),
+    );
   const across = headAcross
     .add(shift.mul(FIDGET_LEAN).mul(axis.add(hip)))
     .sub(drawnIn.mul(side).mul(fromShoulder.negate().max(0)));

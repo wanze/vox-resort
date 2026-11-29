@@ -13,7 +13,7 @@ import type { FireworksField } from '../../fireworks/adapters/fireworksField';
 import type { SceneHandle } from '../../rendering/adapters/threeScene';
 import { tilePxAt, type ViewSize } from '../../hud/adapters/screenAnchors';
 import { SOUND_KINDS } from '../domain/bank';
-import { hearingRadius, SURF_REACH, type HeardScene } from '../domain/hearing';
+import { hearingRadius, SURF_REACH, type HeardScene, type HeardWhistle } from '../domain/hearing';
 import {
   gatherSources,
   hearGuests,
@@ -50,6 +50,8 @@ interface HearingParts {
   readonly view: ViewSize;
   readonly fireworks: FireworksField;
   readonly onHear: (scene: HeardScene) => void;
+  // Filled as lifeguards blow, and emptied into each hearing.
+  readonly whistles: HeardWhistle[];
 }
 
 // A fire pit crackles only while its bonfire burns, not whenever it could take guests.
@@ -69,6 +71,7 @@ export function createHearing({
   view,
   fireworks,
   onHear,
+  whistles,
 }: HearingParts) {
   const scene: HeardScene = {
     tilePx: 0,
@@ -79,6 +82,7 @@ export function createHearing({
     stormSeconds: 0,
     show: null,
     showSeconds: 0,
+    whistles: [],
     shore: Infinity,
     awake: 1,
     guests: 0,
@@ -121,6 +125,7 @@ export function createHearing({
     // Only what is still to launch: a show stopped mid-air is not heard bursting on.
     scene.show = fireworks.playing ? fireworks.show : null;
     scene.showSeconds = fireworks.playhead;
+    scene.whistles = whistles.splice(0);
     scene.shore = shoreDistance(now.shore, listener.x, listener.z, SURF_REACH);
     const { crowd } = now.crowd;
     const { cast } = now;

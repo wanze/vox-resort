@@ -185,8 +185,18 @@ function poseOn(kind: number): number {
   return kind === KIND.swim ? DRAWN_POSE.swim : DRAWN_POSE.wade;
 }
 
-// False outside the trip, where the crowd's own pitch pose is the one to draw.
-export function swimAt(trip: SwimTrip, clock: number, into: Drawn, person: number): boolean {
+interface Leg {
+  at: number;
+  time: number;
+  x: number;
+  z: number;
+}
+
+// Written into, so a frame allocates nothing.
+const leg: Leg = { at: 0, time: 0, x: 0, z: 0 };
+
+// False outside the trip; otherwise the leg under way, the seconds into it and where it has got to.
+function legAt(trip: SwimTrip, clock: number, into: Leg): boolean {
   let time = clock - trip.start;
   if (time < 0 || time >= trip.seconds) return false;
   const { legs } = trip;
@@ -195,11 +205,52 @@ export function swimAt(trip: SwimTrip, clock: number, into: Drawn, person: numbe
     time -= legs[at + 5]!;
     at += STRIDE;
   }
-  const kind = legs[at]!;
   const seconds = legs[at + 5]!;
   const done = seconds > 0 ? Math.min(time / seconds, 1) : 1;
-  const x = legs[at + 1]! + (legs[at + 3]! - legs[at + 1]!) * done;
-  const z = legs[at + 2]! + (legs[at + 4]! - legs[at + 2]!) * done;
+  into.at = at;
+  into.time = time;
+  into.x = legs[at + 1]! + (legs[at + 3]! - legs[at + 1]!) * done;
+  into.z = legs[at + 2]! + (legs[at + 4]! - legs[at + 2]!) * done;
+  return true;
+}
+
+// The swim back in, the wade and the walk up the sand close every trip.
+const HOMEWARD_LEGS = 3;
+
+// Out in the water and not yet on the way back.
+export function swimmingOut(trip: SwimTrip, clock: number): boolean {
+  if (!legAt(trip, clock, leg)) return false;
+  const kind = trip.legs[leg.at]!;
+  const homeward = trip.legs.length - HOMEWARD_LEGS * STRIDE;
+  return leg.at < homeward && (kind === KIND.swim || kind === KIND.tread);
+}
+
+// Called back in: the leg under way stops where the swimmer is, and the rest of the outward
+// swim is dropped for the way home. A swimmer already heading in keeps their trip.
+export function turnBack(trip: SwimTrip, clock: number): SwimTrip {
+  if (!swimmingOut(trip, clock)) return trip;
+  const { legs } = trip;
+  const kept = Array.from(legs.subarray(0, leg.at + STRIDE));
+  kept[leg.at + 3] = leg.x;
+  kept[leg.at + 4] = leg.z;
+  kept[leg.at + 5] = leg.time;
+  const home = { list: kept, x: leg.x, z: leg.z, heading: legs[leg.at + 6]! };
+  const pitchX = legs[1]!;
+  const pitchZ = legs[2]!;
+  const deepZ = legs[STRIDE + 4]!;
+  addLeg(home, KIND.swim, pitchX, deepZ, SWIM_SPEED);
+  addLeg(home, KIND.wade, pitchX, trip.edgeZ, WADE_SPEED);
+  addLeg(home, KIND.walk, pitchX, pitchZ, WALK_SPEED);
+  const shortened = Float64Array.from(home.list);
+  return { start: trip.start, seconds: secondsOf(shortened), edgeZ: trip.edgeZ, legs: shortened };
+}
+
+// False outside the trip, where the crowd's own pitch pose is the one to draw.
+export function swimAt(trip: SwimTrip, clock: number, into: Drawn, person: number): boolean {
+  if (!legAt(trip, clock, leg)) return false;
+  const { at, x, z } = leg;
+  const { legs } = trip;
+  const kind = legs[at]!;
   into.x[person] = x;
   into.z[person] = z;
   into.y[person] = heightOn(kind, z, trip.edgeZ);

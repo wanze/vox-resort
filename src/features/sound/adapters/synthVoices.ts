@@ -20,6 +20,7 @@ export interface SynthVoices {
   fireworks(show: Show | null, seconds: number, listener: Listener): void;
   // One fireworks sound now, for the sound board.
   pop(voice: FireworkVoice): void;
+  whistle(gain: number, delay: number): void;
   dispose(): void;
 }
 
@@ -35,6 +36,13 @@ const RAMP_TAU = 0.25;
 const FIREWORKS_HORIZON = 0.5;
 // Like the thunder's, above 1 for the low thump and bang; the thunder's compressor holds it.
 const FIREWORKS_GAIN = 1.8;
+// A pea whistle: two short blasts, the second a little lower, the pea's trill a fast wobble.
+const BLASTS = [
+  { from: 0, seconds: 0.15, hz: 2900 },
+  { from: 0.22, seconds: 0.18, hz: 2650 },
+] as const;
+const TRILL_HZ = 28;
+const TRILL_DEPTH_HZ = 140;
 const BOARD_SOUNDS: { readonly [voice in FireworkVoice]: FireworkSound } = {
   thump: { at: 0, voice: 'thump', gain: 0.35, seconds: 0.15, seed: 1 },
   whistle: { at: 0, voice: 'whistle', gain: 0.2, seconds: 2, seed: 2 },
@@ -214,6 +222,40 @@ export function createSynthVoices(
     tone.addEventListener('ended', () => gain.disconnect(), { once: true });
   };
 
+  const lifeguardWhistle = (peak: number, when: number): void => {
+    const last = BLASTS.at(-1)!;
+    const end = when + last.from + last.seconds;
+    const tone = context.createOscillator();
+    const trill = context.createOscillator();
+    const depth = context.createGain();
+    trill.frequency.value = TRILL_HZ;
+    depth.gain.value = TRILL_DEPTH_HZ;
+    trill.connect(depth);
+    depth.connect(tone.frequency);
+    const gain = silent();
+    for (const blast of BLASTS) {
+      const from = when + blast.from;
+      tone.frequency.setValueAtTime(blast.hz, from);
+      gain.gain.setValueAtTime(0, from);
+      gain.gain.linearRampToValueAtTime(peak, from + 0.01);
+      gain.gain.setValueAtTime(peak, from + blast.seconds - 0.02);
+      gain.gain.linearRampToValueAtTime(0, from + blast.seconds);
+    }
+    chain(tone, gain, effects);
+    for (const source of [tone, trill]) {
+      source.start(when);
+      source.stop(end + 0.02);
+    }
+    tone.addEventListener(
+      'ended',
+      () => {
+        gain.disconnect();
+        depth.disconnect();
+      },
+      { once: true },
+    );
+  };
+
   // One source for the whole crackle, its gain spiked at each click.
   const crackle = (sound: FireworkSound, when: number): void => {
     const peak = sound.gain * FIREWORKS_GAIN;
@@ -274,6 +316,9 @@ export function createSynthVoices(
     },
     pop(voice) {
       VOICES[voice](BOARD_SOUNDS[voice], context.currentTime + 0.05);
+    },
+    whistle(gain, delay) {
+      lifeguardWhistle(gain, context.currentTime + delay);
     },
     dispose() {
       for (const source of [rainSource, windSource, surfSource]) source.stop();

@@ -2,26 +2,24 @@ import { RESTING } from '../../crowd/domain/crowd';
 import { DRAWN_POSE, poseWith } from '../../rendering/domain/poses';
 import { mix, unitOf } from '../../random/domain/hash';
 import { WORK, type Cast } from './casting';
+import { KNEEL } from './tools';
+import { facingCalled, isBlowing, whistlePose, type Whistles } from './whistle';
 
 // An animator's phrase: a few seconds of one move, then another, hashed.
 const PHRASE = 2.4;
 const SHOW_MOVES = [DRAWN_POSE.cheer, DRAWN_POSE.hop, DRAWN_POSE.strike] as const;
 const STRIKE_BEAT = 0.6;
-// A lifeguard looks this far either side of the water, once in about eighteen seconds, and
-// now and then raises the whistle for a moment.
+// A lifeguard looks this far either side of the water, once in about eighteen seconds, and in
+// about half of the spells raises the binoculars for a while.
 const SWEEP = 0.7;
 const SWEEP_RATE = 0.35;
-const WHISTLE_EVERY = 20;
-const WHISTLE_FOR = 1.5;
-const WHISTLES = 3;
-// Short of straight up, where the reach would also lift the body.
-const WHISTLE_REACH = 0.95;
+const LOOK_OUT_EVERY = 16;
+const LOOK_OUT_FOR = 5;
 // A broom's slow stroke, and the step either way a sweeper shuffles while at it.
 const BROOM_BEAT = 1.6;
 const SHUFFLE = 0.6;
 const SHUFFLE_RATE = 0.9;
-// Kneeling is a standing figure sunk by an adult's legs; the hammer goes in bursts.
-const KNEEL = 1.5;
+// The hammer goes in bursts.
 const BURST_EVERY = 2;
 const BURST_FOR = 0.8;
 const HAMMER_BEAT = 0.25;
@@ -68,17 +66,24 @@ function show(staff: Cast, worker: number, guests: Cast | null, clock: number): 
     move === DRAWN_POSE.strike ? poseWith(move, share(clock, STRIKE_BEAT)) : move;
 }
 
-function watch(staff: Cast, worker: number, clock: number): void {
+// The whistle only when somebody is called: see whistle.ts.
+function watch(staff: Cast, worker: number, clock: number, whistles: Whistles | null): void {
   stand(staff, worker);
-  const phase = phaseOf(worker) * 2 * Math.PI;
-  staff.heading[worker]! += SWEEP * Math.sin(clock * SWEEP_RATE + phase);
-  const window = Math.floor(clock / WHISTLE_EVERY);
-  const whistles = mix(mix(worker) + window) % WHISTLES === 0;
-  const blowing = whistles && clock - window * WHISTLE_EVERY < WHISTLE_FOR;
+  if (whistles && isBlowing(whistles, worker, clock)) {
+    staff.heading[worker] = facingCalled(staff, whistles, worker);
+    staff.pose[worker] = whistlePose();
+    return;
+  }
+  const phase = phaseOf(worker);
+  staff.heading[worker]! += SWEEP * Math.sin(clock * SWEEP_RATE + phase * 2 * Math.PI);
+  const time = clock + phase * LOOK_OUT_EVERY;
+  const spell = Math.floor(time / LOOK_OUT_EVERY);
+  const lookingOut = mix(mix(worker) + spell) % 2 === 0;
   const place = staff.places[staff.placeOf[worker]!];
-  staff.pose[worker] = blowing
-    ? poseWith(DRAWN_POSE.reach, WHISTLE_REACH)
-    : (place?.pose ?? RESTING.standing);
+  staff.pose[worker] =
+    lookingOut && share(time, LOOK_OUT_EVERY) * LOOK_OUT_EVERY < LOOK_OUT_FOR
+      ? DRAWN_POSE.binoculars
+      : (place?.pose ?? RESTING.standing);
 }
 
 function sweep(staff: Cast, worker: number, clock: number): void {
@@ -88,7 +93,7 @@ function sweep(staff: Cast, worker: number, clock: number): void {
   staff.x[worker]! += Math.cos(heading) * step;
   staff.z[worker]! -= Math.sin(heading) * step;
   staff.pose[worker] = poseWith(
-    DRAWN_POSE.strike,
+    DRAWN_POSE.sweep,
     share(clock + phaseOf(worker) * BROOM_BEAT, BROOM_BEAT),
   );
 }
@@ -104,12 +109,17 @@ function mend(staff: Cast, worker: number, clock: number): void {
 }
 
 // Every frame: the staff at work at a venue, drawn at it working; the guests' cast says who the
-// animator plays to.
-export function performWork(staff: Cast, guests: Cast | null, clock: number): void {
+// animator plays to, and the whistles who a lifeguard has just called.
+export function performWork(
+  staff: Cast,
+  guests: Cast | null,
+  clock: number,
+  whistles: Whistles | null = null,
+): void {
   for (let worker = 0; worker < staff.work.length; worker++) {
     const work = staff.work[worker];
     if (work === WORK.show) show(staff, worker, guests, clock);
-    else if (work === WORK.watch) watch(staff, worker, clock);
+    else if (work === WORK.watch) watch(staff, worker, clock, whistles);
     else if (work === WORK.sweep) sweep(staff, worker, clock);
     else if (work === WORK.mend) mend(staff, worker, clock);
   }

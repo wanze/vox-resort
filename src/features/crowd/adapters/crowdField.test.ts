@@ -16,7 +16,7 @@ import {
 } from '../../../../voxel-gen/people/figure.ts';
 import { PEOPLE_SOURCES, STAFF_SOURCES } from '../../../../voxel-gen/people/index.ts';
 import { buildModel, type VoxelModelSource } from '../../../../voxel-gen/voxelgen.ts';
-import { createCast, SHOWN, type DrawnAs } from '../../choreography/domain/casting';
+import { createCast, SHOWN, WORK, type DrawnAs } from '../../choreography/domain/casting';
 import { meshVoxelModel } from '../../model-compare/domain/voxelMesh';
 import { ARM_WEIGHT, figureGeometry } from '../../rendering/adapters/figureField';
 import type { ModelGeometry } from '../../rendering/adapters/voxelMeshBuilder';
@@ -50,7 +50,8 @@ import {
   trailedAt,
   type Carrying,
 } from '../../luggage/domain/luggage';
-import { buildCrowdField, type LuggageModels } from './crowdField';
+import { toolAt, toolOf, type Held, type Tool } from '../../choreography/domain/tools';
+import { buildCrowdField, type LuggageModels, type ToolModels } from './crowdField';
 
 const paved = (count: number): PavedTile[] =>
   Array.from({ length: count }, (_, tileZ) => ({ tileX: 0, tileZ, y: 0 }));
@@ -1388,6 +1389,121 @@ describe('a crowd with luggage', () => {
     expect(empty.count).toBe(1);
     expect(positionOf(empty, 0).distanceTo(new Vector3(20, 1, 3))).toBeLessThan(1e-4);
     expect((field.group.getObjectByName('luggage-cart-lit') as InstancedMesh).count).toBe(0);
+    field.dispose();
+  });
+});
+
+const TOOL_MODELS = {
+  broom: personGeometry('broom', 6),
+  hammer: personGeometry('hammer', 3),
+  toolbox: personGeometry('toolbox', 2),
+  binoculars: personGeometry('binoculars', 1),
+} as const;
+
+const toolsFor = (toolOfPerson: ToolModels['toolOf']): ToolModels => ({
+  models: TOOL_MODELS,
+  toolOf: toolOfPerson,
+});
+
+const toolMesh = (field: { group: { getObjectByName(name: string): unknown } }, id: string) =>
+  field.group.getObjectByName(`${id}-lit`) as InstancedMesh;
+
+const toolsHeld = (field: { group: { getObjectByName(name: string): unknown } }): number =>
+  Object.values(TOOL_MODELS).reduce((total, model) => total + toolMesh(field, model.id).count, 0);
+
+function heldAt(
+  tool: Tool,
+  person: { x: number; y: number; z: number },
+  heading: number,
+  pose: number,
+) {
+  const out: Held = { x: 0, y: 0, z: 0, tilt: 0 };
+  const figure = { ...person, height: ADULT_VOXELS };
+  toolAt(tool, figure, Math.cos(heading), Math.sin(heading), pose, out);
+  return new Vector3(out.x, out.y, out.z);
+}
+
+describe('a staff crowd with tools', () => {
+  it('draws everybody exactly as before while nobody has a tool', () => {
+    const plain = buildCrowdField({ crowd: crowdOf(20), models: MODELS });
+    const kitted = buildCrowdField({
+      crowd: crowdOf(20),
+      models: MODELS,
+      tools: toolsFor(() => null),
+    });
+    frames(plain, 5);
+    frames(kitted, 5);
+    for (const [index, mesh] of peopleMeshes(plain.group).entries()) {
+      const other = peopleMeshes(kitted.group)[index]!;
+      expect(Array.from(poseOf(other).array)).toEqual(Array.from(poseOf(mesh).array));
+    }
+    expect(toolsHeld(kitted)).toBe(0);
+    expect(kitted.drawCalls).toBe(plain.drawCalls);
+    plain.dispose();
+    kitted.dispose();
+  });
+
+  it('puts a broom in a sweeping cleaner’s hands, and nothing in an animator’s', () => {
+    const sweep = poseWith(DRAWN_POSE.sweep, 0.3);
+    const drawnAs = placedAt([
+      { x: 0.5, pose: sweep },
+      { x: 10.5, pose: DRAWN_POSE.cheer },
+    ]);
+    const crowd = crowdOf(2);
+    crowd.variant.fill(0);
+    const field = buildCrowdField({
+      crowd,
+      models: MODELS,
+      drawnAs,
+      tools: toolsFor((person, walking) =>
+        toolOf(
+          person === 0 ? WORK.sweep : WORK.show,
+          walking,
+          person === 0 ? 'cleaner' : 'animator',
+        ),
+      ),
+    });
+    field.advance(0, 1);
+    const broom = toolMesh(field, 'broom');
+    expect(broom.count).toBe(1);
+    expect(toolsHeld(field)).toBe(1);
+    const want = heldAt('broom', { x: 0.5, y: 0, z: 3.5 }, 0, sweep);
+    expect(positionOf(broom, 0).distanceTo(want)).toBeLessThan(1e-4);
+    expect(poseAt(field, 0.5, 3.5)).toBeCloseTo(sweep, 5);
+    field.dispose();
+  });
+
+  it('has a walking mechanic haul the toolbox at the suitcase grip', () => {
+    const crowd = crowdOf(1);
+    crowd.variant.fill(0);
+    const field = buildCrowdField({
+      crowd,
+      models: MODELS,
+      tools: toolsFor((_, walking) => toolOf(WORK.none, walking, 'mechanic')),
+    });
+    field.advance(0, 1);
+    const pose = poseAt(field, crowd.x[0]!, crowd.z[0]!);
+    expect(Math.floor(pose)).toBe(DRAWN_POSE.haul);
+    const toolbox = toolMesh(field, 'toolbox');
+    expect(toolbox.count).toBe(1);
+    const at = { x: crowd.x[0]!, y: crowd.y[0]!, z: crowd.z[0]! };
+    const want = heldAt('toolbox', at, crowd.heading[0]!, pose);
+    expect(positionOf(toolbox, 0).distanceTo(want)).toBeLessThan(1e-4);
+    field.dispose();
+  });
+
+  it('has a mechanic at work hammer with the toolbox down beside them', () => {
+    const drawnAs = placedAt([{ x: 0.5, pose: poseWith(DRAWN_POSE.strike, 0.5) }]);
+    const crowd = crowdOf(1);
+    const field = buildCrowdField({
+      crowd,
+      models: MODELS,
+      drawnAs,
+      tools: toolsFor((_, walking) => toolOf(WORK.mend, walking, 'mechanic')),
+    });
+    field.advance(0, 1);
+    expect(toolMesh(field, 'hammer').count).toBe(1);
+    expect(toolMesh(field, 'toolbox').count).toBe(1);
     field.dispose();
   });
 });

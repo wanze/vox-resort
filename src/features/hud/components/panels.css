@@ -129,29 +129,33 @@
   margin: calc(var(--section-gap) - var(--space-2)) 0 0;
 }
 
+.hud-staff-level {
+  grid-column: 1 / -1;
+  margin-bottom: calc(var(--space-4) - var(--space-2));
+}
+
 .hud-staff-duty {
   display: flex;
   flex-wrap: wrap;
   gap: 3px;
-  min-height: 8px;
+  min-height: 10px;
 }
 
+/* Drawn as the gates' lamp in the top bar is: square, a lit face, no glow. */
 .hud-staff-lamp {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
   border: 1px solid var(--lamp-rim);
-  border-radius: 2px;
   background: var(--sunken);
+  box-shadow: inset 1px 1px 0 var(--wash-key);
 }
 
 .hud-staff-lamp[data-share='working'] {
   background: var(--lamp-on);
-  box-shadow: 0 0 4px var(--lamp-on);
 }
 
 .hud-staff-lamp[data-share='walking'] {
   background: var(--ink-warm);
-  box-shadow: 0 0 4px var(--ink-warm);
 }
 
 /* Rows are sentences here; .ui-stats keeps every line on one line, which would
@@ -459,28 +463,6 @@
 
 .hud-settings + .hud-report-heading {
   margin-top: var(--section-gap);
-}
-
-.hud-zone-staff {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--space-1) var(--space-3);
-  margin: 0 0 var(--space-2);
-}
-
-.hud-zone-staff-row {
-  display: contents;
-}
-
-.hud-zone-staff dt {
-  font: 400 var(--size-label) / 1.2 var(--font-label);
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
-}
-
-.hud-zone-staff dd {
-  margin: 0;
-  color: var(--text-dim);
 }
 
 .hud-season-track {

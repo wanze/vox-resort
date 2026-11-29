@@ -21,11 +21,10 @@ import {
   type SeasonReport,
   type SeasonTally,
 } from './season';
-import type { Hiring } from './staff';
+import type { StaffingLevel } from './staff';
 import type { VenueTakings } from './takings';
 import { restoreThoughts, snapshotThoughts, type Thoughts, type ThoughtTally } from './thoughts';
 import { restoreUpkeep, snapshotUpkeep, type Upkeep } from './upkeep';
-import type { Zones } from './zones';
 
 // The guest side of a resort, which the showcase's Resort satisfies. Everything here is either
 // written into in place or replaced whole, so a restore never leaves a stale alias behind.
@@ -56,7 +55,7 @@ export interface ResortState {
   arrivals: Random;
   open: boolean;
   beds: { readonly total: number; readonly taken: number };
-  hiring: Hiring;
+  staffing: StaffingLevel;
   // Per worker, gone home for the night: without it a load at night would clock them on again.
   staffOff: Uint8Array;
   prices: Prices;
@@ -67,7 +66,6 @@ export interface ResortState {
   closing: ReadonlyMap<string, number>;
   // Placement key to the tick its building is finished; shut to guests until then.
   constructing: ReadonlyMap<string, number>;
-  readonly zones: Zones;
   readonly photos: Photos;
   // Null or absent where a resort runs no seasons, as the sim report's does.
   season?: Season | null;
@@ -134,14 +132,13 @@ export function snapshotResort(state: ResortState): ResortSnapshot {
     },
     open: state.open,
     beds: { ...state.beds },
-    hiring: { ...state.hiring },
+    staffing: state.staffing,
     staffOff: state.staffOff.slice(),
     prices: { ...state.prices },
     condition: [...state.condition],
     renovating: [...state.renovating],
     closing: [...state.closing],
     constructing: [...state.constructing],
-    zones: state.zones.zone.slice(),
     photos: snapshotPhotos(state.photos),
     ...(state.season ? { season: { ...state.season } } : {}),
     ...(state.season && state.seasonTally ? { seasonTally: copySeasonal(state.seasonTally) } : {}),
@@ -181,7 +178,7 @@ export function restoreResort(state: ResortState, snapshot: ResortSnapshot, day 
   state.arrivals = resumeRandom(snapshot.arrivals.random);
   state.open = snapshot.open;
   state.beds = { ...snapshot.beds };
-  state.hiring = { ...snapshot.hiring };
+  state.staffing = snapshot.staffing;
   state.staffOff = snapshot.staffOff?.slice() ?? new Uint8Array(state.staffOff.length);
   state.prices = { ...snapshot.prices };
   state.condition = snapshot.condition
@@ -190,8 +187,6 @@ export function restoreResort(state: ResortState, snapshot: ResortSnapshot, day 
   state.renovating = new Map(snapshot.renovating);
   state.closing = new Map(snapshot.closing);
   state.constructing = new Map(snapshot.constructing);
-  state.zones.zone.set(snapshot.zones);
-  state.zones.version++;
   restorePhotos(state.photos, snapshot.photos);
   if (state.season) {
     state.season = snapshot.season ? { ...snapshot.season } : seasonOfOldSave(day);

@@ -1,11 +1,16 @@
 import { HelpTip } from '../../../shared/components/HelpTip';
 import { OutOf } from '../../../shared/components/OutOf';
 import type { IconName } from '../../../shared/components/pixelIcons';
-import { STAFF_CAPS, STAFF_ROLES, WAGES, wagesFor, type StaffRole } from '../../sim/domain/staff';
+import {
+  STAFF_ROLES,
+  STAFFING_LEVELS,
+  WAGES,
+  wagesFor,
+  type StaffingLevel,
+  type StaffRole,
+} from '../../sim/domain/staff';
 import type { RoleTally, StaffTally } from '../domain/staffPins';
-import { ZONE_COLOURS } from '../../overlays/domain/ramp';
 import { roleWord } from './staffWords';
-import { crewLine, cssColour, ZONE_IDS, zoneLabel } from './zoneWords';
 import type { ShowcaseStats } from '../domain/views';
 import { PanelSummary } from '../../../shared/components/PanelSummary';
 import { SettingGroup, SettingRow } from './SettingRows';
@@ -14,7 +19,7 @@ export interface StaffPanelProps {
   readonly staff: ShowcaseStats['staff'] | null;
   // Hourly, with the status: what those on duty were doing on the hour.
   readonly tally: StaffTally | undefined;
-  readonly onHire: (role: StaffRole, count: number | null) => void;
+  readonly onStaffing: (level: StaffingLevel) => void;
 }
 
 const formatNumber = (value: number): string => value.toLocaleString('en-US');
@@ -58,102 +63,90 @@ function StaffRow({
   role,
   staff,
   tally,
-  onHire,
 }: {
   readonly role: StaffRole;
   readonly staff: ShowcaseStats['staff'];
   readonly tally: RoleTally | null;
-  readonly onHire: StaffPanelProps['onHire'];
 }) {
   const count = staff.roster[role];
-  const auto = staff.hiring[role] === null;
-  const plural = roleWord(role, 2);
   return (
     <SettingRow
       icon={ROLE_ICONS[role]}
-      name={plural}
+      name={roleWord(role, 2)}
       under={<DutyLamps tally={count > 0 ? tally : null} />}
       value={<Headcount count={count} wanted={staff.recommended[role]} />}
       note={`${formatNumber(count * WAGES[role])}/day`}
-      stepper={{
-        label: `Staffing of the ${plural}`,
-        less: {
-          label: `Let one of the ${plural} go`,
-          disabled: count <= 0,
-          onClick: () => onHire(role, count - 1),
-        },
-        more: {
-          label: `Hire one more of the ${plural}`,
-          disabled: count >= STAFF_CAPS[role],
-          onClick: () => onHire(role, count + 1),
-        },
-        preset: {
-          text: 'Auto',
-          label: `Hire ${plural} automatically`,
-          pressed: auto,
-          onClick: () => onHire(role, auto ? count : null),
-        },
-      }}
     />
+  );
+}
+
+const LEVEL_WORDS: { readonly [level in StaffingLevel]: string } = {
+  lean: 'Lean',
+  normal: 'Normal',
+  generous: 'Generous',
+};
+
+function LevelChoice({
+  level,
+  onStaffing,
+}: {
+  readonly level: StaffingLevel;
+  readonly onStaffing: StaffPanelProps['onStaffing'];
+}) {
+  return (
+    <div
+      className="ui-form-row ui-form-row--choice hud-staff-level"
+      role="group"
+      aria-label="Staffing level"
+    >
+      <span>Staffing</span>
+      <div className="ui-form-choices">
+        {STAFFING_LEVELS.map((each) => (
+          <button
+            key={each}
+            type="button"
+            className="ui-form-choice"
+            aria-pressed={each === level}
+            onClick={() => onStaffing(each)}
+          >
+            {LEVEL_WORDS[each]}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
 function StaffHelp() {
   return (
     <HelpTip label="How staff work">
-      <p>
-        Each role shows who is on the payroll, and after the slash how many the plot needs when that
-        differs. Short-handed is red.
-      </p>
-      <p>
-        A lamp for each of them on duty: green is working, amber walking to a job, unlit idle.
-        Plenty unlit means you can let some go.
-      </p>
-      <p>
-        Auto hires and lets go to match what the plot needs; a step by hand switches it off. Wages
-        are paid each day, per head.
-      </p>
+      <p>Lean saves wages but service slips; generous costs more and serves faster.</p>
+      <p>Green lamps are working, amber walking, unlit idle.</p>
     </HelpTip>
   );
 }
 
-export function StaffPanel({ staff, tally, onHire }: StaffPanelProps) {
+export function StaffPanel({ staff, tally, onStaffing }: StaffPanelProps) {
   if (!staff) return <p className="ui-loading">Meshing the catalogue…</p>;
 
   return (
-    <>
-      <div className="hud-settings">
-        <PanelSummary
-          figures={[
-            {
-              label: 'Staff',
-              value: formatNumber(STAFF_ROLES.reduce((sum, role) => sum + staff.roster[role], 0)),
-            },
-            { label: 'Wages', value: `${formatNumber(wagesFor(staff.roster))}/day` },
-          ]}
-          help={<StaffHelp />}
-        />
-        <SettingGroup>
-          {STAFF_ROLES.map((role) => (
-            <StaffRow
-              key={role}
-              role={role}
-              staff={staff}
-              tally={tally?.[role] ?? null}
-              onHire={onHire}
-            />
-          ))}
-        </SettingGroup>
-      </div>
-      <h3 className="hud-report-heading">Zone crews</h3>
-      <dl className="hud-zone-staff">
-        {ZONE_IDS.map((zone) => (
-          <div key={zone} className="hud-zone-staff-row">
-            <dt style={{ color: cssColour(ZONE_COLOURS[zone]!) }}>{zoneLabel(zone)}</dt>
-            <dd>{crewLine(staff.zones[zone]!)}</dd>
-          </div>
+    <div className="hud-settings">
+      <PanelSummary
+        figures={[
+          {
+            label: 'Staff',
+            value: formatNumber(STAFF_ROLES.reduce((sum, role) => sum + staff.roster[role], 0)),
+          },
+          { label: 'Wages', value: `${formatNumber(wagesFor(staff.roster))}/day` },
+        ]}
+        help={<StaffHelp />}
+      />
+      <LevelChoice level={staff.staffing} onStaffing={onStaffing} />
+      <SettingGroup>
+        {STAFF_ROLES.map((role) => (
+          <StaffRow key={role} role={role} staff={staff} tally={tally?.[role] ?? null} />
         ))}
-      </dl>
-    </>
+      </SettingGroup>
+    </div>
   );
 }

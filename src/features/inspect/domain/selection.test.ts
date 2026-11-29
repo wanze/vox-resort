@@ -1081,15 +1081,13 @@ describe('breakdowns and injuries', () => {
 describe('a member of staff', () => {
   const roles = ['cleaner', 'cleaner', 'mechanic'] as const;
 
-  it('is named within their role, with their zone or everywhere', () => {
-    expect(staffView(roles, 1, 2, true)).toMatchObject({
+  it('is named within their role', () => {
+    expect(staffView(roles, 1, true)).toMatchObject({
       kind: 'staff',
       name: 'Cleaner 2',
       roleTitle: 'Cleaner',
-      zone: 'Zone 3',
       onDuty: true,
     });
-    expect(staffView(roles, 2, -1, true).zone).toBe('Everywhere');
   });
 
   it("says what they are doing, with a cleaner's cart, and where", () => {
@@ -1104,7 +1102,7 @@ describe('a member of staff', () => {
   });
 
   it('keeps saying off duty once they have clocked off', () => {
-    expect(staffView(roles, 0, -1, false).onDuty).toBe(false);
+    expect(staffView(roles, 0, false).onDuty).toBe(false);
     const off = {
       kind: 'off',
       working: false,

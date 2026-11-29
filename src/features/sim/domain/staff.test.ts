@@ -1,15 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Needs } from './needs';
 import {
-  AUTO_HIRING,
   cheerTheAudience,
-  hire,
-  isStaffRole,
+  nextLevel,
   onDuty,
   rosterFor,
   rosterOf,
   shiftChange,
-  shortOf,
   STAFF_CAPS,
   STAFF_ROLES,
   staffPool,
@@ -310,47 +307,39 @@ describe('mechanics', () => {
   });
 });
 
-describe('hiring', () => {
+describe('staffing level', () => {
   const wanted = { cleaner: 4, lifeguard: 2, animator: 1, mechanic: 1 };
 
-  it('clamps a hand-set count to the cap and to nobody, and rounds it', () => {
-    expect(hire(AUTO_HIRING, 'cleaner', 99).cleaner).toBe(STAFF_CAPS.cleaner);
-    expect(hire(AUTO_HIRING, 'lifeguard', -3).lifeguard).toBe(0);
-    expect(hire(AUTO_HIRING, 'animator', 2.6).animator).toBe(3);
-  });
-
-  it('switches a role back to Auto with null', () => {
-    const manual = hire(AUTO_HIRING, 'mechanic', 2);
-    expect(hire(manual, 'mechanic', null)).toEqual(AUTO_HIRING);
-  });
-
-  it('leaves the hiring it was given untouched', () => {
-    const before = { ...AUTO_HIRING };
-    hire(AUTO_HIRING, 'cleaner', 3);
-    expect(AUTO_HIRING).toEqual(before);
-  });
-
-  it('staffs an all-Auto resort exactly as the plot recommends', () => {
-    expect(rosterOf(AUTO_HIRING, wanted)).toEqual(wanted);
+  it('staffs a normal resort exactly as the plot recommends', () => {
+    expect(rosterOf('normal', wanted)).toEqual(wanted);
     const reference = rosterFor(plot({ venues: 91, bathing: 3, posts: 2, stages: 4, reliable: 6 }));
-    expect(rosterOf(AUTO_HIRING, reference)).toEqual(reference);
+    expect(rosterOf('normal', reference)).toEqual(reference);
   });
 
-  it('keeps a hand-set role at its number while the recommendation moves', () => {
-    const hiring = hire(AUTO_HIRING, 'cleaner', 3);
-    expect(rosterOf(hiring, wanted).cleaner).toBe(3);
-    expect(rosterOf(hiring, { ...wanted, cleaner: 10 }).cleaner).toBe(3);
-    expect(rosterOf(hiring, { ...wanted, cleaner: 10 }).lifeguard).toBe(2);
+  it('runs lean on fewer, but keeps one wherever the plot wants one', () => {
+    expect(rosterOf('lean', wanted)).toEqual({
+      cleaner: 3,
+      lifeguard: 1,
+      animator: 1,
+      mechanic: 1,
+    });
+    expect(rosterOf('lean', { ...wanted, animator: 0 }).animator).toBe(0);
   });
 
-  it('names only hand-set roles below what the plot wants', () => {
-    expect(shortOf(AUTO_HIRING, wanted)).toEqual([]);
-    const hiring = hire(hire(hire(AUTO_HIRING, 'cleaner', 1), 'lifeguard', 2), 'animator', 5);
-    expect(shortOf(hiring, wanted)).toEqual([{ role: 'cleaner', short: 3, wanted: 4 }]);
+  it('hires at least one more when generous, but never past the cap', () => {
+    expect(rosterOf('generous', wanted)).toEqual({
+      cleaner: 5,
+      lifeguard: 3,
+      animator: 2,
+      mechanic: 2,
+    });
+    expect(rosterOf('generous', { ...wanted, mechanic: 0 }).mechanic).toBe(0);
+    expect(rosterOf('generous', STAFF_CAPS)).toEqual(STAFF_CAPS);
   });
 
-  it('tells a role from anything else a subject can be', () => {
-    expect(isStaffRole('cleaner')).toBe(true);
-    expect(isStaffRole('the beach')).toBe(false);
+  it('steps up one level at a time, and no further than generous', () => {
+    expect(nextLevel('lean')).toBe('normal');
+    expect(nextLevel('normal')).toBe('generous');
+    expect(nextLevel('generous')).toBeNull();
   });
 });

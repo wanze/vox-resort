@@ -67,9 +67,8 @@ import { createNightNoise, type NightNoise, type NoisyNight } from '../../sim/do
 import type { SceneryField } from '../../sim/domain/scenery';
 import type { ShadeMap } from '../../sim/domain/shade';
 import {
-  AUTO_HIRING,
-  type Hiring,
   type Roster,
+  type StaffingLevel,
   type Staff,
   onDuty,
   rosterFor,
@@ -77,7 +76,7 @@ import {
   staffPool,
   workplacesOf,
 } from '../../sim/domain/staff';
-import { type StaffRouter, type StaffZones, createStaffRouter } from '../../sim/domain/staffRouter';
+import { type StaffRouter, createStaffRouter } from '../../sim/domain/staffRouter';
 import type { VenueTakings } from '../../sim/domain/takings';
 import {
   type ThoughtTally,
@@ -89,7 +88,6 @@ import { type Upkeep, createUpkeep } from '../../sim/domain/upkeep';
 import type { Venue } from '../../sim/domain/venues';
 import type { Moment, Views } from '../../sim/domain/views';
 import type { Weather } from '../../sim/domain/weather';
-import { NO_ZONE, type Zones, createZones, zoneAt } from '../../sim/domain/zones';
 import { bookedPartyLeft } from './bookingSteps';
 import { NO_HOSTED } from './eventSteps';
 import { dogRosterFor } from '../../pets/domain/owners';
@@ -98,7 +96,7 @@ import { catPause } from './catSteps';
 import type { CatLookup } from '../../wildlife/domain/petting';
 import { NO_MOMENT, photoPause } from './photoSteps';
 import type { PlotFacts } from './plotFacts';
-import { litterWindowOf, rezone } from './staffing';
+import { litterWindowOf } from './staffing';
 import { hear, nuisanceNow, reviewOfParty, stepLitterAt, visitMade } from './visits';
 import { isOutTonight, nightEarsOf, type NightEars } from './nights';
 import { dawnStayOf } from './sunrise';
@@ -116,7 +114,7 @@ export interface SimState {
   // renumbers nodes.
   readonly staffRouter: StaffRouter;
   readonly staffPool: Staff;
-  hiring: Hiring;
+  staffing: StaffingLevel;
   // A factor per family on the list price, set on the Prices tab.
   prices: Prices;
   recommended: Roster;
@@ -128,14 +126,8 @@ export interface SimState {
   // The duty less anybody off for the night. Read late by the staff router, so it is swapped
   // rather than written into.
   onShift: Uint8Array;
-  // Per tile of the plan, so it survives every edit without being carried; never replaced.
-  readonly zones: Zones;
   // Null on a plot that owns all of itself; bought into in place, and saved from here.
   readonly rights: LandRights | null;
-  // Dealt afresh by rezone, and read late by the staff router, as the duty is.
-  zoneOf: Int8Array;
-  venueZones: Int32Array;
-  lodgingZones: Int32Array;
   readonly guests: Guests;
   readonly needs: Needs;
   readonly happiness: Happiness;
@@ -408,7 +400,7 @@ function staffOf(venues: readonly Venue[], network: WalkNetwork, lodgings: reado
   // The pool is meshed once per resort; the roster follows the plot, putting bodies on and off it.
   const employed = staffPool();
   const recommended = rosterFor(workplacesOf(venues, network.posts, lodgings));
-  const roster = rosterOf(AUTO_HIRING, recommended);
+  const roster = rosterOf('normal', recommended);
   return { employed, recommended, roster, duty: onDuty(employed, roster) };
 }
 
@@ -557,19 +549,6 @@ export function createSimState(parts: SimParts): SimState {
   });
   keepAwayOffThePlot(guests, crowd);
   const { employed, recommended, roster, duty } = staffOf(venues, network, lodgings);
-  // Getters, so the router reads the latest deal without an object built per question.
-  const staffZones: StaffZones = {
-    get zoneOf() {
-      return resort.zoneOf;
-    },
-    get venueZones() {
-      return resort.venueZones;
-    },
-    get lodgingZones() {
-      return resort.lodgingZones;
-    },
-    tileZone: (tileX, tileZ) => zoneAt(resort.zones, tileX, tileZ),
-  };
   // Built once: the guests and the lodging map are read through the resort, which a load and an
   // edit replace.
   const housekeeping = {
@@ -592,7 +571,6 @@ export function createSimState(parts: SimParts): SimState {
     litterWindow: () => litterWindowOf(resort),
     // Asked only when a show or a watch is picked, so the lookup by key costs nothing per tick.
     occupants: (venue) => resort.router.occupancyOf(resort.venues[venue]!.key)?.inside ?? 0,
-    zones: () => staffZones,
     lodgings,
     beds: () => housekeeping,
     depots: facts.depots,
@@ -630,18 +608,14 @@ export function createSimState(parts: SimParts): SimState {
     staff: { crowd: workers },
     staffRouter,
     staffPool: employed,
-    hiring: AUTO_HIRING,
+    staffing: 'normal',
     prices: LIST_PRICES,
     recommended,
     roster,
     duty,
     staffOff: new Uint8Array(employed.count),
     onShift: duty,
-    zones: createZones(plan.tilesX, plan.tilesZ),
     rights: liveRightsOf(plan),
-    zoneOf: new Int8Array(employed.count).fill(NO_ZONE),
-    venueZones: new Int32Array(venues.length),
-    lodgingZones: new Int32Array(lodgings.length),
     guests,
     needs,
     happiness,
@@ -703,6 +677,5 @@ export function createSimState(parts: SimParts): SimState {
     takings: new Map(),
     shore: parts.shore,
   };
-  rezone(resort);
   return resort;
 }

@@ -8,7 +8,6 @@ import { isShabby, SHABBY_BELOW } from './condition';
 import { NOISY_NIGHT_FROM, type NoisyNight } from './nightNoise';
 import type { Minded } from './nuisance';
 import type { Crowded } from './pathCrowds';
-import type { Shortfall } from './staff';
 import { NEEDS_CLEANING } from './upkeep';
 import { reliefAt, type Venue } from './venues';
 
@@ -26,8 +25,6 @@ const KIND_ORDER = [
   'crowded',
   'unreachable',
   'not-step-free',
-  // Above the lines a short roster causes, so the cause reads before its symptoms.
-  'short-staffed',
   'broken',
   'storm-damage',
   'dirty',
@@ -121,8 +118,6 @@ export interface ResortFacts {
   readonly stormHits?: ReadonlySet<string>;
   // Guests here now with their health below full.
   readonly hurt?: number;
-  // Hand-set roles below what the plot wants; absent means every role is on Auto or enough.
-  readonly shortStaffed?: readonly Shortfall[];
   // Absent means the plot's staff houses were not counted, which says nothing.
   readonly depots?: number;
   readonly cleanersOnDuty?: number;
@@ -466,17 +461,6 @@ export function adviceNotStepFree(facts: ResortFacts): Advice | null {
   };
 }
 
-export function adviceShortStaffed(facts: ResortFacts): readonly Advice[] {
-  return (facts.shortStaffed ?? []).map(({ role, short, wanted }) => ({
-    kind: 'short-staffed' as const,
-    weight: 0.2 + 0.5 * clamp(short / Math.max(1, wanted)),
-    subject: role,
-    count: short,
-    at: null,
-    need: null,
-  }));
-}
-
 // Straight line on purpose: a flow field per lodging per need is the eager sweep
 // `router.ts` refuses to do.
 export function adviceFarFromHome(facts: ResortFacts): Advice | null {
@@ -711,7 +695,6 @@ export function adviceFor(facts: ResortFacts): readonly Advice[] {
     adviceCrowded(facts),
     ...adviceUnreachable(facts),
     adviceNotStepFree(facts),
-    ...adviceShortStaffed(facts),
     ...adviceBroken(facts),
     ...adviceStormDamage(facts),
     adviceDirty(facts),

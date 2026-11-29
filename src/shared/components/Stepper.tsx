@@ -6,7 +6,7 @@ export interface StepperStep {
   readonly onClick: () => void;
 }
 
-// A setting the stepper can fall back to, such as a list price or hiring by itself.
+// A setting the stepper can fall back to, such as a list price.
 export interface StepperPreset {
   readonly text: string;
   readonly label: string;

@@ -250,7 +250,6 @@ const SEVERITIES: { readonly [kind in AdviceKind]: readonly [Severity, number] |
   unreachable: ['urgent', 0],
   // A note for the panel and the map: it counts toward nothing, so it never interrupts.
   'not-step-free': null,
-  'short-staffed': ['warning', 0],
   broken: ['urgent', 0],
   'storm-damage': ['warning', 0],
   dirty: ['warning', 0.4],

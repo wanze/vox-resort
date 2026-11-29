@@ -6,8 +6,7 @@ import { beachTilesOf, shoreFor } from '../../layout/domain/shoreline';
 import { terrainFor } from '../../layout/domain/terrain';
 import { referenceWorldOf } from '../../resort-prep/domain/referenceResort';
 import { planOfWorld } from '../../resort-prep/domain/savedWorld';
-import { AUTO_HIRING, rosterFor, workplacesOf } from '../../sim/domain/staff';
-import { NO_ZONE, paintZone } from '../../sim/domain/zones';
+import { rosterFor, workplacesOf } from '../../sim/domain/staff';
 import { takeOffPlot } from '../../crowd/domain/crowd';
 import type { SimNow } from './simNow';
 import { plotFactsOf } from './plotFacts';
@@ -19,7 +18,6 @@ import {
   litterWindowOf,
   offTonight,
   pavingIndexOf,
-  rezone,
   rosterNow,
   staffTheResort,
 } from './staffing';
@@ -82,27 +80,6 @@ describe('litterWindowOf', () => {
   });
 });
 
-describe('rezone', () => {
-  it('deals nobody a zone while none is painted', () => {
-    const state = freshState();
-    rezone(state);
-    expect(Array.from(state.zoneOf).every((zone) => zone === NO_ZONE)).toBe(true);
-    expect(Array.from(state.venueZones).every((mask) => mask === 0)).toBe(true);
-  });
-
-  it('deals the zone painted over the whole plot', () => {
-    const state = freshState();
-    for (let tileZ = 0; tileZ < plan.tilesZ; tileZ++) {
-      for (let tileX = 0; tileX < plan.tilesX; tileX++) paintZone(state.zones, tileX, tileZ, 0);
-    }
-    rezone(state);
-    const onDuty = Array.from(state.zoneOf).filter((_, worker) => state.duty[worker] === 1);
-    expect(onDuty.length).toBeGreaterThan(0);
-    expect(onDuty.every((zone) => zone === 0)).toBe(true);
-    expect(Array.from(state.venueZones).some((mask) => mask !== 0)).toBe(true);
-  });
-});
-
 describe('rosterNow', () => {
   it('follows the venues standing', () => {
     const state = freshState();
@@ -122,13 +99,14 @@ describe('staffTheResort', () => {
     const state = freshState();
     const onDuty = (): number => state.duty.reduce((sum, each) => sum + each, 0);
     expect(onPlot(state)).toBe(onDuty());
-    state.hiring = { cleaner: 0, lifeguard: 0, animator: 0, mechanic: 0 };
+    const normal = onDuty();
+    state.staffing = 'generous';
     staffTheResort(state);
-    expect(onDuty()).toBe(0);
-    state.hiring = AUTO_HIRING;
-    staffTheResort(state);
-    expect(onDuty()).toBeGreaterThan(0);
+    expect(onDuty()).toBeGreaterThan(normal);
     expect(onPlot(state)).toBe(onDuty());
+    state.staffing = 'lean';
+    staffTheResort(state);
+    expect(onDuty()).toBeLessThan(normal);
   });
 });
 

@@ -109,7 +109,7 @@ export function Panels() {
         id="people"
         pages={{
           guests: <GuestsPanel voices={SAMPLE_VOICES} />,
-          staff: <StaffPanel staff={SAMPLE_STAFF} tally={SAMPLE_TALLY} onHire={noop} />,
+          staff: <StaffPanel staff={SAMPLE_STAFF} tally={SAMPLE_TALLY} onStaffing={noop} />,
         }}
       />
     </div>

@@ -30,7 +30,6 @@ import { strongestNeed, type Needs } from '../../sim/domain/needs';
 import type { Minded } from '../../sim/domain/nuisance';
 import { stayCount, type ThoughtKind, type Thoughts } from '../../sim/domain/thoughts';
 import { isNamed, type Venue } from '../../sim/domain/venues';
-import { NO_ZONE } from '../../sim/domain/zones';
 import { roleTitle, staffName, taskWords, type TaskFacts } from './staffWords';
 
 export type InspectTarget =
@@ -173,19 +172,13 @@ export interface StaffView {
   readonly role: StaffRole;
   readonly roleTitle: string;
   readonly name: string;
-  readonly zone: string;
   readonly onDuty: boolean;
   readonly wage: number;
 }
 
 export type SelectionView = GuestView | PlaceView | StaffView;
 
-export function staffView(
-  roles: readonly StaffRole[],
-  worker: number,
-  zone: number,
-  onDuty: boolean,
-): StaffView {
+export function staffView(roles: readonly StaffRole[], worker: number, onDuty: boolean): StaffView {
   const role = roles[worker]!;
   return {
     kind: 'staff',
@@ -193,7 +186,6 @@ export function staffView(
     role,
     roleTitle: roleTitle(role),
     name: staffName(roles, worker),
-    zone: zone === NO_ZONE ? 'Everywhere' : `Zone ${zone + 1}`,
     onDuty,
     wage: WAGES[role],
   };

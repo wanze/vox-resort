@@ -14,12 +14,11 @@ import { ratingFor } from '../../sim/domain/rating';
 import { createPrestige } from '../../sim/domain/prestige';
 import { snapshotResort } from '../../sim/domain/resortState';
 import { createRouter } from '../../sim/domain/router';
-import { AUTO_HIRING, staffPool } from '../../sim/domain/staff';
+import { staffPool } from '../../sim/domain/staff';
 import { createStaffRouter } from '../../sim/domain/staffRouter';
 import { createDay, createThoughts } from '../../sim/domain/thoughts';
 import { createUpkeep } from '../../sim/domain/upkeep';
 import { createPhotos } from '../../sim/domain/photos';
-import { createZones } from '../../sim/domain/zones';
 import { gameSnapshotSchema, SAVE_VERSION, type GameSnapshot } from './snapshot';
 import { resortPerPerson } from '../../sim/domain/resortSnapshot';
 import { crowdPerBody } from '../../crowd/domain/crowdSnapshot';
@@ -93,14 +92,13 @@ function gameOf(POPULATION: number, seed: number): GameSnapshot {
     arrivals: createRandom(8),
     open: true,
     beds: { total: 0, taken: 0 },
-    hiring: AUTO_HIRING,
+    staffing: 'normal',
     staffOff: new Uint8Array(employed.count),
     prices: {},
     condition: new Map(),
     renovating: new Map(),
     constructing: new Map(),
     closing: new Map(),
-    zones: createZones(4, 3),
     photos: createPhotos(POPULATION, network.nodes.length),
   });
   return {

@@ -18,7 +18,7 @@ import type { DayReport } from '../../sim/domain/dayReport';
 import type { GameMode } from '../../sim/domain/ledger';
 import { adviceLabel, newsSays } from './adviceWords';
 import { daySummary, trendOn } from './dayWords';
-import { HireButton, type HireControls } from './HireButton';
+import { StaffUpButton, type StaffUpControls } from './StaffUpButton';
 import { PixelIcon } from '../../../shared/components/PixelIcon';
 import { shownDay } from '../../../shared/domain/dayNumber';
 
@@ -26,7 +26,7 @@ interface NewsToastsProps {
   readonly history: readonly DayReport[];
   readonly mode: GameMode | null;
   readonly onShowOnPlot: (at: { readonly tileX: number; readonly tileZ: number }) => void;
-  readonly hire: HireControls;
+  readonly staffUp: StaffUpControls;
   readonly onOpenPage: (page: PageId) => void;
   readonly onOpenReport: (day: number) => void;
   readonly onOpenBookings: () => void;
@@ -46,7 +46,7 @@ export interface ToastsProps {
   readonly onHold?: (held: boolean) => void;
 }
 
-type ToastActionsProps = Pick<NewsToastsProps, 'onShowOnPlot' | 'hire' | 'onOpenPage'>;
+type ToastActionsProps = Pick<NewsToastsProps, 'onShowOnPlot' | 'staffUp' | 'onOpenPage'>;
 
 function ToastActions({ news, ...props }: { readonly news: News } & ToastActionsProps) {
   const { advice } = news;
@@ -63,7 +63,7 @@ function ToastActions({ news, ...props }: { readonly news: News } & ToastActions
           Show
         </button>
       ) : null}
-      <HireButton advice={advice} hire={props.hire} />
+      <StaffUpButton advice={advice} staffUp={props.staffUp} />
       <FixButton advice={advice} fallback="advice" onOpenPage={props.onOpenPage} />
     </div>
   );

@@ -18,7 +18,6 @@ import {
   type OrderRole,
   type StaffRouter,
 } from '../features/sim/domain/staffRouter';
-import { NO_ZONE } from '../features/sim/domain/zones';
 import { isNamed, type Venue } from '../features/sim/domain/venues';
 import { conditionShown } from '../features/resort-sim/domain/ageing';
 import { nuisanceLive, venueIndexOf } from '../features/resort-sim/domain/visits';
@@ -179,9 +178,9 @@ export function createSelectionController(parts: SelectionParts): SelectionContr
   };
 
   const workerAt = (worker: number): SelectionView | null => {
-    const { staffPool: pool, zoneOf, duty } = current();
+    const { staffPool: pool, duty } = current();
     if (worker < 0 || worker >= pool.count) return null;
-    return staffView(pool.role, worker, zoneOf[worker] ?? NO_ZONE, duty[worker] === 1);
+    return staffView(pool.role, worker, duty[worker] === 1);
   };
 
   const somebodyAt = (target: { readonly person: number } | { readonly worker: number }) =>

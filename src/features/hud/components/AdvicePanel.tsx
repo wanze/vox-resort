@@ -4,7 +4,7 @@ import type { Advice } from '../../sim/domain/advice';
 import { adviceTiers, type AdviceTier, type TierGroup } from '../domain/adviceTiers';
 import { adviceKey } from '../domain/news';
 import { adviceIcon, adviceSays } from './adviceWords';
-import { HireButton, type HireControls } from './HireButton';
+import { StaffUpButton, type StaffUpControls } from './StaffUpButton';
 import { FixButton } from './FixButton';
 import type { PageId } from '../domain/windowLayout';
 import { PanelSummary } from '../../../shared/components/PanelSummary';
@@ -12,7 +12,7 @@ import { PanelSummary } from '../../../shared/components/PanelSummary';
 export interface AdvicePanelProps {
   readonly advice: readonly Advice[];
   readonly onShowOnPlot: (at: { readonly tileX: number; readonly tileZ: number }) => void;
-  readonly hire?: HireControls;
+  readonly staffUp?: StaffUpControls;
   readonly onOpenPage: (page: PageId) => void;
 }
 
@@ -25,12 +25,12 @@ const TIER_NAMES: { readonly [tier in AdviceTier]: string } = {
 function AdviceRow({
   advice,
   onShowOnPlot,
-  hire,
+  staffUp,
   onOpenPage,
 }: {
   readonly advice: Advice;
   readonly onShowOnPlot: AdvicePanelProps['onShowOnPlot'];
-  readonly hire: AdvicePanelProps['hire'];
+  readonly staffUp: AdvicePanelProps['staffUp'];
   readonly onOpenPage: AdvicePanelProps['onOpenPage'];
 }) {
   const { at } = advice;
@@ -51,7 +51,7 @@ function AdviceRow({
             Show
           </button>
         ) : null}
-        <HireButton advice={advice} hire={hire} />
+        <StaffUpButton advice={advice} staffUp={staffUp} />
         <FixButton advice={advice} onOpenPage={onOpenPage} />
       </span>
     </li>
@@ -61,12 +61,12 @@ function AdviceRow({
 function AdviceGroup({
   group,
   onShowOnPlot,
-  hire,
+  staffUp,
   onOpenPage,
 }: {
   readonly group: TierGroup;
   readonly onShowOnPlot: AdvicePanelProps['onShowOnPlot'];
-  readonly hire: AdvicePanelProps['hire'];
+  readonly staffUp: AdvicePanelProps['staffUp'];
   readonly onOpenPage: AdvicePanelProps['onOpenPage'];
 }) {
   return (
@@ -78,7 +78,7 @@ function AdviceGroup({
             key={adviceKey(each)}
             advice={each}
             onShowOnPlot={onShowOnPlot}
-            hire={hire}
+            staffUp={staffUp}
             onOpenPage={onOpenPage}
           />
         ))}
@@ -96,7 +96,7 @@ function AdviceHelp() {
   );
 }
 
-export function AdvicePanel({ advice, onShowOnPlot, hire, onOpenPage }: AdvicePanelProps) {
+export function AdvicePanel({ advice, onShowOnPlot, staffUp, onOpenPage }: AdvicePanelProps) {
   if (advice.length === 0) {
     return <p className="ui-loading">Nothing needs attention.</p>;
   }
@@ -122,7 +122,7 @@ export function AdvicePanel({ advice, onShowOnPlot, hire, onOpenPage }: AdvicePa
           key={group.tier}
           group={group}
           onShowOnPlot={onShowOnPlot}
-          hire={hire}
+          staffUp={staffUp}
           onOpenPage={onOpenPage}
         />
       ))}

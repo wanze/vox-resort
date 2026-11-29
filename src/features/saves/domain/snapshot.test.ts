@@ -18,12 +18,11 @@ import { ratingFor } from '../../sim/domain/rating';
 import { createPrestige } from '../../sim/domain/prestige';
 import { snapshotResort } from '../../sim/domain/resortState';
 import { createRouter } from '../../sim/domain/router';
-import { AUTO_HIRING, staffPool } from '../../sim/domain/staff';
+import { staffPool } from '../../sim/domain/staff';
 import { createStaffRouter } from '../../sim/domain/staffRouter';
 import { createDay, createThoughts } from '../../sim/domain/thoughts';
 import { createUpkeep } from '../../sim/domain/upkeep';
 import { createPhotos } from '../../sim/domain/photos';
-import { createZones } from '../../sim/domain/zones';
 import { isReadable, listedOf } from './saveSlots';
 import { gameSnapshotSchema, metaOf, SAVE_VERSION, type GameSnapshot } from './snapshot';
 
@@ -97,14 +96,13 @@ function gameFixture(): GameSnapshot {
     arrivals: createRandom(8),
     open: true,
     beds: { total: 0, taken: 0 },
-    hiring: AUTO_HIRING,
+    staffing: 'normal',
     staffOff: new Uint8Array(employed.count),
     prices: {},
     condition: new Map(),
     renovating: new Map(),
     constructing: new Map(),
     closing: new Map(),
-    zones: createZones(4, 3),
     photos: createPhotos(POPULATION, network.nodes.length),
   });
   return {
@@ -150,20 +148,14 @@ describe('gameSnapshotSchema', () => {
     expect(gameSnapshotSchema.safeParse({ ...gameFixture(), version: 2 }).success).toBe(false);
   });
 
-  it('refuses a hand-set role with a negative count, and takes a role on Auto', () => {
+  it('takes a staffing level, refuses an unknown one, and reads a save without one as normal', () => {
     const game = gameFixture();
-    const hiredAs = (cleaner: number | null) => ({
-      ...game,
-      resort: { ...game.resort, hiring: { ...AUTO_HIRING, cleaner } },
-    });
-    expect(gameSnapshotSchema.safeParse(hiredAs(-1)).success).toBe(false);
-    expect(gameSnapshotSchema.safeParse(hiredAs(null)).success).toBe(true);
-  });
-
-  it('takes a hand-set role', () => {
-    const game = gameFixture();
-    const hired = { ...game, resort: { ...game.resort, hiring: { ...AUTO_HIRING, cleaner: 3 } } };
-    expect(gameSnapshotSchema.safeParse(hired).success).toBe(true);
+    const at = (staffing: unknown) => ({ ...game, resort: { ...game.resort, staffing } });
+    expect(gameSnapshotSchema.safeParse(at('lean')).success).toBe(true);
+    expect(gameSnapshotSchema.safeParse(at('auto')).success).toBe(false);
+    const { staffing: _staffing, ...older } = game.resort;
+    const parsed = gameSnapshotSchema.parse({ ...game, resort: older });
+    expect(parsed.resort.staffing).toBe('normal');
   });
 
   it('takes the staff off for the night, or none from an older save, and refuses a short column', () => {
@@ -209,12 +201,6 @@ describe('gameSnapshotSchema', () => {
   it('refuses a staff column one short of the staff', () => {
     const game = gameFixture();
     const broken = { ...game, staff: { ...game.staff, x: game.staff.x.slice(1) } };
-    expect(gameSnapshotSchema.safeParse(broken).success).toBe(false);
-  });
-
-  it('refuses a zone grid of another size than the world', () => {
-    const game = gameFixture();
-    const broken = { ...game, resort: { ...game.resort, zones: game.resort.zones.slice(1) } };
     expect(gameSnapshotSchema.safeParse(broken).success).toBe(false);
   });
 

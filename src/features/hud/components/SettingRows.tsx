@@ -9,7 +9,8 @@ export interface SettingRowProps {
   readonly name: string;
   readonly value: ReactNode;
   readonly note: ReactNode;
-  readonly stepper: StepperProps;
+  // Omitted for a row that is only read; the cell stays, so the columns line up.
+  readonly stepper?: StepperProps;
   readonly under?: ReactNode;
   readonly tone?: Tone | undefined;
 }
@@ -30,9 +31,7 @@ export function SettingRow({ icon, name, value, note, stepper, under, tone }: Se
       <dd className="hud-settings-note" data-tone={tone}>
         {note}
       </dd>
-      <dd>
-        <Stepper {...stepper} />
-      </dd>
+      <dd>{stepper ? <Stepper {...stepper} /> : null}</dd>
     </div>
   );
 }

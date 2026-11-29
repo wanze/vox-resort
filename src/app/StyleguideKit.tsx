@@ -124,15 +124,15 @@ export function Buttons() {
       </Specimen>
       <Specimen title="Stepper">
         <Stepper
-          label="Cleaners"
-          less={{ label: 'Fewer', disabled: false, onClick: noop }}
-          more={{ label: 'More', disabled: false, onClick: noop }}
-          preset={{ text: 'Auto', label: 'Hire by itself', pressed: true, onClick: noop }}
+          label="Drinks"
+          less={{ label: 'Cheaper', disabled: false, onClick: noop }}
+          more={{ label: 'Dearer', disabled: false, onClick: noop }}
+          preset={{ text: 'List', label: 'Back to list price', pressed: true, onClick: noop }}
         />
         <Stepper
-          label="Mechanics"
-          less={{ label: 'Fewer', disabled: true, onClick: noop }}
-          more={{ label: 'More', disabled: false, onClick: noop }}
+          label="Food"
+          less={{ label: 'Cheaper', disabled: true, onClick: noop }}
+          more={{ label: 'Dearer', disabled: false, onClick: noop }}
         />
       </Specimen>
     </div>

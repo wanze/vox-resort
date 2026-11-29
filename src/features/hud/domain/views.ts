@@ -5,7 +5,7 @@ import type { Demand } from '../../sim/domain/demand';
 import type { PricesView } from '../../sim/domain/pricing';
 import type { Rating } from '../../sim/domain/rating';
 import type { Review } from '../../sim/domain/reviews';
-import type { Hiring, Roster } from '../../sim/domain/staff';
+import type { Roster, StaffingLevel } from '../../sim/domain/staff';
 import type { ThoughtTally } from '../../sim/domain/thoughts';
 import type { Weather } from '../../sim/domain/weather';
 import type { ShadowQuality } from '../../rendering/domain/sunShadows';
@@ -50,9 +50,7 @@ export interface ShowcaseStats {
     readonly working: number;
     readonly roster: Roster;
     readonly recommended: Roster;
-    readonly hiring: Hiring;
-    // Per zone, in zone order: who was dealt there.
-    readonly zones: readonly Roster[];
+    readonly staffing: StaffingLevel;
   };
   readonly cleanliness: number;
   readonly rating: number;

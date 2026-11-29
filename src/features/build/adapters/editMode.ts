@@ -32,7 +32,6 @@ import type { Terrain } from '../../layout/domain/terrain';
 import { overlooksDrop, touchesWater } from '../../layout/domain/terrain';
 import type { Plot } from '../../resort-prep/domain/prepareResort';
 import { facesUnowned, ownsTile, type LandRights } from '../../land/domain/landRights';
-import { paintZone, type Zones } from '../../sim/domain/zones';
 import type { Reason } from '../../sim/domain/ledger';
 import {
   buildTicks,
@@ -66,7 +65,6 @@ import {
   armedObject,
   armedLand,
   armedRemove,
-  armedZone,
   type BuildTool,
 } from '../domain/buildTool';
 import type { TileOccupancy } from '../domain/tileOccupancy';
@@ -75,7 +73,6 @@ import type { RailIndex } from '../domain/railIndex';
 import type { PickGround } from '../domain/groundPick';
 import { createTerrainPointer } from './terrainPointer';
 import { createLandPointer, type LandPointerOptions } from './landPointer';
-import { createZonePointer } from './zonePointer';
 import { createDemolishPointer } from './demolishPointer';
 import { createBuildPointer } from './buildPointer';
 import { createPlacementGhost } from './placementGhost';
@@ -94,7 +91,6 @@ export interface EditableResort {
   readonly rights: LandRights | null;
   readonly plan: ResortPlan;
   readonly railIndex: RailIndex;
-  readonly zones: Zones;
   readonly world: Pick<InstancedWorld, 'add' | 'remove'>;
   readonly shadows: Pick<BlobShadowField, 'add' | 'remove'>;
   readonly construction: Pick<ConstructionField, 'show' | 'open' | 'advance' | 'hide'>;
@@ -161,8 +157,6 @@ export function createEditMode(parts: {
   readonly onChange: () => void;
   // Placing counts too: the ground under anything standing is drawn square.
   readonly onGroundChange: (columns: TileColumns) => void;
-  // Only for a tile whose zone changed, so a drag over painted tiles deals nobody afresh.
-  readonly onZonesChange: () => void;
   readonly onCancel: () => void;
   readonly onLift: (placement: Placement) => void;
   readonly money: Purse;
@@ -550,20 +544,6 @@ export function createEditMode(parts: {
     onCancel,
   });
 
-  // Free: a zone is paint on the plan, not a change to the ground.
-  const zoneBrush = createZonePointer({
-    canvas,
-    camera: () => handle.camera,
-    takeLeftButton: lendLeftButton('zone'),
-    takeFinger: lendFinger,
-    ghost,
-    ground,
-    onPaint(tile, zone) {
-      if (paintZone(resort().zones, tile.x, tile.z, zone, owns)) parts.onZonesChange();
-    },
-    onCancel,
-  });
-
   const surveyor = createLandPointer({
     canvas,
     camera: () => handle.camera,
@@ -623,7 +603,6 @@ export function createEditMode(parts: {
       else pointer.select(chooser);
       armedFamily = family;
       spade.select(armedBrush(tool));
-      zoneBrush.select(armedZone(tool));
       bulldozer.select(armedRemove(tool));
       surveyor.select(armedLand(tool));
     },
@@ -674,7 +653,6 @@ export function createEditMode(parts: {
     dispose() {
       pointer.dispose();
       spade.dispose();
-      zoneBrush.dispose();
       bulldozer.dispose();
       surveyor.dispose();
       handle.scene.remove(ghost.group);

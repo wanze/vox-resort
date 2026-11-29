@@ -100,47 +100,35 @@ export function rosterFor(places: Workplaces): Roster {
   };
 }
 
-// null is Auto: the role follows rosterFor as the plot changes.
-export type Hiring = { readonly [role in StaffRole]: number | null };
+export const STAFFING_LEVELS = ['lean', 'normal', 'generous'] as const;
 
-export const AUTO_HIRING: Hiring = {
-  cleaner: null,
-  lifeguard: null,
-  animator: null,
-  mechanic: null,
+export type StaffingLevel = (typeof STAFFING_LEVELS)[number];
+
+// Lean should show (dirtier venues, slower repairs) without breaking a plot, and generous should
+// be felt without doubling the wage bill.
+const STAFFING_FACTOR: { readonly [level in StaffingLevel]: number } = {
+  lean: 0.7,
+  normal: 1,
+  generous: 1.3,
 };
 
-export interface Shortfall {
-  readonly role: StaffRole;
-  readonly short: number;
-  readonly wanted: number;
+// A role the plot wants keeps one even when lean, so a small plot never loses its only lifeguard,
+// and gets one more when generous, or rounding would leave a one-body role where it was.
+function staffedAt(level: StaffingLevel, role: StaffRole, recommended: number): number {
+  if (recommended <= 0) return 0;
+  const scaled = Math.round(recommended * STAFFING_FACTOR[level]);
+  const floor = level === 'generous' ? recommended + 1 : 1;
+  return Math.min(STAFF_CAPS[role], Math.max(floor, scaled));
 }
 
-const clampToCap = (role: StaffRole, count: number): number =>
-  Math.min(STAFF_CAPS[role], Math.max(0, Math.round(count)));
-
-// The pool is part of every save, so nobody is hired past the cap however the count is asked for.
-export function hire(hiring: Hiring, role: StaffRole, count: number | null): Hiring {
-  return { ...hiring, [role]: count === null ? null : clampToCap(role, count) };
-}
-
-export function rosterOf(hiring: Hiring, recommended: Roster): Roster {
+export function rosterOf(level: StaffingLevel, recommended: Roster): Roster {
   const roster = {} as { [role in StaffRole]: number };
-  for (const role of STAFF_ROLES)
-    roster[role] = clampToCap(role, hiring[role] ?? recommended[role]);
+  for (const role of STAFF_ROLES) roster[role] = staffedAt(level, role, recommended[role]);
   return roster;
 }
 
-// An Auto role is the recommendation by definition, so only a hand-set one can fall behind it.
-export function shortOf(hiring: Hiring, recommended: Roster): readonly Shortfall[] {
-  const roster = rosterOf(hiring, recommended);
-  return STAFF_ROLES.filter(
-    (role) => hiring[role] !== null && roster[role] < recommended[role],
-  ).map((role) => ({ role, short: recommended[role] - roster[role], wanted: recommended[role] }));
-}
-
-export function isStaffRole(value: string): value is StaffRole {
-  return (STAFF_ROLES as readonly string[]).includes(value);
+export function nextLevel(level: StaffingLevel): StaffingLevel | null {
+  return STAFFING_LEVELS[STAFFING_LEVELS.indexOf(level) + 1] ?? null;
 }
 
 export function onDuty(staff: Staff, roster: Roster): Uint8Array {

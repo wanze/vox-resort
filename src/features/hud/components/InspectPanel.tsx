@@ -17,7 +17,7 @@ import type { Minded, NuisanceKind } from '../../sim/domain/nuisance';
 import { adviceAt } from '../domain/markers';
 import { adviceKey, severityOf } from '../domain/news';
 import { adviceIcon, adviceSays } from './adviceWords';
-import { HireButton, type HireControls } from './HireButton';
+import { StaffUpButton, type StaffUpControls } from './StaffUpButton';
 import { HudWindow, type HudWindowFrame } from './HudWindow';
 import { Actions } from '../../../shared/components/Actions';
 import { PixelIcon } from '../../../shared/components/PixelIcon';
@@ -39,7 +39,7 @@ export interface InspectPanelProps {
   // Takes the camera to the inspected guest's shoulder.
   readonly onFollow: () => void;
   readonly onSend: (role: OrderRole) => void;
-  readonly hire?: HireControls;
+  readonly staffUp?: StaffUpControls;
   readonly onRenameVenue: (key: string, name: string) => void;
   readonly renovation: RenovationControls;
   readonly onOpenProgramme: (key: string) => void;
@@ -274,10 +274,10 @@ function Residents({
 // The same icon as the marker over the roof, so a click on one explains itself here.
 function Problems({
   problems,
-  hire,
+  staffUp,
 }: {
   readonly problems: readonly Advice[];
-  readonly hire: HireControls | undefined;
+  readonly staffUp: StaffUpControls | undefined;
 }) {
   if (problems.length === 0) return null;
   return (
@@ -292,7 +292,7 @@ function Problems({
             <PixelIcon name={adviceIcon(advice.kind)} />
           </span>
           <span>{adviceSays(advice)}</span>
-          <HireButton advice={advice} hire={hire} />
+          <StaffUpButton advice={advice} staffUp={staffUp} />
         </li>
       ))}
     </ul>
@@ -426,7 +426,7 @@ function PlaceDetails({
   renovation,
   onSelectPerson,
   onSend,
-  hire,
+  staffUp,
   onRenameVenue,
   onOpenProgramme,
 }: {
@@ -435,7 +435,7 @@ function PlaceDetails({
   readonly renovation: RenovationControls;
   readonly onSelectPerson: (person: number) => void;
   readonly onSend: (role: OrderRole) => void;
-  readonly hire: HireControls | undefined;
+  readonly staffUp: StaffUpControls | undefined;
   readonly onRenameVenue: (key: string, name: string) => void;
   readonly onOpenProgramme: (key: string) => void;
 }) {
@@ -454,7 +454,7 @@ function PlaceDetails({
       <VenueKind naming={place.naming} />
       <Problems
         problems={adviceAt(advice, { tileX: place.tile.x, tileZ: place.tile.z })}
-        hire={hire}
+        staffUp={staffUp}
       />
       <VenueRows place={place} venue={place.venue} />
       <Residents place={place} onSelectPerson={onSelectPerson} />
@@ -485,7 +485,6 @@ function StaffDetails({
       </p>
       <dl className="ui-stats">
         <StatRow label="Role">{worker.roleTitle}</StatRow>
-        <StatRow label="Works">{worker.zone}</StatRow>
         <StatRow label="Shift">{worker.onDuty ? 'On duty' : 'Off duty'}</StatRow>
         <StatRow label="Wage">{worker.wage.toLocaleString('en-US')}/day</StatRow>
       </dl>
@@ -514,7 +513,7 @@ function Details({
   onShow,
   onFollow,
   onSend,
-  hire,
+  staffUp,
   onRenameVenue,
   renovation,
   onOpenProgramme,
@@ -539,7 +538,7 @@ function Details({
       renovation={renovation}
       onSelectPerson={onSelectPerson}
       onSend={onSend}
-      hire={hire}
+      staffUp={staffUp}
       onRenameVenue={onRenameVenue}
       onOpenProgramme={onOpenProgramme}
     />

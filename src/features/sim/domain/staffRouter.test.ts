@@ -30,14 +30,12 @@ import {
   REPAIR_TICKS,
   SPELLS_PER_LOAD,
   type StaffRouter,
-  type StaffZones,
 } from './staffRouter';
 import { createLitter, litterAt, PIECE, type Litter } from './litter';
 import { rosterFor, STAFF_ROLES, unwatched, type Staff, type StaffRole } from './staff';
 import { cleanliness, createUpkeep, NEEDS_CLEANING, type Upkeep } from './upkeep';
 import type { Venue } from './venues';
 import type { Weather } from './weather';
-import { NO_ZONE } from './zones';
 
 const FLAT: LevelProvider = () => 0;
 
@@ -409,7 +407,6 @@ const crewOn = (
     readonly occupants?: readonly number[];
     readonly weather?: () => Weather;
     readonly dirt?: readonly number[];
-    readonly zones?: StaffZones;
     readonly litter?: Litter;
     readonly booked?: (venue: number) => boolean;
     readonly hosting?: () => readonly { readonly venue: number; readonly until: number }[];
@@ -428,7 +425,6 @@ const crewOn = (
     crowd: () => crowd!,
     ...(options.weather ? { weather: options.weather } : {}),
     ...(options.occupants ? { occupants: (venue: number) => options.occupants![venue] ?? 0 } : {}),
-    ...(options.zones ? { zones: () => options.zones! } : {}),
     ...(options.litter ? { litter: () => options.litter! } : {}),
     ...(options.booked ? { booked: options.booked } : {}),
     ...(options.hosting ? { hosting: options.hosting } : {}),
@@ -714,19 +710,6 @@ describe('a lifeguard at the pool', () => {
   });
 });
 
-// Worker 0 in zone 0, and only the one tile painted.
-const zoned = (tile: { tileX: number; tileZ: number }): StaffZones => ({
-  zoneOf: Int8Array.from([0]),
-  venueZones: new Int32Array(0),
-  tileZone: (tileX, tileZ) => (tileX === tile.tileX && tileZ === tile.tileZ ? 0 : NO_ZONE),
-});
-
-const zonedAs = (zoneOf: readonly number[], venueZones: readonly number[]): StaffZones => ({
-  zoneOf: Int8Array.from(zoneOf),
-  venueZones: Int32Array.from(venueZones),
-  tileZone: () => NO_ZONE,
-});
-
 const untilSeated = (router: StaffRouter, crowd: Crowd): boolean => {
   for (let step = 0; step < 6000; step++) {
     stepCrowd(crowd, MAX_STEP);
@@ -796,17 +779,6 @@ describe('a lifeguard on a tower', () => {
     for (let tick = 1; tick <= 10; tick++) router.tick(tick);
     expect(router.watchingBeach).toBe(true);
     expect(crowd.seat[0]).toBe(post);
-  });
-
-  it("leaves a tower outside a lifeguard's zone alone", () => {
-    const at = nodeAt(beach, 10, 12);
-    const elsewhere = crewOn(beach, [], ['lifeguard'], { zones: zoned({ tileX: 2, tileZ: 2 }) });
-    expect(elsewhere.router.step(0, at)).toBe(-1);
-    const under = crewOn(beach, [], ['lifeguard'], { zones: zoned(TOWER) });
-    expect(
-      under.router.step(0, at),
-      'the sand under the tower did not zone it',
-    ).toBeGreaterThanOrEqual(0);
   });
 
   it('prefers a pool inside the resort to the tower', () => {
@@ -1041,7 +1013,6 @@ describe('a mechanic on the beach', () => {
     dirt: readonly number[],
     options: {
       readonly litter?: Litter;
-      readonly zones?: StaffZones;
       readonly count?: number;
     } = {},
   ): { router: StaffRouter; crowd: Crowd; upkeep: Upkeep } => {
@@ -1055,7 +1026,6 @@ describe('a mechanic on the beach', () => {
       upkeep: () => upkeep,
       crowd: () => crowd!,
       ...(options.litter ? { litter: () => options.litter! } : {}),
-      ...(options.zones ? { zones: () => options.zones! } : {}),
       seed: 11,
     });
     crowd = createCrowd({
@@ -1121,20 +1091,6 @@ describe('a mechanic on the beach', () => {
     expect(crowd.z[0]!, 'left standing on the sand').toBeLessThan(12 * TILE_VOXELS);
   });
 
-  it('keeps a cleaner zoned on the beach to the sand, past worse litter on the paving', () => {
-    const litter = beachLitter(1);
-    const zones: StaffZones = {
-      ...zonedAs([0], []),
-      tileZone: (_tileX, tileZ) => (tileZ >= 12 ? 0 : NO_ZONE),
-    };
-    const { router, crowd } = beachCleanersOn([], [], { litter, zones });
-    expect(router.step(0, nodeAt(beach, 10, 8))).toBe(nodeAt(beach, 10, 9));
-    expect(router.taskOf(0).tile).toBe(sandTile);
-    walkUntil(router, crowd, () => litterAt(litter, SAND.tileX, SAND.tileZ) === 0);
-    expect(litterAt(litter, SAND.tileX, SAND.tileZ), 'never swept').toBe(0);
-    expect(litterAt(litter, 10, 5), 'swept outside the zone').toBe(1);
-  });
-
   const TIDELINE = [12, 14, 16].map((tileX) => ({ tileX, tileZ: 16 }));
   const tidelineLitter = (): Litter => {
     const litter = createLitter(20, 20);
@@ -1193,61 +1149,6 @@ describe('a mechanic on the beach', () => {
   });
 });
 
-describe('zones', () => {
-  it('keeps a zoned cleaner to the venue in its zone, past a dirtier one outside', () => {
-    const network = networkOf(street(8));
-    const venues = [shop('bakery#0', 1), shop('bar#0', 7)];
-    const zones = zonedAs([1], [0b01, 0b10]);
-    const { router } = crewOn(network, venues, ['cleaner'], { dirt: [0.1, 0.3], zones });
-    expect(router.step(0, nodeAt(network, 4))).toBe(nodeAt(network, 5));
-  });
-
-  it('lets an unzoned cleaner take the dirtiest venue anywhere, as before', () => {
-    const network = networkOf(street(8));
-    const venues = [shop('bakery#0', 1), shop('bar#0', 7)];
-    const zones = zonedAs([NO_ZONE], [0b01, 0b10]);
-    const { router } = crewOn(network, venues, ['cleaner'], { dirt: [0.1, 0.3], zones });
-    expect(router.step(0, nodeAt(network, 4))).toBe(nodeAt(network, 3));
-  });
-
-  it('keeps a zoned lifeguard to a pool in its zone, and waits when there is none', () => {
-    const network = networkOf(street(8));
-    const venues = [pool('swimming-pool#0', 1), pool('swimming-pool#1', 7)];
-    const inside = crewOn(network, venues, ['lifeguard'], {
-      occupants: [9, 0],
-      zones: zonedAs([2], [0b001, 0b100]),
-    });
-    expect(inside.router.step(0, nodeAt(network, 4))).toBe(nodeAt(network, 5));
-    const none = crewOn(network, venues, ['lifeguard'], {
-      occupants: [9, 0],
-      zones: zonedAs([3], [0b001, 0b100]),
-    });
-    expect(none.router.step(0, nodeAt(network, 4))).toBe(-1);
-  });
-
-  it('keeps a zoned animator to the stages in its zone', () => {
-    const network = networkOf(street(8));
-    const venues = [stage('kids-club#0', 1), stage('game-hall#0', 7)];
-    const zones = zonedAs([0], [0b1, 0]);
-    const { router } = crewOn(network, venues, ['animator'], { occupants: [2, 9], zones });
-    expect(router.step(0, nodeAt(network, 4))).toBe(nodeAt(network, 3));
-  });
-
-  it('keeps a zoned cleaner to the littered tiles in its zone', () => {
-    const network = networkOf(street(8));
-    const litter = littered([
-      [1, 1],
-      [6, 0.75],
-    ]);
-    const zones: StaffZones = {
-      ...zonedAs([0], []),
-      tileZone: (tileX) => (tileX >= 5 ? 0 : NO_ZONE),
-    };
-    const { router } = crewOn(network, [], ['cleaner'], { litter, zones });
-    expect(router.step(0, nodeAt(network, 3))).toBe(nodeAt(network, 4));
-  });
-});
-
 const cottage = (key: string, tileX: number): Lodging => ({
   key,
   id: key.split('#')[0]!,
@@ -1272,7 +1173,6 @@ describe('making up rooms', () => {
       readonly lodgings?: readonly Lodging[];
       readonly unmade: number[];
       readonly workers?: number;
-      readonly zones?: StaffZones;
     },
   ): { router: StaffRouter; crowd: Crowd; made: [number, number][] } => {
     const venues = parts.venues ?? [];
@@ -1296,7 +1196,6 @@ describe('making up rooms', () => {
       crowd: () => crowd!,
       beds: () => beds,
       ...(parts.lodgings ? { lodgings: parts.lodgings } : {}),
-      ...(parts.zones ? { zones: () => parts.zones! } : {}),
       seed: 11,
     });
     crowd = createCrowd({
@@ -1373,16 +1272,6 @@ describe('making up rooms', () => {
     router.step(0, nodeAt(network, 1));
     for (let tick = 1; tick <= 30; tick++) router.tick(tick);
     expect(made).toEqual([]);
-  });
-
-  it('keeps a zoned cleaner to the lodgings in its zone', () => {
-    const network = networkOf(street(8));
-    const { router } = housekeepersOn(network, {
-      lodgings: [cottage('cottage#0', 1), cottage('cottage#1', 7)],
-      unmade: [2, 6],
-      zones: { ...zonedAs([1], []), lodgingZones: Int32Array.from([0b10, 0b01]) },
-    });
-    expect(router.step(0, nodeAt(network, 4))).toBe(nodeAt(network, 3));
   });
 
   it('carries a room being made up, and its claim, through a snapshot', () => {
@@ -1693,7 +1582,6 @@ describe('orders', () => {
     parts: {
       readonly dirt?: readonly number[];
       readonly broken?: readonly (number | null)[];
-      readonly zones?: StaffZones;
     } = {},
   ) => {
     const network = networkOf(street(8));
@@ -1711,7 +1599,6 @@ describe('orders', () => {
         upkeep: () => upkeep,
         breakdowns: () => breakdowns,
         crowd: () => crowd!,
-        ...(parts.zones ? { zones: () => parts.zones! } : {}),
         seed: 11,
       });
       crowd = createCrowd({
@@ -1735,20 +1622,6 @@ describe('orders', () => {
       { role: 'cleaner', venue: 0, worker: 0, taken: true },
     ]);
     expect(router.taskOf(0)).toMatchObject({ kind: 'venue', venue: 0, ordered: true });
-  });
-
-  it('crosses into another zone only when nobody in the zone is free', () => {
-    const inZone = orderedCrew(['cleaner', 'cleaner'], {
-      dirt: [0.6, 1],
-      zones: zonedAs([0, 1], [0b01, 0b10]),
-    });
-    inZone.router.order('cleaner', { venue: 0 });
-    expect(inZone.router.step(1, nodeAt(inZone.network, 4))).not.toBe(nodeAt(inZone.network, 3));
-    expect(inZone.router.step(0, nodeAt(inZone.network, 4))).toBe(nodeAt(inZone.network, 3));
-
-    const outside = orderedCrew(['cleaner'], { dirt: [0.6, 1], zones: zonedAs([1], [0b01, 0b10]) });
-    outside.router.order('cleaner', { venue: 0 });
-    expect(outside.router.step(0, nodeAt(outside.network, 4))).toBe(nodeAt(outside.network, 3));
   });
 
   it('ends the order once the work is done', () => {

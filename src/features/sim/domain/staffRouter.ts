@@ -40,7 +40,6 @@ import {
 } from './staffRouterState';
 import { shelterOf, type Venue } from './venues';
 import { isOpenIn, weatherEffect, type Weather, type WeatherEffect } from './weather';
-import { NO_ZONE } from './zones';
 
 // In ticks (simulated minutes), drawn either way so cleaners who set off together do not finish together for ever.
 const SPELL_TICKS = { min: 15, max: 25 } as const;
@@ -130,15 +129,6 @@ const COMPASS = [
 const NOBODY = -1;
 
 const NOON = 12 * 60;
-
-export interface StaffZones {
-  readonly zoneOf: Int8Array;
-  // A bitmask per venue, from zonesOf.
-  readonly venueZones: Int32Array;
-  // The same per lodging. Omitted, a zoned cleaner makes up no room.
-  readonly lodgingZones?: Int32Array;
-  readonly tileZone: (tileX: number, tileZ: number) => number;
-}
 
 export const STAFF_TASK_KINDS = [
   'off',
@@ -251,8 +241,6 @@ export function createStaffRouter(parts: {
   readonly litterWindow?: () => TileRect | undefined;
   // Guests inside a venue, from the guests' router. Omitted, every stage and pool is as busy.
   readonly occupants?: (venue: number) => number;
-  // Late-bound: painting or hiring deals the staff afresh. Omitted, nobody is zoned.
-  readonly zones?: () => StaffZones;
   // Omitted, no lodging is ever made up.
   readonly lodgings?: readonly Lodging[];
   // Late-bound: the beds live on the guests, which a load replaces in place.
@@ -307,33 +295,6 @@ export function createStaffRouter(parts: {
   const fieldFor = (venue: number): FlowField =>
     (caches.fields[venue] ??= flowFieldFor(network, doorsFor(venues[venue]!, routes.index).nodes));
 
-  // Asked once per choice rather than per candidate: the zones are dealt afresh by every paint.
-  const zonedFor = (worker: number): StaffZones | null => {
-    const zones = parts.zones?.();
-    return zones && (zones.zoneOf[worker] ?? NO_ZONE) !== NO_ZONE ? zones : null;
-  };
-
-  const venueInZone = (worker: number): ((venue: number) => boolean) => {
-    const zones = zonedFor(worker);
-    if (!zones) return () => true;
-    const zone = zones.zoneOf[worker]!;
-    return (venue) => (((zones.venueZones[venue] ?? 0) >> zone) & 1) === 1;
-  };
-
-  const lodgingInZone = (worker: number): ((lodging: number) => boolean) => {
-    const zones = zonedFor(worker);
-    if (!zones) return () => true;
-    const zone = zones.zoneOf[worker]!;
-    return (lodging) => (((zones.lodgingZones?.[lodging] ?? 0) >> zone) & 1) === 1;
-  };
-
-  const tileInZone = (worker: number): ((tileX: number, tileZ: number) => boolean) => {
-    const zones = zonedFor(worker);
-    if (!zones) return () => true;
-    const zone = zones.zoneOf[worker]!;
-    return (tileX, tileZ) => zones.tileZone(tileX, tileZ) === zone;
-  };
-
   const claimsOf = (worker: number): Int32Array => {
     const role = staff.role[worker];
     if (role === 'animator') return claims.showBy;
@@ -351,7 +312,6 @@ export function createStaffRouter(parts: {
   // Dirtiest first, so an unreachable venue is swept once instead of every venue being swept per worker.
   const pick = (worker: number, at: number): number => {
     const passedOver = new Set<number>();
-    const inZone = venueInZone(worker);
     for (let attempt = 0; attempt < venues.length; attempt++) {
       const effect = weatherEffect(weatherNow());
       const venue = dirtiest(
@@ -359,7 +319,6 @@ export function createStaffRouter(parts: {
         (each) =>
           claims.claimedBy[each] === NOBODY &&
           !passedOver.has(each) &&
-          inZone(each) &&
           !isBrokenDown(each) &&
           // Hours are not asked: a club is best cleaned in the morning, while it is shut.
           isOpenIn(shelterOf(venues[each]!), effect),
@@ -391,15 +350,10 @@ export function createStaffRouter(parts: {
     return best;
   };
 
-  const stageFree = (
-    venue: number,
-    effect: WeatherEffect,
-    inZone: (venue: number) => boolean,
-  ): boolean => {
+  const stageFree = (venue: number, effect: WeatherEffect): boolean => {
     const place = venues[venue]!;
     return (
       (place.stage === true || place.dj === true) &&
-      inZone(venue) &&
       claims.showBy[venue] === NOBODY &&
       isUsable(venue) &&
       openNow(place, effect, tickOfDay()) &&
@@ -412,7 +366,6 @@ export function createStaffRouter(parts: {
     return -1;
   };
 
-  // Zones are ignored: a booked show beats a painted zone.
   const pickHosted = (worker: number, at: number): number => {
     for (const { venue } of parts.hosting?.() ?? []) {
       if (venue >= venues.length || claims.showBy[venue] !== NOBODY) continue;
@@ -428,8 +381,7 @@ export function createStaffRouter(parts: {
   const pickStage = (worker: number, at: number): number => {
     const effect = weatherEffect(weatherNow());
     const last = state.lastStage[worker]!;
-    const inZone = venueInZone(worker);
-    const free = (venue: number): boolean => stageFree(venue, effect, inZone) && audienceAt(venue);
+    const free = (venue: number): boolean => stageFree(venue, effect) && audienceAt(venue);
     const elsewhere = busiest(at, (venue) => venue !== last && free(venue));
     if (elsewhere >= 0 || last < 0) return claim(worker, elsewhere);
     return claim(
@@ -449,13 +401,11 @@ export function createStaffRouter(parts: {
   // before an edit comes first, or every edit would shuffle the lifeguards round the pools.
   const pickWater = (worker: number, at: number): number => {
     const effect = weatherEffect(weatherNow());
-    const inZone = venueInZone(worker);
     const unwatched = (venue: number): boolean => {
       const place = venues[venue]!;
       return (
         place.bathing === true &&
         claims.watchedBy[venue] === NOBODY &&
-        inZone(venue) &&
         !isShut(venue) &&
         openNow(place, effect, tickOfDay())
       );
@@ -487,15 +437,10 @@ export function createStaffRouter(parts: {
     const breakdowns = parts.breakdowns?.();
     if (!breakdowns) return NOBODY;
     const passedOver = new Set<number>();
-    const inZone = venueInZone(worker);
     for (let attempt = 0; attempt < venues.length; attempt++) {
       const venue = brokenFirst(
         breakdowns,
-        (each) =>
-          each < venues.length &&
-          claims.repairBy[each] === NOBODY &&
-          !passedOver.has(each) &&
-          inZone(each),
+        (each) => each < venues.length && claims.repairBy[each] === NOBODY && !passedOver.has(each),
       );
       if (venue < 0) return NOBODY;
       if (claimReachable(worker, venue, at)) return venue;
@@ -540,11 +485,10 @@ export function createStaffRouter(parts: {
   const pickRoom = (worker: number, at: number): number => {
     const beds = parts.beds?.();
     if (!beds) return NOBODY;
-    const inZone = lodgingInZone(worker);
     let best = NOBODY;
     let most = 0;
     for (let lodging = 0; lodging < lodgings.length; lodging++) {
-      if (claims.roomBy[lodging] !== NOBODY || !inZone(lodging)) continue;
+      if (claims.roomBy[lodging] !== NOBODY) continue;
       const unmade = beds.unmadeAt(lodging);
       if (unmade <= most || roomFieldFor(lodging).next[at]! < 0) continue;
       best = lodging;
@@ -703,7 +647,6 @@ export function createStaffRouter(parts: {
   const pickTile = (worker: number, at: number, litter: Litter): number => {
     const taken = tileClaims(litter);
     const passedOver = new Set<number>();
-    const inZone = tileInZone(worker);
     const rounds = sandRoundsOf(worker);
     const onTheirSand = (tile: number): boolean =>
       nodeOnTile(litter, tile) < 0 && onTheBeach(litter, tile)
@@ -712,11 +655,7 @@ export function createStaffRouter(parts: {
     for (let attempt = 0; attempt < MAX_TILE_TRIES; attempt++) {
       const tile = mostLittered(
         litter,
-        (each) =>
-          taken[each] === NOBODY &&
-          !passedOver.has(each) &&
-          inZone(each % litter.tilesX, Math.floor(each / litter.tilesX)) &&
-          onTheirSand(each),
+        (each) => taken[each] === NOBODY && !passedOver.has(each) && onTheirSand(each),
         PIECE,
         parts.litterWindow?.(),
       );
@@ -727,22 +666,20 @@ export function createStaffRouter(parts: {
     return NOBODY;
   };
 
-  const sweepableOnSand = (worker: number, litter: Litter, tile: number): boolean =>
+  const sweepableOnSand = (litter: Litter, tile: number): boolean =>
     litter.level[tile]! > 0 &&
     tileClaims(litter)[tile] === NOBODY &&
-    tileInZone(worker)(tile % litter.tilesX, Math.floor(tile / litter.tilesX)) &&
     nodeOnTile(litter, tile) < 0 &&
     onTheBeach(litter, tile);
 
   // Only over open sand in a straight line, so the round never needs a route of its own.
   const nextOnSand = (
-    worker: number,
     litter: Litter,
     swept: number,
     from: SandPoint,
   ): { readonly tile: number; readonly spot: SandPoint } | null => {
     for (const tile of tilesAround(litter, swept, SAND_ROUND_TILES)) {
-      if (tile === swept || !sweepableOnSand(worker, litter, tile)) continue;
+      if (tile === swept || !sweepableOnSand(litter, tile)) continue;
       const spot = feetOf(tileCentre(litter, tile)).find((foot) =>
         walkableOverSand(network, from, foot),
       );
@@ -760,7 +697,7 @@ export function createStaffRouter(parts: {
   ): boolean => {
     if (!isOnDuty(worker) || state.goingHome[worker] === 1) return false;
     const from = route.waypoints.at(-1)!;
-    const next = nextOnSand(worker, litter, swept, from);
+    const next = nextOnSand(litter, swept, from);
     if (!next) return false;
     claimTile(worker, litter, next.tile);
     const hop = Math.hypot(next.spot.x - from.x, next.spot.z - from.z);
@@ -841,13 +778,9 @@ export function createStaffRouter(parts: {
     return overSand;
   };
 
-  // By the tile under the seat, so painting the sand under a tower zones it.
   const pickTower = (worker: number, at: number): number => {
-    const inZone = tileInZone(worker);
     for (const seat of network.posts) {
       if (claims.towerBy.has(seat)) continue;
-      const spot = network.seats[seat]!;
-      if (!inZone(Math.floor(spot.x / TILE_VOXELS), Math.floor(spot.z / TILE_VOXELS))) continue;
       const route = towerRoutesFor(seat).find((each) => nodeFieldFor(each.gate).next[at]! >= 0);
       if (!route) continue;
       claims.towerBy.set(seat, worker);
@@ -1254,12 +1187,6 @@ export function createStaffRouter(parts: {
   const orderHops = (order: OpenOrder, at: number): number =>
     order.venue >= 0 ? venueHops(order.venue, at) : tileHops(order.tile, at);
 
-  const orderInZone = (worker: number, order: OpenOrder): boolean => {
-    if (order.venue >= 0) return venueInZone(worker)(order.venue);
-    const tilesX = parts.litter?.().tilesX ?? 1;
-    return tileInZone(worker)(order.tile % tilesX, Math.floor(order.tile / tilesX));
-  };
-
   // Hops from where the worker is walking to; -1 for anybody off the paving or cut off from it.
   const hopsTo = (order: OpenOrder, worker: number): number => {
     const at = parts.crowd().node[worker] ?? NOBODY;
@@ -1267,23 +1194,12 @@ export function createStaffRouter(parts: {
     return orderHops(order, at);
   };
 
-  const candidates = (order: OpenOrder, except: number): number[] => {
-    const free: number[] = [];
-    for (let worker = 0; worker < staff.count; worker++) {
-      if (worker === except || staff.role[worker] !== order.role || !isFree(worker)) continue;
-      if (hopsTo(order, worker) >= 0) free.push(worker);
-    }
-    return free;
-  };
-
-  // The nearest free worker of the role, from the zone the target is in if anybody there is.
   const nearestFor = (order: OpenOrder): number => {
-    const free = candidates(order, NOBODY);
-    const zoned = free.filter((worker) => orderInZone(worker, order));
-    const pool = zoned.length > 0 ? zoned : free;
     let best = NOBODY;
-    for (const worker of pool) {
-      if (best < 0 || hopsTo(order, worker) < hopsTo(order, best)) best = worker;
+    for (let worker = 0; worker < staff.count; worker++) {
+      if (staff.role[worker] !== order.role || !isFree(worker)) continue;
+      const hops = hopsTo(order, worker);
+      if (hops >= 0 && (best < 0 || hops < hopsTo(order, best))) best = worker;
     }
     return best;
   };
@@ -1330,13 +1246,10 @@ export function createStaffRouter(parts: {
     return claimed;
   };
 
-  // A worker outside the target's zone waits while somebody inside it is free to go.
   const mayTake = (worker: number, at: number, order: OpenOrder): boolean => {
     if (order.taken || order.role !== staff.role[worker]) return false;
     if (order.worker >= 0) return order.worker === worker;
-    if (orderHops(order, at) < 0) return false;
-    if (orderInZone(worker, order)) return true;
-    return !candidates(order, worker).some((other) => orderInZone(other, order));
+    return orderHops(order, at) >= 0;
   };
 
   // Before any choice of their own, and only by a worker with nothing on hand. With no order open

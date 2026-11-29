@@ -12,7 +12,7 @@ import { PhotoWallPanel } from './PhotoWallPanel';
 import { GuestsPanel } from './GuestsPanel';
 import { HudError } from './HudError';
 import { Tabs, tabIdOf } from '../../../shared/components/Tabs';
-import type { HireControls } from './HireButton';
+import type { StaffUpControls } from './StaffUpButton';
 import { HudWindow, type HudWindowFrame } from './HudWindow';
 import { InspectPanel } from './InspectPanel';
 import type { RenovationControls } from './RenovateAction';
@@ -65,7 +65,7 @@ import { starsTrend } from '../../sim/domain/dayReport';
 import type { GameMode, Ledger } from '../../sim/domain/ledger';
 import type { SeasonReport } from '../../sim/domain/season';
 import type { LandView } from '../../land/domain/landRights';
-import { hireOffer } from '../domain/hireOffer';
+import { staffUpOffer } from '../domain/staffUpOffer';
 import { markersOf, type OrderSpot } from '../domain/markers';
 import type { SignSpot } from '../domain/signs';
 import type { UpdateAction } from '../domain/news';
@@ -160,10 +160,10 @@ const FRAMED = WINDOW_IDS.filter((id): id is Framed => id !== 'inspect');
 
 const modeOf = (ledger: Ledger | null): GameMode | null => ledger?.mode ?? null;
 
-// Read at render, so a toast raised before the hire offers nothing once the role is enough.
-const hireControls = (props: HudView): HireControls => ({
-  offerFor: (advice) => hireOffer(advice, props.stats?.staff ?? null),
-  onHire: (offer) => props.resort.setHiring(offer.role, offer.count),
+// Read at render, so a toast raised before a step up offers nothing once staffing is generous.
+const staffUpControls = (props: HudView): StaffUpControls => ({
+  offerFor: (advice) => staffUpOffer(advice, props.stats?.staff.staffing ?? null),
+  onStaffUp: (offer) => props.resort.setStaffing(offer.level),
 });
 
 const renovationControls = (props: HudView): RenovationControls => ({
@@ -217,7 +217,7 @@ const CONTENT: { readonly [panel in Panel]: (props: HudView) => ReactNode } = {
     <AdvicePanel
       advice={props.advice}
       onShowOnPlot={props.onShowOnPlot}
-      hire={hireControls(props)}
+      staffUp={staffUpControls(props)}
       onOpenPage={(page) => props.windows.show(page, true)}
     />
   ),
@@ -251,7 +251,11 @@ const CONTENT: { readonly [panel in Panel]: (props: HudView) => ReactNode } = {
   ),
   guests: (props) => <GuestsPanel voices={props.voices} />,
   staff: ({ stats, status, resort }) => (
-    <StaffPanel staff={stats?.staff ?? null} tally={status?.staff} onHire={resort.setHiring} />
+    <StaffPanel
+      staff={stats?.staff ?? null}
+      tally={status?.staff}
+      onStaffing={resort.setStaffing}
+    />
   ),
   events: ({ programme }) => <ProgrammePanel programme={programme} />,
   bookings: ({ bookings }) => <BookingsPanel bookings={bookings} />,
@@ -421,7 +425,7 @@ function Inspector(props: HudView) {
       onShow={props.inspector.showSelected}
       onFollow={props.guestView.follow}
       onSend={props.inspector.send}
-      hire={hireControls(props)}
+      staffUp={staffUpControls(props)}
       onRenameVenue={props.inspector.renameVenue}
       renovation={renovationControls(props)}
       onOpenProgramme={(key) => {
@@ -619,7 +623,7 @@ export function Hud({ hud, nodes, controls, placement, inspector, chrome }: HudP
           history: props.history.history,
           mode: modeOf(props.ledger),
           onShowOnPlot: props.onShowOnPlot,
-          hire: hireControls(props),
+          staffUp: staffUpControls(props),
           onOpenPage: (page) => props.windows.show(page, true),
           onOpenReport: (day) => openReport(props, day),
           onOpenBookings: () => props.windows.show('bookings', true),

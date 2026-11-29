@@ -7,7 +7,7 @@ import type { Advice } from '../../sim/domain/advice';
 import type { DayReport } from '../../sim/domain/dayReport';
 import type { Ledger } from '../../sim/domain/ledger';
 import type { SimSpeed } from '../../sim/domain/simClock';
-import type { StaffRole } from '../../sim/domain/staff';
+import type { StaffingLevel } from '../../sim/domain/staff';
 import type { Weather } from '../../sim/domain/weather';
 import type { ShadowQuality } from '../../rendering/domain/sunShadows';
 import type { Cue } from '../../sound/domain/cues';
@@ -113,7 +113,7 @@ export interface ResortControls {
   rename(name: string): void;
   setOpen(open: boolean): void;
   openSeason(): void;
-  setHiring(role: StaffRole, count: number | null): void;
+  setStaffing(level: StaffingLevel): void;
   // null puts the family back at list price.
   setPrice(family: string, factor: number | null): void;
   // True once the new resort stands; false if it could not be built.

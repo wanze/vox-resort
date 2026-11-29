@@ -1,7 +1,6 @@
 import type { Group } from 'three/webgpu';
 import { buildGroundQuads } from '../../rendering/adapters/groundQuads';
-import { rampInto, zoneColourInto } from '../domain/ramp';
-import { NO_ZONE } from '../../sim/domain/zones';
+import { rampInto } from '../domain/ramp';
 import { TILE_VOXELS } from '../../../../voxel-gen/voxelgen.ts';
 
 // Just above the blob shadows' 2.05, so a tile is tinted over its shadow rather than under it.
@@ -26,8 +25,6 @@ export interface OverlayField {
   // One quad per tile, at a node's height; the list is rebuilt on an edit.
   place(tiles: readonly OverlayTile[]): void;
   paint(values: Float32Array | null): void;
-  // Categorical where paint is a ramp; a slot whose node is unzoned is hidden.
-  paintZones(zoneOfNode: Int8Array | null): void;
   dispose(): void;
 }
 
@@ -90,11 +87,6 @@ export function buildOverlayField(): OverlayField {
     },
     paint(values) {
       paintSlots(values !== null, (node) => rampInto(values![node] ?? Number.NaN, colour));
-    },
-    paintZones(zoneOfNode) {
-      paintSlots(zoneOfNode !== null, (node) =>
-        zoneColourInto(zoneOfNode![node] ?? NO_ZONE, colour),
-      );
     },
     dispose: quads.dispose,
   };

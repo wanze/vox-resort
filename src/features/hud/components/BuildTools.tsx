@@ -1,9 +1,8 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import {
   armedBrush,
   armedLand,
   armedRemove,
-  armedZone,
   BULLDOZER,
   type BuildTool,
 } from '../../build/domain/buildTool';
@@ -11,9 +10,7 @@ import { TERRAIN_BRUSHES, type TerrainBrush } from '../../build/domain/terrainBr
 import { TOOL_ART, type ToolArtKey } from '../../build/domain/toolArt';
 import { LAND_TOOL, landToolLabel } from '../../land/components/landTool';
 import type { LandView } from '../../land/domain/landRights';
-import { NO_ZONE } from '../../sim/domain/zones';
 import type { PreviewLookup } from './BuildPalette';
-import { ZONE_BRUSHES } from './zoneWords';
 
 export interface BuildToolsProps {
   readonly tool: BuildTool | null;
@@ -84,20 +81,10 @@ function ToolGroup({ title, children }: { readonly title: string; readonly child
   );
 }
 
-// Zones re-arms the zone painted last, so a player touching up one area keeps its colour.
-function useLastZone(zone: number | null): number {
-  const [lastZone, setLastZone] = useState(0);
-  const painted = zone ?? NO_ZONE;
-  if (painted !== NO_ZONE && painted !== lastZone) setLastZone(painted);
-  return lastZone;
-}
-
 export function BuildTools({ tool, onToolChange, land, preview }: BuildToolsProps) {
   const brush = armedBrush(tool);
-  const zone = armedZone(tool);
   const removing = armedRemove(tool);
   const claiming = armedLand(tool);
-  const lastZone = useLastZone(zone);
   const toggle = (pressed: boolean, next: BuildTool) => (): void =>
     onToolChange(pressed ? null : next);
 
@@ -124,18 +111,6 @@ export function BuildTools({ tool, onToolChange, land, preview }: BuildToolsProp
         </ToolGroup>
       ))}
       <ToolGroup title="Plot">
-        <ToolButton
-          label="Zones"
-          title="Zones — paint where staff work"
-          pressed={zone !== null}
-          onPress={toggle(zone !== null, { kind: 'zone', zone: lastZone })}
-        >
-          <span className="hud-build-tool-zones">
-            {ZONE_BRUSHES.filter((each) => each.colour).map((each) => (
-              <span key={each.zone} style={{ background: each.colour }} />
-            ))}
-          </span>
-        </ToolButton>
         <ToolButton
           label={BULLDOZER.label}
           title={`${BULLDOZER.label} — ${BULLDOZER.hint}, drag to clear a run`}

@@ -8,7 +8,7 @@ import type { Rating } from './rating';
 import type { Review } from './reviews';
 import { SEASONS_KEPT, type Season, type SeasonReport, type SeasonTally } from './season';
 import { SIM_SPEEDS } from './simClock';
-import type { Hiring } from './staff';
+import { STAFFING_LEVELS } from './staff';
 import { THOUGHT_KINDS, widenThoughts, type ThoughtTally } from './thoughts';
 import { PHOTO_KINDS } from './views';
 import { WEATHERS } from './weather';
@@ -283,13 +283,6 @@ const ledgerSchema = z.object({
   mode: z.enum(['sandbox', 'tycoon']),
 }) satisfies z.ZodType<Ledger>;
 
-const hiringSchema = z.object({
-  cleaner: count.nullable(),
-  lifeguard: count.nullable(),
-  animator: count.nullable(),
-  mechanic: count.nullable(),
-}) satisfies z.ZodType<Hiring>;
-
 // By tier, so a save keeps what it reached if the tiers are ever retuned.
 const prestigeSchema = z.object({
   tiers: z.array(z.number()),
@@ -323,7 +316,8 @@ export const resortSnapshotSchema = z.object({
   arrivals: z.object({ planned: count, admitted: count, random: z.number().int() }),
   open: z.boolean(),
   beds: bedsSchema,
-  hiring: hiringSchema,
+  // Saves from before the level hired per role and painted zones, both dropped on load.
+  staffing: z.enum(STAFFING_LEVELS).optional().default('normal'),
   // Absent in saves from before staff went home at night, whose staff all work on.
   staffOff: uint8.exactOptional(),
   // Saves from before prices were set charge list price.
@@ -346,7 +340,6 @@ export const resortSnapshotSchema = z.object({
     .array(z.tuple([z.string(), z.number().int()]))
     .optional()
     .default([]),
-  zones: int8,
   // Absent in saves from before photos, which load with nobody having taken one.
   photos: z.object({ lastAt: int32, heat: float32 }).exactOptional(),
   // Absent in saves from before seasons, which are cut into seasons by their day on load.

@@ -57,7 +57,7 @@ import {
 import { restoreResort } from '../features/sim/domain/resortState';
 import { type GameSnapshot } from '../features/saves/domain/snapshot';
 import { createResortPreparer } from '../features/resort-prep/adapters/resortPreparer';
-import { armedLand, armedZone, type BuildTool } from '../features/build/domain/buildTool';
+import { armedLand, type BuildTool } from '../features/build/domain/buildTool';
 import { type LandPointerOptions } from '../features/build/adapters/landPointer';
 import type { TileOccupancy } from '../features/build/domain/tileOccupancy';
 import { createTileOccupancy, showsGround } from '../features/build/domain/tileOccupancy';
@@ -80,13 +80,7 @@ import { carryBreakdowns, isBroken } from '../features/sim/domain/breakdowns';
 import { litterSummary, pruneLitter, type Litter } from '../features/sim/domain/litter';
 import { loudest } from '../features/sim/domain/thoughts';
 import { recentBookings, type PhotoSpot } from '../features/sim/domain/dayReport';
-import {
-  hire,
-  shortOf,
-  STAFF_ROLES,
-  unwatched,
-  type StaffRole,
-} from '../features/sim/domain/staff';
+import { STAFF_ROLES, unwatched, type StaffingLevel } from '../features/sim/domain/staff';
 import { canAfford, record, type GameMode, type Ledger } from '../features/sim/domain/ledger';
 import {
   createStaffTask,
@@ -94,7 +88,6 @@ import {
   type OrderRole,
   type StaffTask,
 } from '../features/sim/domain/staffRouter';
-import { staffByZone, zoneAt, type Zones } from '../features/sim/domain/zones';
 import { CHECK_IN_TICK } from '../features/sim/domain/checkIn';
 import { beachVenueFor, withBeach } from '../features/sim/domain/beach';
 import { relabelled, shelterOf, type Venue } from '../features/sim/domain/venues';
@@ -116,7 +109,6 @@ import {
   knowPaving,
   litterWindowOf,
   pavingIndexOf,
-  rezone,
   offTonight,
   rosterNow,
   staffTheResort,
@@ -588,7 +580,7 @@ export interface Showcase {
   // order, stopping at the first the balance cannot pay for.
   renovate(keys: readonly string[]): void;
   cancelRenovation(key: string): void;
-  setHiring(role: StaffRole, count: number | null): void;
+  setStaffing(level: StaffingLevel): void;
   setPrice(family: string, factor: number | null): void;
   setCameraMode(mode: CameraMode): void;
   setIsoDirection(direction: CompassDirection): void;
@@ -1700,8 +1692,7 @@ function sceneStats(parts: {
       working: parts.resort.staffRouter.workingCount,
       roster: parts.resort.roster,
       recommended: parts.resort.recommended,
-      hiring: parts.resort.hiring,
-      zones: staffByZone(parts.resort.staffPool.role, parts.resort.zoneOf),
+      staffing: parts.resort.staffing,
     },
     cleanliness: meanCleanliness(parts.resort.upkeep, parts.resort.venues.length),
     rating: parts.resort.rating.stars,
@@ -1813,11 +1804,6 @@ function sandOverlayTilesOf(network: WalkNetwork, shore: Shore | null): OverlayT
     z: (tileZ + 0.5) * TILE_VOXELS,
     node: network.nodes.length + k,
   }));
-}
-
-function zonesOfSlots(zones: Zones, network: WalkNetwork, shore: Shore | null): Int8Array {
-  const slots = [...network.nodes, ...sandSlotsOf(network, shore)];
-  return Int8Array.from(slots, (tile) => zoneAt(zones, tile.tileX, tile.tileZ));
 }
 
 // Per graph, which an edit replaces along with the venues, so a sweep is kept until the next
@@ -2103,7 +2089,6 @@ function factsNow(
     crowded: worstCrowded(resort.pathCrowds, resort.crowd.crowd.network),
     broken: brokenOn(resort, now),
     stormHits: new Set(recentStormHits(resort.stormHits, now).keys()),
-    shortStaffed: shortOf(resort.hiring, resort.recommended),
     hurt: hurtCount(resort),
     depots: resort.depots.length,
     cleanersOnDuty: resort.staffPool.role.filter(
@@ -2575,7 +2560,6 @@ function restoreGame(resort: Resort, saved: GameSnapshot, clock: Clock): void {
   relabelVenues(resort);
   // Before the staff router's restore, which reads the duty.
   Object.assign(resort, rosterNow(resort));
-  rezone(resort);
   resort.router.restore(saved.router);
   resort.staffRouter.restore(saved.staffRouter);
   const { count } = resort.guests;
@@ -3097,12 +3081,6 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
       lifecycle.groundEdited();
       options.onDirty?.();
     },
-    onZonesChange: () => {
-      rezone(current());
-      paintOverlay();
-      counted = true;
-      options.onDirty?.();
-    },
     onCancel: () => {
       selectTool(null);
       options.onToolChange?.(null);
@@ -3175,15 +3153,10 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
   let armedTool: BuildTool | null = null;
   const selectTool = (tool: BuildTool | null): void => {
     guestView.toolPicked(tool);
-    const wasZoning = armedZone(armedTool) !== null;
-    const zoning = armedZone(tool) !== null;
     const wasBuying = armedLand(armedTool);
     armedTool = tool;
     build.select(tool);
     landToolChanged(wasBuying, armedLand(tool));
-    // Arming puts any map away; disarming brings none back, the player picks it again.
-    if (zoning && !wasZoning) overlayKind = null;
-    if (zoning !== wasZoning) paintOverlay();
   };
 
   const selection = createSelectionController({
@@ -3337,17 +3310,14 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
     return network;
   };
 
-  // The zone view wins while the zone brush is armed: both are drawn on the same tiles.
   const paintOverlay = (): void => {
     const resort = current();
-    const zoning = armedZone(armedTool) !== null;
-    if (overlayKind === null && !zoning) {
+    if (overlayKind === null) {
       resort.overlay.paint(null);
       return;
     }
-    const network = placeOverlay(resort);
-    if (zoning) resort.overlay.paintZones(zonesOfSlots(resort.zones, network, resort.shore));
-    else resort.overlay.paint(overlayValues(resort, overlayKind!));
+    placeOverlay(resort);
+    resort.overlay.paint(overlayValues(resort, overlayKind));
   };
 
   let seasonShown: SeasonView | null = null;
@@ -3855,9 +3825,9 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
     cancelRenovation(key) {
       if (cancelRenovation(current(), key)) worksChanged();
     },
-    setHiring(role, count) {
+    setStaffing(level) {
       const resort = current();
-      resort.hiring = hire(resort.hiring, role, count);
+      resort.staffing = level;
       staffTheResort(resort);
       options.onDirty?.();
       hud.publish({ stats: statsNow(), advice: advise(), programme: programmeNow() });

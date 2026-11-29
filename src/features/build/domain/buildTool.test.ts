@@ -1,19 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import {
-  armedBrush,
-  armedLand,
-  armedObject,
-  armedRemove,
-  armedZone,
-  type BuildTool,
-} from './buildTool';
-import { NO_ZONE } from '../../sim/domain/zones';
+import { armedBrush, armedLand, armedObject, armedRemove, type BuildTool } from './buildTool';
 
 const OBJECT: BuildTool = { kind: 'object', id: 'cottage' };
 const BRUSH: BuildTool = { kind: 'terrain', brush: 'raise' };
 const REMOVE: BuildTool = { kind: 'remove' };
-const ZONE: BuildTool = { kind: 'zone', zone: 2 };
-const ERASER: BuildTool = { kind: 'zone', zone: NO_ZONE };
 const LAND: BuildTool = { kind: 'land' };
 
 describe('armedRemove', () => {
@@ -34,26 +24,10 @@ describe('the bulldozer disarms the other two', () => {
   });
 });
 
-describe('armedZone', () => {
-  it('is armed by a zone brush, the eraser included, and by nothing else', () => {
-    expect([ZONE, ERASER, OBJECT, BRUSH, REMOVE, null].map(armedZone)).toEqual([
-      2,
-      NO_ZONE,
-      null,
-      null,
-      null,
-      null,
-    ]);
-    expect(armedBrush(ZONE)).toBeNull();
-    expect(armedRemove(ZONE)).toBe(false);
-  });
-});
-
 describe('armedLand', () => {
   it('is armed by the land tool and by nothing else', () => {
-    expect([LAND, REMOVE, OBJECT, BRUSH, ZONE, null].map(armedLand)).toEqual([
+    expect([LAND, REMOVE, OBJECT, BRUSH, null].map(armedLand)).toEqual([
       true,
-      false,
       false,
       false,
       false,

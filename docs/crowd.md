@@ -46,7 +46,7 @@ Guests, staff, boats and balloons, and the simulation behind them.
 - **Observers don't steer.** Advice, thoughts, reviews and overlays only report
   what the sim already decided. If a rule needs a change in `chooseVenue` or
   `occupancy`, that's a bug there.
-- **Features off means unchanged.** No zones, no orders, no events booked and no
+- **Features off means unchanged.** No orders, no events booked and no
   wheelchair users each behave exactly as before the feature existed.
 
 ## Walk network
@@ -301,7 +301,7 @@ model. Nothing on sand is paved, so beach buildings are reached over it.
   three at the water sports hut take two jet skis and four take the banana. A
   fleet with `tows` pulls a towed craft on a 14-voxel rope behind each craft
   (`towAlong`), held like a trailer, so it cuts inside its tug's turns.
-- **Water sports** (`water-sports`) is `bathing`: auto hiring adds a lifeguard
+- **Water sports** (`water-sports`) is `bathing`: the roster adds a lifeguard
   for its watch chair, and every visit risks a mishap, a tenth as likely
   watched. It breaks every 30 visits on average and leaves its visitors wet
   (hygiene -0.2), which sends them to the beach shower.
@@ -481,7 +481,7 @@ lists the earlier editions; one opened there steps to the editions beside it.
 each taking a `ResortFacts` literal. Rules include `closed`, `no-entrance`,
 `no-reception`, `no-beds`, `unserved-need`, `full-lines`, `unreachable`,
 `not-step-free`, `broken`, `hurt`, `littered`, `far-from-home`, `unvisited`,
-`weather-closed`, `unwatched`, `short-staffed`, `unmade`, `no-depot`,
+`weather-closed`, `unwatched`, `unmade`, `no-depot`,
 `no-events`, `no-welcome`, `smelly` and `noisy`: one line per venue whose
 worst smell or noise is past `HEARD_FROM`, louder the more it is felt,
 `noisy-night`: one line per lodging whose last night was past
@@ -542,15 +542,13 @@ same `crowd.ts`. A resort meshes a fixed pool (`STAFF_CAPS`); the roster
 - **Staff house** (`staff-house`): a depot declared on the art. Staff clock on
   and off there; cleaners restock there every four spells. Without one, the
   entrance serves.
-- **Hiring**: every role defaults to Auto (the plot's recommendation). A role
-  set by hand in the Staff window keeps its number through edits. Below the
-  recommendation, advice says `short-staffed`, with a Hire button that tops the
-  role up. While a hand-set role is short, a place's own staff problem
-  (`unwatched`, `broken`, `dirty`, `unmade`) offers "Hire <role>", which adds
-  one (`hireOffer.ts`), in the advice, its toast and the inspector.
-- **Zones** (`zones.ts`, up to 4): painted tiles that restrict where staff work.
-  Staff are dealt round-robin over zones holding a workplace for their role. A
-  role with no zoned workplace works the whole plot.
+- **Staffing level**: one resort-wide level, `lean`, `normal` (the default) or
+  `generous`, set in the Staff window and saved. `rosterOf` scales each role's
+  recommendation by 0.7, 1 or 1.3, rounded and capped; a role the plot wants
+  keeps at least one when lean and gets at least one more when generous. Below
+  `generous`, a place's own staff problem (`unwatched`, `broken`, `dirty`,
+  `smelly`, `unmade`) offers "Staff up", which raises the level one step
+  (`staffUpOffer.ts`), in the advice, its toast and the inspector.
 - **Lifeguards**: the busiest open, unwatched `bathing` venue first, reached
   over the sand when it has no door on the paving (water sports); a tower only
   with no venue left. An edit sends each back to the water they watched before.

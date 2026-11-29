@@ -45,14 +45,8 @@ import { isCompact, type LayoutMode } from '../features/hud/domain/layoutMode';
 import type { PhotoControls } from '../features/photo/components/photoControls';
 import type { SharedResort } from '../features/sharing/domain/sharedResort';
 import { mountShowcase, type Showcase } from './showcase';
-import {
-  armedLand,
-  armedZone,
-  type BuildTool,
-  type StylePick,
-} from '../features/build/domain/buildTool';
+import { armedLand, type BuildTool, type StylePick } from '../features/build/domain/buildTool';
 import type { LandView } from '../features/land/domain/landRights';
-import type { OverlayKind } from '../features/overlays/domain/overlays';
 import { armWithMemory } from '../features/build/domain/stylePick';
 import type { GameSnapshot } from '../features/saves/domain/snapshot';
 import type { SimSpeed } from '../features/sim/domain/simClock';
@@ -81,10 +75,7 @@ const OPENS_ON_WELCOME = parseBenchConfig(globalThis.location?.search ?? '') ===
 // Serialised so StrictMode's double-invoked effect never puts two renderers on the same canvas.
 let lifecycle: Promise<void> = Promise.resolve();
 
-function useBuildTool(
-  showcase: RefObject<Showcase | null>,
-  setOverlay: (kind: OverlayKind | null) => void,
-) {
+function useBuildTool(showcase: RefObject<Showcase | null>) {
   // So a tool picked while the catalogue is still meshing is armed once the scene exists.
   const pending = useRef<BuildTool | null>(null);
   const [tool, setTool] = useState<BuildTool | null>(null);
@@ -97,10 +88,8 @@ function useBuildTool(
       pending.current = armed.tool;
       setTool(armed.tool);
       showcase.current?.selectTool(armed.tool);
-      // The showcase puts the map away itself; this keeps the map picker saying so.
-      if (armedZone(armed.tool) !== null) setOverlay(null);
     },
-    [showcase, setOverlay],
+    [showcase],
   );
   return { tool, select, pending };
 }
@@ -446,11 +435,7 @@ export function App() {
   const [hud] = useState(createHudStore);
   const [error, setError] = useState<string | null>(null);
   const mapOverlay = useOverlay(showcaseRef);
-  const {
-    tool,
-    select: selectTool,
-    pending: toolRef,
-  } = useBuildTool(showcaseRef, mapOverlay.setOverlay);
+  const { tool, select: selectTool, pending: toolRef } = useBuildTool(showcaseRef);
   const {
     camera,
     clock,

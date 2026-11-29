@@ -103,13 +103,7 @@ export const SAMPLE_STAFF: ShowcaseStats['staff'] = {
   working: 2,
   roster: { cleaner: 2, lifeguard: 1, animator: 2, mechanic: 0 },
   recommended: { cleaner: 3, lifeguard: 1, animator: 1, mechanic: 1 },
-  hiring: { cleaner: null, lifeguard: 1, animator: null, mechanic: null },
-  zones: [
-    { cleaner: 1, lifeguard: 0, animator: 0, mechanic: 0 },
-    { cleaner: 1, lifeguard: 1, animator: 0, mechanic: 0 },
-    { cleaner: 0, lifeguard: 0, animator: 0, mechanic: 0 },
-    { cleaner: 0, lifeguard: 0, animator: 0, mechanic: 0 },
-  ],
+  staffing: 'lean',
 };
 
 export const SAMPLE_TALLY = STAFF_TALLY;

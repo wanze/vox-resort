@@ -3,8 +3,6 @@ import { BuildGrid, BuildGroup, type BuildGridProps } from './BuildGroup';
 import { BuildPaletteHead, type ArmedDetail } from './BuildPaletteHead';
 import { BuildTools } from './BuildTools';
 import { Tabs, tabIdOf } from '../../../shared/components/Tabs';
-import { ZoneChips } from './ZoneChips';
-import { zoneLabel } from './zoneWords';
 import {
   objectTypeById,
   objectTypeGroups,
@@ -18,7 +16,6 @@ import {
   armedLand,
   armedObject,
   armedRemove,
-  armedZone,
   BULLDOZER,
   type BuildTool,
 } from '../../build/domain/buildTool';
@@ -44,8 +41,6 @@ export function armedLabel(tool: BuildTool | null, land: LandView | null): strin
   if (named) return named;
   const id = armedObject(tool);
   if (id) return objectTypeById(id).label;
-  const zone = armedZone(tool);
-  if (zone !== null) return zoneLabel(zone);
   return brushLabel(armedBrush(tool));
 }
 
@@ -168,7 +163,6 @@ export function BuildPalette({
         onStyle={(style) => styles && onToolChange({ kind: 'object', id: styles.family, style })}
       />
       <BuildTools tool={tool} onToolChange={onToolChange} land={land} preview={preview} />
-      <ZoneChips tool={tool} onToolChange={onToolChange} />
       <Catalogue
         groups={groups}
         shown={shown}

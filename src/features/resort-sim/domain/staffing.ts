@@ -1,24 +1,20 @@
-import { TILE_VOXELS } from '../../catalog/domain/objectTypes';
 import { type Crowd, holdAt, putOnPlot } from '../../crowd/domain/crowd';
 import { type NodeIndex, nodeIndexFor } from '../../crowd/domain/nearestNode';
 import type { WalkNetwork } from '../../crowd/domain/walkNetwork';
 import { ownedBounds } from '../../land/domain/landRights';
 import type { TileRect } from '../../layout/domain/parkShapes';
 import { type Shore, beachTilesOf } from '../../layout/domain/shoreline';
-import { type Depot, depotForShift } from '../../sim/domain/depots';
+import { depotForShift } from '../../sim/domain/depots';
 import { doorsFor } from '../../sim/domain/doors';
-import type { Lodging } from '../../sim/domain/lodgings';
 import {
   type Roster,
   type StaffRole,
-  STAFF_ROLES,
   onDuty,
   rosterFor,
   rosterOf,
   shiftChange,
   workplacesOf,
 } from '../../sim/domain/staff';
-import type { Venue } from '../../sim/domain/venues';
 import { isBroken } from '../../sim/domain/breakdowns';
 import { openNow } from '../../sim/domain/hours';
 import {
@@ -30,15 +26,6 @@ import {
 } from '../../sim/domain/staffNight';
 import { createStaffTask } from '../../sim/domain/staffRouter';
 import { weatherEffect } from '../../sim/domain/weather';
-import {
-  NO_ZONE,
-  type Zones,
-  anyZone,
-  dealZones,
-  workplaceZones,
-  zonesIn,
-  zonesOf,
-} from '../../sim/domain/zones';
 import type { PlotFacts } from './plotFacts';
 import type { SimNow } from './simNow';
 import type { SimState } from './simState';
@@ -88,8 +75,7 @@ function enterAt(crowd: Crowd, i: number, node: number): void {
   putOnPlot(crowd, i, node);
 }
 
-// After the relocate, so the arrival node is on the graph the staff crowd now walks. Rezoned
-// before anybody clocks on, so a zoned worker starts at a depot in their zone.
+// After the relocate, so the arrival node is on the graph the staff crowd now walks.
 export function staffTheResort(resort: SimState): void {
   const { recommended, roster, duty, onShift } = rosterNow(resort);
   const workers = resort.staff.crowd;
@@ -98,7 +84,6 @@ export function staffTheResort(resort: SimState): void {
   resort.roster = roster;
   resort.duty = duty;
   resort.onShift = onShift;
-  rezone(resort);
   for (const worker of shift.leaving) resort.staffRouter.clockOff(worker);
   // No paving yet: they are owed their shift at the next edit that lays some.
   if (workers.network.edges.length === 0) return;
@@ -115,67 +100,14 @@ function clockOnNodes(resort: SimState, starting: readonly number[]): readonly n
   const network = resort.staff.crowd.network;
   const index = pavingIndexOf(network);
   const doors = resort.depots
-    .map((depot) => ({ depot, node: doorsFor(depot, index).nodes[0] ?? -1 }))
-    .filter((door) => door.node >= 0);
-  const depotZones = zonesOfPlaces(
-    resort.zones,
-    doors.map((door) => door.depot),
-    network,
-  );
+    .map((depot) => doorsFor(depot, index).nodes[0] ?? -1)
+    .filter((node) => node >= 0);
   const arrival = Math.max(0, resort.router.arrivalNode);
-  return starting.map((worker, turn) => {
-    const depot = depotForShift(turn, resort.zoneOf[worker] ?? NO_ZONE, depotZones);
-    return depot < 0 ? arrival : doors[depot]!.node;
+  return starting.map((_worker, turn) => {
+    const depot = depotForShift(turn, doors.length);
+    return depot < 0 ? arrival : doors[depot]!;
   });
 }
-
-// A zone holds a workplace for a role wherever that role's task choice could send somebody, so
-// nobody is dealt to a zone with no work for them. Cleaners sweep paving and sand and make up
-// rooms, so those count too.
-export function rezone(resort: SimState): void {
-  const { zones, venues, lodgings } = resort;
-  if (!anyZone(zones)) {
-    resort.venueZones = new Int32Array(venues.length);
-    resort.lodgingZones = new Int32Array(lodgings.length);
-    resort.zoneOf = new Int8Array(resort.staffPool.count).fill(NO_ZONE);
-    return;
-  }
-  const network = resort.staff.crowd.network;
-  resort.venueZones = zonesOfPlaces(zones, venues, network);
-  resort.lodgingZones = zonesOfPlaces(zones, lodgings, network);
-  const held = workplaceZones(zones, venues, resort.venueZones, {
-    paved: network.nodes,
-    towers: network.posts.map((seat) => tileUnder(network.seats[seat]!)),
-    beach: beachTilesFor(resort.shore),
-  });
-  held.cleaner = resort.lodgingZones.reduce((mask, each) => mask | each, held.cleaner);
-  const roles = resort.staffPool.role.map((role) => STAFF_ROLES.indexOf(role));
-  resort.zoneOf = dealZones(
-    roles,
-    resort.duty,
-    STAFF_ROLES.map((role) => zonesIn(held[role])),
-  );
-}
-
-function zonesOfPlaces(
-  zones: Zones,
-  places: readonly (Venue | Lodging | Depot)[],
-  network: WalkNetwork,
-): Int32Array {
-  const index = pavingIndexOf(network);
-  return Int32Array.from(places, (place) =>
-    zonesOf(
-      zones,
-      place,
-      doorsFor(place, index).nodes.map((node) => network.nodes[node]!),
-    ),
-  );
-}
-
-const tileUnder = (spot: { readonly x: number; readonly z: number }) => ({
-  tileX: Math.floor(spot.x / TILE_VOXELS),
-  tileZ: Math.floor(spot.z / TILE_VOXELS),
-});
 
 // Shared with a load, which sets the duty without a shift change: the saved staff crowd already
 // has everyone where the save left them.
@@ -188,7 +120,7 @@ export function rosterNow(resort: SimState): {
   const recommended = rosterFor(
     workplacesOf(resort.venues, resort.staff.crowd.network.posts, resort.lodgings),
   );
-  const roster = rosterOf(resort.hiring, recommended);
+  const roster = rosterOf(resort.staffing, recommended);
   const duty = onDuty(resort.staffPool, roster);
   return { recommended, roster, duty, onShift: onShiftOf(duty, resort.staffOff) };
 }

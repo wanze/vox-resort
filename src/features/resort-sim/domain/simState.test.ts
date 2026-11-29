@@ -10,7 +10,6 @@ import { referenceWorldOf } from '../../resort-prep/domain/referenceResort';
 import { planOfWorld } from '../../resort-prep/domain/savedWorld';
 import { snapshotResort } from '../../sim/domain/resortState';
 import { staffPool } from '../../sim/domain/staff';
-import { NO_ZONE } from '../../sim/domain/zones';
 import { plotFactsOf } from './plotFacts';
 import { createSimState } from './simState';
 
@@ -65,10 +64,6 @@ describe('createSimState on the reference resort', () => {
   it('books the welcome meeting when a stage stands', () => {
     expect(stageKeysOf(state.venues).length).toBeGreaterThan(0);
     expect(state.events.programme.bookings.some((each) => each.builtIn === 'welcome')).toBe(true);
-  });
-
-  it('deals nobody a zone when none is painted', () => {
-    expect(Array.from(state.zoneOf).every((zone) => zone === NO_ZONE)).toBe(true);
   });
 
   it('is what a save reads', () => {

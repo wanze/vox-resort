@@ -3,7 +3,6 @@ import { TILE_VOXELS } from '../../../../voxel-gen/voxelgen.ts';
 import { doorStepTile } from '../../layout/domain/doorStep';
 import type { Placement } from '../../layout/domain/resortLayout';
 import { depotForShift, depotsOn } from './depots';
-import { NO_ZONE } from './zones';
 
 const at = (key: string, id: string, tileX = 0, tileZ = 0, tiles = 1): Placement => ({
   key,
@@ -47,17 +46,8 @@ describe('depotsOn', () => {
 });
 
 describe('depotForShift', () => {
-  it('deals an unzoned shift round the depots in turn, and says -1 with none', () => {
-    const depotZones = new Int32Array(3);
-    expect([0, 1, 2, 3].map((turn) => depotForShift(turn, NO_ZONE, depotZones))).toEqual([
-      0, 1, 2, 0,
-    ]);
-    expect(depotForShift(0, NO_ZONE, new Int32Array(0))).toBe(-1);
-  });
-
-  it('keeps a zoned worker to the depots in their zone, and falls back when there is none', () => {
-    const depotZones = Int32Array.from([0b01, 0b10, 0b10]);
-    expect([0, 1, 2].map((turn) => depotForShift(turn, 1, depotZones))).toEqual([1, 2, 1]);
-    expect(depotForShift(1, 2, depotZones), 'no depot in zone 2').toBe(1);
+  it('deals a shift round the depots in turn, and says -1 with none', () => {
+    expect([0, 1, 2, 3].map((turn) => depotForShift(turn, 3))).toEqual([0, 1, 2, 0]);
+    expect(depotForShift(0, 0)).toBe(-1);
   });
 });

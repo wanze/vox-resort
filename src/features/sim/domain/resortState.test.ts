@@ -23,11 +23,9 @@ import { createPrestige, prestigeAfterDay } from './prestige';
 import { closeSeason, firstSeason, startTally, tallyDay } from './season';
 import { resortSnapshotSchema } from './resortSnapshot';
 import { restoreResort, snapshotResort, type ResortState } from './resortState';
-import { AUTO_HIRING, hire } from './staff';
 import { earn } from './takings';
 import { createDay, createThoughts, tallyInto, think } from './thoughts';
 import { createUpkeep } from './upkeep';
-import { createZones, paintZone, zoneAt } from './zones';
 
 const HOMES: readonly Home[] = [{ key: 'hotel#0', id: 'hotel', label: 'Hotel', beds: 30 }];
 const VENUES = [{ key: 'bar#0' }, { key: 'pool#0' }];
@@ -62,14 +60,13 @@ function stateFor(seed: number): ResortState {
     arrivals: createRandom(8),
     open: true,
     beds: { total: 30, taken: 0 },
-    hiring: AUTO_HIRING,
+    staffing: 'normal',
     staffOff: new Uint8Array(STAFF),
     prices: {},
     condition: new Map(),
     renovating: new Map(),
     constructing: new Map(),
     closing: new Map(),
-    zones: createZones(6, 5),
     photos: createPhotos(40, 9),
   };
 }
@@ -148,23 +145,12 @@ describe('snapshotResort', () => {
     expect(fresh.litter.version).toBe(1);
   });
 
-  it('keeps a painted zone, and bumps the version so the staff are dealt afresh', () => {
+  it('keeps the staffing level through a save', () => {
     const state = played();
-    paintZone(state.zones, 4, 3, 2);
-    const fresh = stateFor(9);
-    const grid = fresh.zones.zone;
-    restoreResort(fresh, snapshotResort(state));
-    expect(zoneAt(fresh.zones, 4, 3)).toBe(2);
-    expect(fresh.zones.zone, 'the grid was replaced').toBe(grid);
-    expect(fresh.zones.version).toBe(1);
-  });
-
-  it('keeps a hand-set role through a save', () => {
-    const state = played();
-    state.hiring = hire(AUTO_HIRING, 'cleaner', 3);
+    state.staffing = 'lean';
     const fresh = stateFor(9);
     restoreResort(fresh, snapshotResort(state));
-    expect(fresh.hiring).toEqual({ ...AUTO_HIRING, cleaner: 3 });
+    expect(fresh.staffing).toBe('lean');
   });
 
   it('keeps the staff gone home for the night through a save', () => {
@@ -211,11 +197,17 @@ describe('snapshotResort', () => {
     expect(fresh.prestige).toEqual(createPrestige());
   });
 
-  it('keeps every role on Auto through a save', () => {
+  it('brings a resort back to normal staffing from a save that hired per role and painted zones', () => {
+    const { staffing: _staffing, ...newer } = snapshotResort(played());
+    const older = {
+      ...newer,
+      hiring: { cleaner: 3, lifeguard: null, animator: null, mechanic: null },
+      zones: new Int8Array(30).fill(-1),
+    };
     const fresh = stateFor(9);
-    fresh.hiring = hire(AUTO_HIRING, 'mechanic', 2);
-    restoreResort(fresh, snapshotResort(played()));
-    expect(fresh.hiring).toEqual(AUTO_HIRING);
+    fresh.staffing = 'generous';
+    restoreResort(fresh, resortSnapshotSchema.parse(older));
+    expect(fresh.staffing).toBe('normal');
   });
 
   it('keeps the day counts and the reports of the days before', () => {

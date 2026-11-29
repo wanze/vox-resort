@@ -3,7 +3,6 @@ import type { Advice, AdviceKind } from '../../sim/domain/advice';
 import type { IconName } from '../../../shared/components/pixelIcons';
 import { markerIconOf } from '../domain/markers';
 import type { News } from '../domain/news';
-import { isStaffRole } from '../../sim/domain/staff';
 import { roleWord } from './staffWords';
 
 const NEED_NAMES: { readonly [need: string]: string } = {
@@ -46,8 +45,6 @@ const SAYS: { readonly [kind in AdviceKind]: (advice: Advice) => string } = {
   unreachable: ({ subject }) => `Nobody can reach ${subject}`,
   'not-step-free': ({ count }) =>
     `${count} ${count === 1 ? "venue can't" : "venues can't"} be reached by wheelchair`,
-  'short-staffed': ({ subject, count }) =>
-    `The plot needs ${count} more ${isStaffRole(subject) ? roleWord(subject, count) : subject}`,
   broken: ({ subject }) => `${subject} has broken down`,
   'storm-damage': ({ subject }) => `The storm battered ${subject}`,
   dirty: ({ subject }) => `${subject} is getting dirty and nobody has got to it`,
@@ -85,7 +82,6 @@ const LABELS: { readonly [kind in AdviceKind]: string } = {
   crowded: 'Crowds',
   unreachable: 'Stranded',
   'not-step-free': 'Access',
-  'short-staffed': 'Staff',
   broken: 'Repairs',
   'storm-damage': 'Storm',
   dirty: 'Upkeep',
@@ -115,7 +111,6 @@ const ICONS: { readonly [kind in AdviceKind]?: IconName } = {
   unmade: 'cleaner',
   hurt: 'first-aid',
   'unserved-need': 'demand',
-  'short-staffed': 'staff',
   'far-from-home': 'guests',
   'no-depot': 'cleaner',
   unvisited: 'people',
@@ -128,7 +123,6 @@ const ICONS: { readonly [kind in AdviceKind]?: IconName } = {
 
 // Where the fix is made, so the line can say what happened and a button can take the player there.
 const FIXED_IN: { readonly [kind in AdviceKind]?: PageId } = {
-  'short-staffed': 'staff',
   'storm-damage': 'upkeep',
   shabby: 'upkeep',
   'no-events': 'events',

@@ -1,7 +1,7 @@
 import { useCallback, useState, type RefObject } from 'react';
 import type { ResortParams } from '../features/layout/domain/resortGenerator';
 import { groundOf, type NewGame } from '../features/welcome/domain/newGame';
-import type { StaffRole } from '../features/sim/domain/staff';
+import type { StaffingLevel } from '../features/sim/domain/staff';
 import type { SharedResort } from '../features/sharing/domain/sharedResort';
 import type { Showcase } from './showcase';
 import { useMoney } from './useMoney';
@@ -83,8 +83,8 @@ export function useResortControls(
     // The showcase answers through the HUD store, so the state follows what it did.
     setOpen: useCallback((next: boolean) => showcase.current?.setOpen(next), [showcase]),
     openSeason: useCallback(() => showcase.current?.openSeason(), [showcase]),
-    setHiring: useCallback(
-      (role: StaffRole, count: number | null) => showcase.current?.setHiring(role, count),
+    setStaffing: useCallback(
+      (level: StaffingLevel) => showcase.current?.setStaffing(level),
       [showcase],
     ),
     setPrice: useCallback(

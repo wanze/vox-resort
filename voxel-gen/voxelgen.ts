@@ -1,3 +1,6 @@
+import { LEAF } from './models/foliage.ts';
+import { PALETTE } from './palette.ts';
+
 export type Color = number;
 
 // One number per voxel rather than an "x,y,z" string: making and splitting those strings
@@ -834,6 +837,8 @@ export interface ModelFacts extends Omit<VoxelModel, 'voxels' | 'canopy'> {
   readonly solidTops: readonly number[];
   // x, top, z of a flat spot high on each model tile that has one, in the model's own voxels.
   readonly perches: readonly number[];
+  // As perches, but low enough for a cat to jump to and never on leaves.
+  readonly ledges: readonly number[];
   readonly turnless: boolean;
   // Tile voxels between the edge of its footprint and the nearest of its lowest layers; 0 for a
   // model on a plate, whose plate is its foot.
@@ -907,25 +912,78 @@ const offMiddle = (at: number): number =>
 const outranks = (held: Perch | undefined, top: number, off: number): boolean =>
   held !== undefined && (held.top > top || (held.top === top && held.off <= off));
 
-// The highest level cell over each tile's roof, the one nearest its middle among equals.
-export function perchesOf(model: PerchModel): number[] {
-  if ((model.scale ?? 1) !== 1) return [];
+// The highest accepted level cell over each tile, the one nearest its middle among equals.
+function bestPerTile(
+  model: PerchModel,
+  tops: Int16Array,
+  accepts: (cell: number, top: number, tile: number) => boolean,
+  level: typeof isLevel = isLevel,
+): number[] {
   const { width, depth } = model;
-  const tops = columnTopsOf(model);
-  const roofs = solidTopsOf(model);
   const across = Math.ceil(width / TILE_VOXELS);
   const best = new Map<number, Perch>();
   for (let z = 0; z < depth; z++) {
     for (let x = 0; x < width; x++) {
-      const top = tops[z * width + x]!;
+      const cell = z * width + x;
+      const top = tops[cell]!;
       const tile = Math.floor(z / TILE_VOXELS) * across + Math.floor(x / TILE_VOXELS);
-      if (top < PERCH_LAYERS || top - roofs[tile]! > ROOF_DEPTH) continue;
+      if (!accepts(cell, top, tile)) continue;
       const off = offMiddle(x) + offMiddle(z);
-      if (!isLevel(tops, width, x, z) || outranks(best.get(tile), top, off)) continue;
+      if (!level(tops, width, x, z) || outranks(best.get(tile), top, off)) continue;
       best.set(tile, { top, off, x, z });
     }
   }
   return [...best.values()].flatMap(({ top, x, z }) => [x + 0.5, top, z + 0.5]);
+}
+
+export function perchesOf(model: PerchModel): number[] {
+  if ((model.scale ?? 1) !== 1) return [];
+  const roofs = solidTopsOf(model);
+  return bestPerTile(
+    model,
+    columnTopsOf(model),
+    (_cell, top, tile) => top >= PERCH_LAYERS && top - roofs[tile]! <= ROOF_DEPTH,
+  );
+}
+
+// A cat's jump: a stone wall, a bed's rim or a kiosk roof; lower is a plate, higher a house.
+const LEDGE_LAYERS = { low: 5, high: 16 } as const;
+
+const LEAVES: ReadonlySet<Color> = new Set([
+  ...Object.values(PALETTE.foliage),
+  ...Object.values(PALETTE.grass),
+  ...Object.values(LEAF),
+]);
+
+// A hedge or a crown gives under a cat, so a column topped with leaves is no ledge.
+function leafyColumnsOf(model: PerchModel): Uint8Array {
+  const tops = new Int16Array(model.width * model.depth).fill(-1);
+  const leafy = new Uint8Array(model.width * model.depth);
+  for (const { x, y, z, color } of model.voxels) {
+    const cell = z * model.width + x;
+    if (y <= tops[cell]!) continue;
+    tops[cell] = y;
+    leafy[cell] = LEAVES.has(color) ? 1 : 0;
+  }
+  return leafy;
+}
+
+// Level both ways, so a cat has room to sit: a lamp, a sign board or a bench's back is too thin.
+function isRoomy(tops: Int16Array, width: number, x: number, z: number): boolean {
+  const top = topAt(tops, width, x, z);
+  const along = topAt(tops, width, x - 1, z) === top && topAt(tops, width, x + 1, z) === top;
+  return along && topAt(tops, width, x, z - 1) === top && topAt(tops, width, x, z + 1) === top;
+}
+
+export function ledgesOf(model: PerchModel): number[] {
+  if ((model.scale ?? 1) !== 1) return [];
+  const leafy = leafyColumnsOf(model);
+  return bestPerTile(
+    model,
+    columnTopsOf(model),
+    (cell, top) => top >= LEDGE_LAYERS.low && top <= LEDGE_LAYERS.high && leafy[cell] !== 1,
+    isRoomy,
+  );
 }
 
 // A seat, a light or a sign faces somewhere even on a symmetric model, so any of them rules it out.
@@ -984,6 +1042,7 @@ export function factsOf(model: VoxelModel): ModelFacts {
     dominantColor: dominantColorOf(model),
     solidTops: solidTopsOf(model),
     perches: perchesOf(model),
+    ledges: ledgesOf(model),
     turnless: turnlessOf(model),
     footInset: footInsetOf(model),
   };

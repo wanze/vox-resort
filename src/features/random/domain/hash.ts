@@ -16,6 +16,10 @@ export const unitOf = (hash: number): number => hash / 4_294_967_296;
 export const unitAt = (seed: number, index: number): number =>
   unitOf(mix(Math.imul(index + 1, 0x9e37_79b1) ^ seed));
 
+// A crowd stop's dice: who, at which node, on which tick, so a replay rolls them the same.
+export const unitOfStop = (salt: number, person: number, node: number, tick: number): number =>
+  unitOf(mix(Math.imul(person + 1, salt) ^ mix(Math.imul(node + 1, 0x9e37_79b1) ^ tick)));
+
 // Signed, as both callers always had it: an unsigned salt would reroll every style and taste.
 export function fnv(text: string): number {
   let hash = 2166136261;

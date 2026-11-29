@@ -7,7 +7,7 @@ import {
   type Pause,
 } from '../../crowd/domain/crowd';
 import type { Guests } from '../../guests/domain/guests';
-import { mix, unitOf } from '../../random/domain/hash';
+import { unitOfStop as draw } from '../../random/domain/hash';
 import { DRAWN_POSE } from '../../rendering/domain/poses';
 import { LEAD_REACH } from './heel';
 import { walksDog, type DogRoster } from './owners';
@@ -29,9 +29,6 @@ const PET_LEFT = PET_SECONDS / 2;
 
 const STOP_SALT = 0x5d09_57a1;
 const PET_SALT = 0x7e77_ed09;
-
-const draw = (salt: number, person: number, node: number, tick: number): number =>
-  unitOf(mix(Math.imul(person + 1, salt) ^ mix(Math.imul(node + 1, 0x9e37_79b1) ^ tick)));
 
 export interface StopAsk {
   readonly crowd: Crowd;

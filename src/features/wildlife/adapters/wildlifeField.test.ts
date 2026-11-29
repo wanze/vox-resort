@@ -6,7 +6,11 @@ import {
   Vector3,
   type InstancedMesh,
 } from 'three/webgpu';
+import { CAT_IDS } from '../../../../voxel-gen/props/cat.ts';
+import { walkNetworkFor } from '../../crowd/domain/walkNetwork';
 import type { ModelGeometry } from '../../rendering/adapters/voxelMeshBuilder';
+import { DRAWN_POSE } from '../../rendering/domain/poses';
+import { CAT_STATE as CAT } from '../domain/colony';
 import { FRAME, isGrounded, SPECIES, STATE } from '../domain/flock';
 import { NO_SPOTS, spotsOf, type Spots } from '../domain/spots';
 import { buildWildlifeField, type WildlifeSpots, type WildlifeWorld } from './wildlifeField';
@@ -142,5 +146,59 @@ describe('the wildlife field', () => {
     expect(flock.state[bird]).toBe(STATE.flee);
     expect(reads).toBe(2);
     field.dispose();
+  });
+
+  describe('the cats', () => {
+    const CAT_MODELS = CAT_IDS.map(boxGeometry);
+    const network = walkNetworkFor({
+      paved: Array.from({ length: 6 }, (_, tileX) => ({ tileX, tileZ: 0, y: 0 })),
+      levelOf: () => 0,
+      shore: null,
+      tilesX: 10,
+    });
+    const NIGHT_WITHOUT_PATHS: WildlifeWorld = { ...NOON, time: 0 };
+    const MIDNIGHT: WildlifeWorld = { ...NIGHT_WITHOUT_PATHS, network };
+    const catsDrawn = (field: Parameters<typeof meshOf>[0]): number =>
+      CAT_IDS.reduce((total, id) => total + countOf(field, id), 0);
+
+    it('draws the colony by night, and none of it without paths to walk', () => {
+      const field = buildWildlifeField({ models: MODELS, spots: SPOTS, seed: 4, cats: CAT_MODELS });
+      field.advance(0.1, MIDNIGHT);
+      expect(catsDrawn(field)).toBeGreaterThan(0);
+      expect(catsDrawn(field)).toBe(
+        field.colony.state.filter((state) => state !== CAT.away).length,
+      );
+      const pathless = buildWildlifeField({
+        models: MODELS,
+        spots: SPOTS,
+        seed: 4,
+        cats: CAT_MODELS,
+      });
+      pathless.advance(0.1, NIGHT_WITHOUT_PATHS);
+      expect(catsDrawn(pathless)).toBe(0);
+      field.dispose();
+      pathless.dispose();
+    });
+
+    it('brings a claimed cat to a guest drawn bowing where the claim said', () => {
+      const field = buildWildlifeField({ models: MODELS, spots: SPOTS, seed: 4, cats: CAT_MODELS });
+      field.advance(0.1, MIDNIGHT);
+      const { colony } = field;
+      const cat = Array.from(colony.state).findIndex((state) => state !== CAT.away);
+      colony.state[cat] = CAT.sit;
+      colony.timer[cat] = 1000;
+      const seen = field.cats.sittingNear(colony.x[cat]!, colony.z[cat]!, 1);
+      expect(seen?.cat).toBe(cat);
+      const x = colony.x[cat]! + (colony.x[cat]! < 48 ? 5 : -5);
+      const z = colony.z[cat]!;
+      field.cats.claim(cat, x, z, true);
+      const bowing: WildlifeWorld = {
+        ...MIDNIGHT,
+        posers: { count: 1, x: [x], z: [z], code: [DRAWN_POSE.pet] },
+      };
+      for (let step = 0; step < 30; step++) field.advance(0.1, bowing);
+      expect(colony.state[cat]).toBe(CAT.petted);
+      field.dispose();
+    });
   });
 });

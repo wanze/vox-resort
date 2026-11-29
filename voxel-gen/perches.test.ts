@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { perchesOf, TILE_VOXELS, type PaintedVoxel } from './voxelgen.ts';
+import { LEAF } from './models/foliage.ts';
+import { ledgesOf, perchesOf, TILE_VOXELS, type PaintedVoxel } from './voxelgen.ts';
 
 const T = TILE_VOXELS;
 
-function model(fill: (x: number, y: number, z: number) => boolean, width: number, height: number) {
+function model(
+  fill: (x: number, y: number, z: number) => boolean,
+  width: number,
+  height: number,
+  color = 0,
+) {
   const voxels: PaintedVoxel[] = [];
   for (let y = 0; y < height; y++) {
     for (let z = 0; z < T; z++) {
-      for (let x = 0; x < width; x++) if (fill(x, y, z)) voxels.push({ x, y, z, color: 0 });
+      for (let x = 0; x < width; x++) if (fill(x, y, z)) voxels.push({ x, y, z, color });
     }
   }
   return { width, depth: T, height, voxels };
@@ -41,5 +47,25 @@ describe('perchesOf', () => {
     const roofed = model(() => true, T, 20);
     const canopy = roofed.voxels.filter((voxel) => voxel.y === 19);
     expect(perchesOf({ ...roofed, canopy: { open: canopy, furled: [] } })).toEqual([]);
+  });
+});
+
+// A wall four voxels thick along x through the middle of the tile.
+const wall = (_x: number, _y: number, z: number): boolean => z >= 6 && z < 10;
+
+describe('ledgesOf', () => {
+  it('puts a cat on top of a low wall', () => {
+    const [ledge] = triples(ledgesOf(model(wall, T, 6)));
+    expect(ledge).toEqual([T / 2 - 0.5, 6, T / 2 - 0.5]);
+  });
+
+  it('takes a roof low enough to jump to, but not a house or a kerb', () => {
+    expect(ledgesOf(model(() => true, T, 14))).toHaveLength(3);
+    expect(ledgesOf(model(() => true, T, 20))).toEqual([]);
+    expect(ledgesOf(model(() => true, T, 2))).toEqual([]);
+  });
+
+  it('keeps off a hedge, which is leaves all along the top', () => {
+    expect(ledgesOf(model(wall, T, 7, LEAF.mid))).toEqual([]);
   });
 });

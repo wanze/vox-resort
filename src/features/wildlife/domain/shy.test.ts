@@ -55,3 +55,22 @@ describe('a bird looking round', () => {
     expect(fillShyGrid(grown, [walkers([[0, 0]])])).toBe(grown);
   });
 });
+
+describe('a cat looking round', () => {
+  it('counts a whole group from as far as its reach says', () => {
+    const dogs = { ...walkers([[100, 100]]), reach: 3 };
+    const grid = fillShyGrid(shyGridFor(4), [dogs]);
+    expect(isScared(grid, 100 + 4 * 3 - 0.5, 100, 4)).toBe(true);
+    expect(isScared(grid, 100 + 4 * 3 + 0.5, 100, 4)).toBe(false);
+  });
+
+  it('says who scared it: the one furthest inside their reach', () => {
+    const grid = fillShyGrid(shyGridFor(4), [
+      walkers([[103, 100]]),
+      { ...walkers([[95, 100]]), reach: 3 },
+    ]);
+    const into = { x: 0, z: 0 };
+    expect(isScared(grid, 100, 100, 4, into)).toBe(true);
+    expect(into).toEqual({ x: 95, z: 100 });
+  });
+});

@@ -93,6 +93,8 @@ import { bookedPartyLeft } from './bookingSteps';
 import { NO_HOSTED } from './eventSteps';
 import { dogRosterFor } from '../../pets/domain/owners';
 import { dogPause } from './dogSteps';
+import { catPause } from './catSteps';
+import type { CatLookup } from '../../wildlife/domain/petting';
 import { NO_MOMENT, photoPause } from './photoSteps';
 import type { PlotFacts } from './plotFacts';
 import { litterWindowOf, rezone } from './staffing';
@@ -368,9 +370,11 @@ export interface SimParts {
     readonly tickOfDay: () => number;
     readonly weather: () => Weather;
     // Off while the clock is paused, which is how a bench runs, so its scenes replay unchanged;
-    // absent, nobody stops for a photo or a dog.
+    // absent, nobody stops for a photo, a dog or a cat.
     readonly photosOn?: () => boolean;
   };
+  // The drawn cats, which a guest may stop to stroke; absent, there are none to stop for.
+  readonly cats?: CatLookup;
   // Off by default, so a report or a test replays as it did before seasons.
   readonly seasons?: boolean;
   // Off by default for the same reason: nothing wears, and nothing is ever shut for it.
@@ -537,7 +541,8 @@ export function createSimState(parts: SimParts): SimState {
     pausesAt: (person, node) =>
       clock.photosOn?.() === true
         ? (photoPause(resort, person, node, clock.ticks()) ??
-          dogPause(resort, dogWalkers, person, node, clock.ticks()))
+          dogPause(resort, dogWalkers, person, node, clock.ticks()) ??
+          (parts.cats ? catPause(resort, parts.cats, person, node, clock.ticks()) : null))
         : null,
     roamsBeach: false,
     seed: CROWD_SEED,

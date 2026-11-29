@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cellSlot, fnv, mix, unitAt, unitOf } from './hash';
+import { cellSlot, fnv, mix, unitAt, unitOf, unitOfStop } from './hash';
 
 // Pinned values: every bedtime, style roll and visual draw follows from these.
 describe('mix', () => {
@@ -63,5 +63,16 @@ describe('cellSlot', () => {
       }
     }
     expect(slots.size).toBeGreaterThan(48);
+  });
+});
+
+describe('unitOfStop', () => {
+  it('rolls the same for the same stop, and differently at the next node or tick', () => {
+    const roll = unitOfStop(0x5d09_57a1, 3, 7, 100);
+    expect(unitOfStop(0x5d09_57a1, 3, 7, 100)).toBe(roll);
+    expect(unitOfStop(0x5d09_57a1, 3, 8, 100)).not.toBe(roll);
+    expect(unitOfStop(0x5d09_57a1, 3, 7, 101)).not.toBe(roll);
+    expect(roll).toBeGreaterThanOrEqual(0);
+    expect(roll).toBeLessThan(1);
   });
 });

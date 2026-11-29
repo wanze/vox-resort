@@ -224,3 +224,10 @@ const PERCHES: ReadonlyMap<string, readonly number[]> = new Map(
 );
 
 export const perchesById = (id: string): readonly number[] | undefined => PERCHES.get(id);
+
+// Any category: a cat sits on a garden wall or a bed's rim, which a gull would never pick.
+const LEDGES: ReadonlyMap<string, readonly number[]> = new Map(
+  OBJECT_TYPES.map((type) => [type.id, type.model.ledges] as const),
+);
+
+export const ledgesById = (id: string): readonly number[] | undefined => LEDGES.get(id);

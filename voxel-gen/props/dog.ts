@@ -2,6 +2,7 @@
 // so the field, which centres a model on its box, does not jump the dog between frames.
 import { PALETTE } from '../palette.ts';
 import { FIGURE_SCALE } from '../people/figure.ts';
+import { coatedFrames } from './animal.ts';
 import { defineModel, type Color, type VoxelBuilder, type VoxelModelSource } from '../voxelgen.ts';
 
 interface Coat {
@@ -114,18 +115,16 @@ const FRAME_LABELS = ['Standing', 'Stepping', 'Sitting', 'Lying', 'Sniffing'];
 const FRAME_NAMES = Object.keys(DOG_FRAME);
 
 // Coat by coat, each coat's frames in DOG_FRAME's order: a dog's coat and frame index this.
-export const DOG_SOURCES: readonly VoxelModelSource[] = COATS.flatMap((coat) =>
-  FRAMES.map((build, frame) =>
-    defineModel({
-      id: `dog-${coat.name}-${FRAME_NAMES[frame]}`,
-      label: `${coat.label} Dog, ${FRAME_LABELS[frame]}`,
-      category: 'props',
-      tiles: { x: 1, z: 1 },
-      scale: FIGURE_SCALE,
-      build: (b) => build(b, coat),
-    }),
-  ),
-);
+export const DOG_SOURCES: readonly VoxelModelSource[] = coatedFrames({
+  id: 'dog',
+  label: 'Dog',
+  coats: COATS,
+  frames: FRAMES.map((build, frame) => ({
+    name: FRAME_NAMES[frame]!,
+    label: FRAME_LABELS[frame]!,
+    build,
+  })),
+});
 
 export const DOG_IDS: readonly string[] = DOG_SOURCES.map((source) => source.id);
 

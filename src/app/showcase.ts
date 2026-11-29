@@ -6,6 +6,7 @@ import {
   objectTypeById,
   LITTER_MODELS,
   PEOPLE_MODELS,
+  ledgesById,
   perchesById,
   PROP_MODELS,
   SEA_MODELS,
@@ -18,6 +19,7 @@ import { buildCostOf, DIG_COST, landPriceOf } from '../features/catalog/domain/p
 import { remediesFor, requirementRemedies } from '../features/catalog/domain/remedies';
 import { isUnlocked, starsNeededFor } from '../features/catalog/domain/unlocks';
 import { STREAK_DAYS } from '../features/sim/domain/prestige';
+import { gatewaysOn } from '../features/sim/domain/gateways';
 import {
   casterOf,
   flagsOf,
@@ -407,6 +409,7 @@ import { beachSpots, plazaSpots, roofSpots, seaSpots } from '../features/wildlif
 import type { Walkers } from '../features/wildlife/domain/shy';
 import { buildDogField, type DogField, type DogWorld } from '../features/pets/adapters/dogField';
 import { DOG_IDS, LEAD_SOURCE } from '../../voxel-gen/props/dog.ts';
+import { CAT_IDS } from '../../voxel-gen/props/cat.ts';
 import type {
   CameraFraming,
   CameraMode,
@@ -748,6 +751,7 @@ const NOT_BALL_IDS: ReadonlySet<string> = new Set([
   ...BIRD_IDS,
   ...DOG_IDS,
   LEAD_SOURCE.id,
+  ...CAT_IDS,
 ]);
 
 const KEPT_APART_IDS: ReadonlySet<string> = new Set([
@@ -1025,6 +1029,8 @@ function wildlifeSpotsOf(parts: {
     sea: seaSpots(parts.shore, span),
     plazas: plazaSpots(parts.network, parts.venues),
     roofs: roofSpots(parts.placements, perchesById),
+    ledges: roofSpots(parts.placements, ledgesById),
+    gates: gatewaysOn(parts.placements),
   };
 }
 
@@ -1206,6 +1212,11 @@ function buildResort(
       weather: parts.weather,
       photosOn: parts.photosOn,
     },
+    // Late-bound: the cats are drawn by the wildlife field, built below once the sim exists.
+    cats: {
+      sittingNear: (x, z, reach) => wildlife.cats.sittingNear(x, z, reach),
+      claim: (cat, x, z, tame) => wildlife.cats.claim(cat, x, z, tame),
+    },
   });
   const { network, venues } = facts;
   const { guests, router, staffPool } = state;
@@ -1272,6 +1283,9 @@ function buildResort(
     }),
     seed: WILDLIFE_SEED ^ (shore?.spec.seed ?? 0),
     lightVolume: lighting.volume,
+    // In CAT_IDS' order, which is coat by coat, frame by frame.
+    cats: CAT_IDS.flatMap((id) => parts.props.filter((model) => model.id === id)),
+    shore,
   });
   const waters = seaWatersFor({
     shore,
@@ -2799,7 +2813,14 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
     people: (): readonly Walkers[] => {
       const { crowd, cast, drawnAt } = current();
       const guests = whereDrawn(crowd.crowd, cast, { count: crowd.count, ...drawnAt });
-      return [{ ...guests, child: cast.child }, staffWhereDrawn(current()), current().dogs.walkers];
+      return [{ ...guests, child: cast.child }, staffWhereDrawn(current())];
+    },
+    dogs: () => current().dogs.walkers,
+    get network() {
+      return current().crowd.crowd.network;
+    },
+    get posers() {
+      return current().crowd.drawn;
     },
   };
 

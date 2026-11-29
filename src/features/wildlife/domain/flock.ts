@@ -73,9 +73,9 @@ const HOP_REACH = 4;
 
 const FLEE_SPEED = 16;
 const FLEE_FLIGHT = 6;
-const FLEE_AWAY = { min: 10, max: 25 };
 const LEAVE_SPEED = 14;
-const LEAVE_FLIGHT = 15;
+// Long enough to cover the whole way out at LEAVE_SPEED, so a bird vanishes far off, not overhead.
+const LEAVE_FLIGHT = 20;
 const LEAVE_STAGGER = 8;
 const RETURN_STAGGER = 30;
 
@@ -331,6 +331,11 @@ function flee(flock: Flock, bird: number): void {
   flock.aloft[bird] = 0;
 }
 
+// Put up by something the people grid does not hold: a cat's pounce.
+export function startle(flock: Flock, bird: number): void {
+  if (isGrounded(flock.state[bird]!)) flee(flock, bird);
+}
+
 function takeOff(flock: Flock, bird: number, world: FlockWorld, wanted: boolean): void {
   if (!wanted) return leave(flock, bird);
   flock.aloft[bird] = 0;
@@ -414,7 +419,7 @@ function comeDown(
   }
 }
 
-function flyOff(flock: Flock, bird: number, dt: number, _world: FlockWorld, wanted: boolean): void {
+function flyOff(flock: Flock, bird: number, dt: number, world: FlockWorld, wanted: boolean): void {
   const fleeing = flock.state[bird] === STATE.flee;
   const speed = fleeing ? FLEE_SPEED : LEAVE_SPEED;
   const to = at(flock.targetX[bird]!, flock.targetY[bird]!, flock.targetZ[bird]!);
@@ -422,8 +427,9 @@ function flyOff(flock: Flock, bird: number, dt: number, _world: FlockWorld, want
   flock.timer[bird]! -= dt;
   if (!arrived && flock.timer[bird]! > 0) return;
   if (!fleeing) return goAway(flock, bird, flock.random() * RETURN_STAGGER);
-  if (!isGull(flock, bird)) return goAway(flock, bird, between(flock.random, FLEE_AWAY));
   if (!wanted) return leave(flock, bird);
+  // Gone from where it was put up, not from sight: a pigeon settles on another square or roof.
+  if (!isGull(flock, bird)) return startDescent(flock, bird, world);
   flock.circleX[bird] = flock.x[bird]!;
   flock.circleZ[bird] = flock.z[bird]!;
   flock.radius[bird] = between(flock.random, SOAR_RADIUS);

@@ -38,6 +38,7 @@
         "dominantColor": 10127978,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -80,6 +81,7 @@
         "dominantColor": 7034428,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -122,6 +124,7 @@
         "dominantColor": 5651233,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -164,6 +167,7 @@
         "dominantColor": 5651233,
         "solidTops": [6],
         "perches": [],
+        "ledges": [7.5, 6, 7.5],
         "turnless": false,
         "footInset": 0
       }
@@ -206,6 +210,7 @@
         "dominantColor": 5651233,
         "solidTops": [6],
         "perches": [],
+        "ledges": [7.5, 6, 13.5],
         "turnless": false,
         "footInset": 0
       }
@@ -248,6 +253,7 @@
         "dominantColor": 10127978,
         "solidTops": [9],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -290,6 +296,7 @@
         "dominantColor": 7034428,
         "solidTops": [9],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -332,6 +339,7 @@
         "dominantColor": 10127978,
         "solidTops": [9],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -377,6 +385,7 @@
         "dominantColor": 8012329,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": true,
         "footInset": 0
       }
@@ -422,6 +431,7 @@
         "dominantColor": 8012329,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -467,6 +477,7 @@
         "dominantColor": 8012329,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -512,6 +523,7 @@
         "dominantColor": 8012329,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -557,6 +569,7 @@
         "dominantColor": 8012329,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -602,6 +615,7 @@
         "dominantColor": 8012329,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": true,
         "footInset": 0
       }
@@ -647,6 +661,7 @@
         "dominantColor": 12234910,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -692,6 +707,7 @@
         "dominantColor": 12234910,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -737,6 +753,7 @@
         "dominantColor": 12234910,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -782,6 +799,7 @@
         "dominantColor": 12234910,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -827,6 +845,7 @@
         "dominantColor": 12234910,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": true,
         "footInset": 0
       }
@@ -872,6 +891,7 @@
         "dominantColor": 12234910,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -917,6 +937,7 @@
         "dominantColor": 12234910,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -962,6 +983,7 @@
         "dominantColor": 12234910,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1007,6 +1029,7 @@
         "dominantColor": 12234910,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1052,6 +1075,7 @@
         "dominantColor": 12234910,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": true,
         "footInset": 0
       }
@@ -1097,6 +1121,7 @@
         "dominantColor": 10919059,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1142,6 +1167,7 @@
         "dominantColor": 10919059,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1187,6 +1213,7 @@
         "dominantColor": 10919059,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1232,6 +1259,7 @@
         "dominantColor": 10919059,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1277,6 +1305,7 @@
         "dominantColor": 10919059,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": true,
         "footInset": 0
       }
@@ -1319,6 +1348,7 @@
         "dominantColor": 10919059,
         "solidTops": [5],
         "perches": [],
+        "ledges": [7.5, 5, 4.5],
         "turnless": false,
         "footInset": 0
       }
@@ -1361,6 +1391,7 @@
         "dominantColor": 10919059,
         "solidTops": [9],
         "perches": [],
+        "ledges": [7.5, 9, 4.5],
         "turnless": false,
         "footInset": 0
       }
@@ -1403,6 +1434,7 @@
         "dominantColor": 7034428,
         "solidTops": [5],
         "perches": [],
+        "ledges": [7.5, 5, 4.5],
         "turnless": false,
         "footInset": 0
       }
@@ -1445,6 +1477,7 @@
         "dominantColor": 7034428,
         "solidTops": [9],
         "perches": [],
+        "ledges": [7.5, 9, 4.5],
         "turnless": false,
         "footInset": 0
       }
@@ -1487,6 +1520,7 @@
         "dominantColor": 12234910,
         "solidTops": [0],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1529,6 +1563,7 @@
         "dominantColor": 7228459,
         "solidTops": [0],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1571,6 +1606,7 @@
         "dominantColor": 14994604,
         "solidTops": [0],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1613,6 +1649,7 @@
         "dominantColor": 14994604,
         "solidTops": [0],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1664,6 +1701,7 @@
         "dominantColor": 10781282,
         "solidTops": [0],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1706,6 +1744,7 @@
         "dominantColor": 12234910,
         "solidTops": [0],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1748,6 +1787,7 @@
         "dominantColor": 12234910,
         "solidTops": [0],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1790,6 +1830,7 @@
         "dominantColor": 7228459,
         "solidTops": [0],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1832,6 +1873,7 @@
         "dominantColor": 7228459,
         "solidTops": [0],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1874,6 +1916,7 @@
         "dominantColor": 12234910,
         "solidTops": [0],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1916,6 +1959,7 @@
         "dominantColor": 12234910,
         "solidTops": [0],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -1958,6 +2002,7 @@
         "dominantColor": 12234910,
         "solidTops": [0],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2000,6 +2045,7 @@
         "dominantColor": 12234910,
         "solidTops": [0],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2042,6 +2088,7 @@
         "dominantColor": 7228459,
         "solidTops": [0],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2084,6 +2131,7 @@
         "dominantColor": 7228459,
         "solidTops": [0],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2126,6 +2174,7 @@
         "dominantColor": 7228459,
         "solidTops": [0],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2168,6 +2217,7 @@
         "dominantColor": 7228459,
         "solidTops": [0],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2219,6 +2269,7 @@
         "dominantColor": 5651233,
         "solidTops": [0],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2270,6 +2321,7 @@
         "dominantColor": 5651233,
         "solidTops": [0],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2321,6 +2373,7 @@
         "dominantColor": 5651233,
         "solidTops": [0],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2366,6 +2419,7 @@
         "dominantColor": 4154926,
         "solidTops": [8],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2411,6 +2465,7 @@
         "dominantColor": 4154926,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 1
       }
@@ -2456,6 +2511,7 @@
         "dominantColor": 4154926,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2501,6 +2557,7 @@
         "dominantColor": 4154926,
         "solidTops": [8],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2546,6 +2603,7 @@
         "dominantColor": 4154926,
         "solidTops": [8],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -2591,6 +2649,7 @@
         "dominantColor": 4154926,
         "solidTops": [8],
         "perches": [],
+        "ledges": [],
         "turnless": true,
         "footInset": 0
       }
@@ -2636,6 +2695,7 @@
         "dominantColor": 14994604,
         "solidTops": [6],
         "perches": [],
+        "ledges": [7.5, 6, 7.5],
         "turnless": false,
         "footInset": 0
       }
@@ -2681,6 +2741,7 @@
         "dominantColor": 14994604,
         "solidTops": [0],
         "perches": [],
+        "ledges": [7.5, 6, 7.5],
         "turnless": false,
         "footInset": 2
       }
@@ -2726,6 +2787,7 @@
         "dominantColor": 14994604,
         "solidTops": [0],
         "perches": [],
+        "ledges": [7.5, 6, 7.5],
         "turnless": false,
         "footInset": 0
       }
@@ -2771,6 +2833,7 @@
         "dominantColor": 14994604,
         "solidTops": [6],
         "perches": [],
+        "ledges": [7.5, 6, 7.5],
         "turnless": false,
         "footInset": 0
       }
@@ -2816,6 +2879,7 @@
         "dominantColor": 14994604,
         "solidTops": [6],
         "perches": [],
+        "ledges": [7.5, 6, 7.5],
         "turnless": false,
         "footInset": 0
       }
@@ -2861,6 +2925,7 @@
         "dominantColor": 14994604,
         "solidTops": [6],
         "perches": [],
+        "ledges": [7.5, 6, 7.5],
         "turnless": false,
         "footInset": 0
       }
@@ -2912,6 +2977,7 @@
         "dominantColor": 5923440,
         "solidTops": [0],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 6
       }
@@ -2954,6 +3020,7 @@
         "dominantColor": 7228459,
         "solidTops": [6],
         "perches": [],
+        "ledges": [7.5, 6, 7.5],
         "turnless": true,
         "footInset": 4
       }
@@ -2996,6 +3063,7 @@
         "dominantColor": 15590611,
         "solidTops": [0],
         "perches": [],
+        "ledges": [7.5, 13, 7.5],
         "turnless": false,
         "footInset": 1
       }
@@ -3038,6 +3106,7 @@
         "dominantColor": 10310965,
         "solidTops": [6],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 2
       }
@@ -3080,6 +3149,7 @@
         "dominantColor": 3112261,
         "solidTops": [0],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 6
       }
@@ -3122,6 +3192,7 @@
         "dominantColor": 4825182,
         "solidTops": [50, 49, 48, 49],
         "perches": [13.5, 52, 11.5, 18.5, 52, 10.5, 13.5, 52, 16.5, 19.5, 52, 16.5],
+        "ledges": [],
         "turnless": false,
         "footInset": 13
       }
@@ -3164,6 +3235,7 @@
         "dominantColor": 4825182,
         "solidTops": [0],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 4
       }
@@ -3206,6 +3278,7 @@
         "dominantColor": 10334348,
         "solidTops": [20],
         "perches": [6.5, 22, 8.5],
+        "ledges": [],
         "turnless": false,
         "footInset": 5
       }
@@ -3248,6 +3321,7 @@
         "dominantColor": 4825182,
         "solidTops": [42, 44, 41, 41],
         "perches": [15.5, 46, 10.5, 18.5, 47, 11.5, 14.5, 45, 20.5, 23.5, 45, 17.5],
+        "ledges": [],
         "turnless": false,
         "footInset": 12
       }
@@ -3290,6 +3364,7 @@
         "dominantColor": 16235732,
         "solidTops": [23],
         "perches": [9.5, 24, 8.5],
+        "ledges": [],
         "turnless": false,
         "footInset": 2
       }
@@ -3332,6 +3407,7 @@
         "dominantColor": 10273378,
         "solidTops": [35, 35, 34, 35],
         "perches": [13.5, 37, 15.5, 18.5, 37, 12.5, 10.5, 36, 18.5, 17.5, 37, 16.5],
+        "ledges": [],
         "turnless": false,
         "footInset": 7
       }
@@ -3374,6 +3450,7 @@
         "dominantColor": 13616056,
         "solidTops": [6],
         "perches": [],
+        "ledges": [7.5, 6, 5.5],
         "turnless": false,
         "footInset": 3
       }
@@ -3424,6 +3501,7 @@
         "dominantColor": 15329762,
         "solidTops": [0],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 1
       }
@@ -3468,6 +3546,7 @@
         "dominantColor": 7787493,
         "solidTops": [17, 17, 19, 19],
         "perches": [7.5, 18, 13.5, 23.5, 18, 13.5, 7.5, 20, 26.5, 23.5, 20, 26.5],
+        "ledges": [7.5, 16, 4.5, 23.5, 16, 4.5],
         "turnless": false,
         "footInset": 0
       }
@@ -3532,6 +3611,7 @@
         "dominantColor": 9068342,
         "solidTops": [0],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 1
       }
@@ -3631,6 +3711,7 @@
         "dominantColor": 5651233,
         "solidTops": [0, 0],
         "perches": [],
+        "ledges": [9.5, 5, 7.5, 22.5, 5, 7.5],
         "turnless": false,
         "footInset": 3
       }
@@ -3682,6 +3763,7 @@
         "dominantColor": 9407104,
         "solidTops": [0],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 4
       }
@@ -3792,6 +3874,7 @@
         "dominantColor": 13482383,
         "solidTops": [9],
         "perches": [10.5, 13, 7.5],
+        "ledges": [7.5, 15, 7.5],
         "turnless": false,
         "footInset": 0
       }
@@ -3883,6 +3966,7 @@
         "dominantColor": 13616056,
         "solidTops": [37, 37, 37, 37],
         "perches": [7.5, 41, 7.5, 23.5, 37, 7.5, 39.5, 37, 7.5, 55.5, 41, 7.5],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -3942,6 +4026,7 @@
         "dominantColor": 13616056,
         "solidTops": [4, 4, 4, 4],
         "perches": [],
+        "ledges": [15.5, 14, 15.5, 16.5, 14, 15.5, 15.5, 14, 16.5, 16.5, 14, 16.5],
         "turnless": false,
         "footInset": 0
       }
@@ -4118,6 +4203,7 @@
         "dominantColor": 13616056,
         "solidTops": [18, 18, 18, 18],
         "perches": [6.5, 18, 7.5, 22.5, 18, 7.5, 6.5, 18, 23.5, 22.5, 18, 23.5],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -4223,6 +4309,7 @@
         "dominantColor": 15788761,
         "solidTops": [17, 17],
         "perches": [13.5, 19, 9.5, 18.5, 19, 9.5],
+        "ledges": [7.5, 16, 13.5, 23.5, 16, 13.5],
         "turnless": false,
         "footInset": 0
       }
@@ -4292,6 +4379,7 @@
         "dominantColor": 10133667,
         "solidTops": [18, 18],
         "perches": [7.5, 20, 10.5, 25.5, 20, 10.5],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -4362,6 +4450,7 @@
         "dominantColor": 15260870,
         "solidTops": [14, 14],
         "perches": [5.5, 16, 7.5, 26.5, 16, 7.5],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -4492,6 +4581,7 @@
         "dominantColor": 9068342,
         "solidTops": [23, 23, 3, 3],
         "perches": [15.5, 25, 7.5, 16.5, 25, 7.5],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -4565,6 +4655,7 @@
         "dominantColor": 14466709,
         "solidTops": [3],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -4643,6 +4734,7 @@
         "dominantColor": 15260870,
         "solidTops": [17, 17, 17, 17],
         "perches": [7.5, 18, 3.5, 23.5, 18, 3.5, 9.5, 20, 23.5, 22.5, 20, 23.5],
+        "ledges": [23.5, 5, 26.5],
         "turnless": false,
         "footInset": 0
       }
@@ -4698,6 +4790,7 @@
         "dominantColor": 10133667,
         "solidTops": [19, 19, 18, 18],
         "perches": [12.5, 22, 13.5, 19.5, 22, 13.5, 8.5, 20, 16.5, 23.5, 20, 16.5],
+        "ledges": [16.5, 9, 26.5],
         "turnless": false,
         "footInset": 0
       }
@@ -4816,6 +4909,7 @@
         "dominantColor": 15260870,
         "solidTops": [20, 21, 17, 17],
         "perches": [7.5, 22, 10.5, 23.5, 22, 10.5, 7.5, 19, 16.5, 23.5, 19, 16.5],
+        "ledges": [26.5, 7, 24.5],
         "turnless": false,
         "footInset": 0
       }
@@ -4876,6 +4970,7 @@
         "dominantColor": 14466709,
         "solidTops": [11],
         "perches": [7.5, 15, 3.5],
+        "ledges": [7.5, 11, 7.5],
         "turnless": false,
         "footInset": 0
       }
@@ -5071,6 +5166,10 @@
           7.5, 24, 13.5, 23.5, 24, 13.5, 39.5, 24, 13.5, 7.5, 22, 16.5, 23.5, 22, 16.5, 39.5, 22,
           16.5
         ],
+        "ledges": [
+          13.5, 12, 29.5, 25.5, 12, 29.5, 39.5, 12, 29.5, 7.5, 12, 40.5, 21.5, 12, 40.5, 43.5, 12,
+          40.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -5208,6 +5307,7 @@
         "dominantColor": 13616056,
         "solidTops": [19, 19, 3, 3],
         "perches": [10.5, 21, 7.5, 21.5, 21, 7.5],
+        "ledges": [6.5, 12, 26.5, 25.5, 12, 26.5],
         "turnless": false,
         "footInset": 0
       }
@@ -5402,6 +5502,7 @@
         "dominantColor": 9068342,
         "solidTops": [19, 21, 19, 3, 3, 3],
         "perches": [8.5, 21, 8.5, 23.5, 24, 7.5, 39.5, 21, 8.5],
+        "ledges": [8.5, 12, 26.5, 24.5, 12, 26.5, 39.5, 12, 26.5],
         "turnless": false,
         "footInset": 0
       }
@@ -5537,6 +5638,7 @@
           14.5, 23, 13.5, 33.5, 23, 13.5, 23.5, 25, 15.5, 13.5, 23, 17.5, 23.5, 25, 16.5, 34.5, 23,
           17.5
         ],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -5858,6 +5960,7 @@
         "dominantColor": 13616056,
         "solidTops": [17, 5, 5, 7, 5, 4, 4, 4, 5, 5, 4, 7],
         "perches": [10.5, 19, 12.5],
+        "ledges": [23.5, 5, 13.5, 12.5, 12, 39.5, 16.5, 12, 39.5],
         "turnless": false,
         "footInset": 0
       }
@@ -6202,6 +6305,7 @@
         "dominantColor": 13616056,
         "solidTops": [21, 21, 3, 18, 18, 3, 3, 4, 3],
         "perches": [7.5, 23, 11.5, 23.5, 23, 11.5, 7.5, 20, 16.5, 23.5, 20, 16.5],
+        "ledges": [37.5, 9, 8.5, 23.5, 14, 28.5, 23.5, 14, 32.5],
         "turnless": false,
         "footInset": 0
       }
@@ -6301,6 +6405,7 @@
         "dominantColor": 14466709,
         "solidTops": [19, 2, 5, 5],
         "perches": [8.5, 21, 6.5],
+        "ledges": [8.5, 5, 23.5, 24.5, 5, 23.5],
         "turnless": false,
         "footInset": 0
       }
@@ -6423,6 +6528,7 @@
         "dominantColor": 14466709,
         "solidTops": [20, 18, 2, 2, 5, 5],
         "perches": [9.5, 22, 7.5, 23.5, 22, 3.5],
+        "ledges": [28.5, 5, 11.5, 28.5, 5, 23.5, 37.5, 5, 23.5],
         "turnless": false,
         "footInset": 0
       }
@@ -6524,6 +6630,7 @@
           14.5, 30, 10.5, 23.5, 34, 12.5, 33.5, 30, 10.5, 10.5, 27, 17.5, 23.5, 29, 16.5, 37.5, 27,
           17.5
         ],
+        "ledges": [15.5, 11, 27.5, 17.5, 11, 27.5],
         "turnless": false,
         "footInset": 0
       }
@@ -6627,6 +6734,7 @@
           7.5, 33, 14.5, 23.5, 33, 14.5, 39.5, 33, 14.5, 7.5, 38, 23.5, 23.5, 38, 23.5, 39.5, 38,
           23.5, 7.5, 33, 33.5, 23.5, 33, 33.5, 39.5, 33, 33.5
         ],
+        "ledges": [38.5, 6, 43.5],
         "turnless": false,
         "footInset": 0
       }
@@ -6718,6 +6826,7 @@
           15.5, 25, 7.5, 16.5, 25, 7.5, 15.5, 25, 23.5, 16.5, 25, 23.5, 15.5, 25, 38.5, 16.5, 25,
           38.5
         ],
+        "ledges": [23.5, 6, 44.5],
         "turnless": false,
         "footInset": 0
       }
@@ -6826,6 +6935,7 @@
           25.5, 23.5, 36, 33.5, 39.5, 36, 33.5, 55.5, 36, 33.5, 23.5, 21, 52.5, 39.5, 21, 52.5,
           55.5, 21, 52.5
         ],
+        "ledges": [6.5, 5, 14.5, 6.5, 5, 17.5],
         "turnless": false,
         "footInset": 0
       }
@@ -7043,6 +7153,7 @@
           65, 55.5, 154.5, 69, 55.5, 22.5, 57, 68.5, 40.5, 57, 69.5, 55.5, 57, 69.5, 71.5, 57, 69.5,
           87.5, 57, 69.5, 103.5, 57, 69.5, 119.5, 57, 69.5, 134.5, 57, 68.5
         ],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -7139,6 +7250,7 @@
           13.5, 21, 10.5, 20.5, 21, 10.5, 39.5, 19, 2.5, 55.5, 19, 2.5, 12.5, 21, 16.5, 21.5, 21,
           16.5, 39.5, 20, 23.5, 62.5, 19, 23.5, 7.5, 17, 32.5, 23.5, 19, 35.5, 42.5, 20, 34.5
         ],
+        "ledges": [7.5, 13, 38.5, 20.5, 13, 38.5, 55.5, 8, 41.5],
         "turnless": false,
         "footInset": 0
       }
@@ -7260,6 +7372,7 @@
           20.5, 39.5, 26, 20.5, 49.5, 22, 23.5, 8.5, 19, 32.5, 23.5, 19, 33.5, 39.5, 19, 33.5, 55.5,
           19, 32.5
         ],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -7469,6 +7582,7 @@
           15.5, 23, 14.5, 23.5, 23, 14.5, 32.5, 23, 14.5, 14.5, 23, 18.5, 23.5, 25, 17.5, 33.5, 23,
           18.5
         ],
+        "ledges": [59.5, 15, 14.5, 59.5, 15, 20.5, 7.5, 5, 37.5, 16.5, 5, 37.5, 39.5, 5, 37.5],
         "turnless": false,
         "footInset": 0
       }
@@ -7636,6 +7750,7 @@
           30.5, 46.5, 20, 16.5, 48.5, 20, 16.5, 9.5, 20, 47.5, 25.5, 20, 32.5, 46.5, 20, 47.5, 53.5,
           20, 47.5
         ],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -7797,6 +7912,7 @@
           7.5, 24, 13.5, 23.5, 24, 13.5, 39.5, 24, 13.5, 55.5, 24, 13.5, 7.5, 22, 16.5, 23.5, 22,
           16.5, 39.5, 22, 16.5, 55.5, 22, 16.5
         ],
+        "ledges": [9.5, 12, 36.5, 21.5, 12, 36.5, 40.5, 12, 36.5, 53.5, 12, 36.5],
         "turnless": false,
         "footInset": 0
       }
@@ -8119,6 +8235,13 @@
           2
         ],
         "perches": [9.5, 24, 7.5, 23.5, 27, 8.5, 39.5, 27, 8.5],
+        "ledges": [
+          55.5, 6, 7.5, 87.5, 8, 7.5, 71.5, 9, 14.5, 39.5, 6, 23.5, 55.5, 6, 23.5, 71.5, 9, 21.5,
+          84.5, 6, 23.5, 7.5, 6, 23.5, 23.5, 6, 23.5, 9.5, 15, 38.5, 23.5, 15, 38.5, 39.5, 15, 38.5,
+          53.5, 15, 38.5, 67.5, 15, 38.5, 81.5, 15, 38.5, 7.5, 15, 56.5, 25.5, 15, 56.5, 37.5, 15,
+          56.5, 55.5, 15, 56.5, 65.5, 15, 56.5, 85.5, 15, 56.5, 15.5, 6, 64.5, 19.5, 6, 66.5, 44.5,
+          6, 66.5, 48.5, 6, 64.5, 72.5, 6, 66.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -8615,6 +8738,10 @@
         "dominantColor": 10133667,
         "solidTops": [18, 19, 19, 18, 7, 5, 5, 9, 7, 5, 5, 5],
         "perches": [7.5, 21, 9.5, 25.5, 21, 9.5, 38.5, 21, 9.5, 55.5, 21, 9.5],
+        "ledges": [
+          7.5, 7, 13.5, 55.5, 9, 13.5, 23.5, 5, 13.5, 39.5, 5, 13.5, 7.5, 7, 23.5, 23.5, 5, 23.5,
+          39.5, 5, 23.5, 55.5, 9, 23.5, 7.5, 7, 33.5, 28.5, 5, 39.5, 35.5, 5, 39.5, 55.5, 9, 33.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -9430,6 +9557,13 @@
           7.5, 16, 7.5, 39.5, 29, 7.5, 55.5, 29, 7.5, 71.5, 29, 7.5, 87.5, 29, 7.5, 120.5, 16, 7.5,
           16.5, 14, 21.5, 111.5, 14, 21.5
         ],
+        "ledges": [
+          31.5, 6, 15.5, 39.5, 6, 15.5, 55.5, 6, 15.5, 71.5, 6, 15.5, 87.5, 6, 15.5, 96.5, 6, 15.5,
+          23.5, 12, 21.5, 39.5, 6, 20.5, 55.5, 6, 20.5, 71.5, 6, 20.5, 87.5, 6, 20.5, 103.5, 12,
+          21.5, 9.5, 6, 71.5, 27.5, 6, 71.5, 45.5, 6, 71.5, 82.5, 6, 71.5, 100.5, 6, 71.5, 118.5, 6,
+          71.5, 9.5, 6, 83.5, 27.5, 6, 83.5, 45.5, 6, 83.5, 82.5, 6, 83.5, 100.5, 6, 83.5, 118.5, 6,
+          83.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -9880,6 +10014,11 @@
           4, 4, 4, 4, 4, 4, 4, 4, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4
         ],
         "perches": [],
+        "ledges": [
+          25.5, 13, 6.5, 55.5, 13, 6.5, 87.5, 13, 6.5, 117.5, 13, 6.5, 13.5, 8, 23.5, 13.5, 8, 33.5,
+          119.5, 12, 63.5, 119.5, 12, 67.5, 108.5, 6, 65.5, 11.5, 13, 87.5, 41.5, 13, 87.5, 71.5,
+          13, 87.5, 103.5, 13, 87.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -10217,6 +10356,11 @@
           4, 4, 4, 4, 4, 4, 4, 4, 6, 4, 4, 4, 6, 4, 4
         ],
         "perches": [],
+        "ledges": [
+          62.5, 14, 5.5, 64.5, 14, 5.5, 81.5, 14, 5.5, 26.5, 6, 7.5, 35.5, 6, 7.5, 108.5, 6, 7.5,
+          117.5, 6, 7.5, 26.5, 6, 72.5, 35.5, 6, 72.5, 108.5, 6, 72.5, 117.5, 6, 72.5, 62.5, 14,
+          74.5, 64.5, 14, 74.5, 81.5, 14, 74.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -10691,6 +10835,7 @@
           3, 3, 3, 3, 3, 3, 3, 3, 3, 3
         ],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -10966,6 +11111,7 @@
         "dominantColor": 14466709,
         "solidTops": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
         "perches": [],
+        "ledges": [88.5, 11, 40.5],
         "turnless": false,
         "footInset": 0
       }
@@ -11160,6 +11306,7 @@
         "dominantColor": 14466709,
         "solidTops": [2, 2, 2, 2],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -11716,6 +11863,7 @@
           4, 4, 4, 4, 4
         ],
         "perches": [53.5, 30, 20.5, 120.5, 38, 36.5, 56.5, 20, 79.5, 56.5, 20, 84.5],
+        "ledges": [55.5, 13, 31.5, 55.5, 13, 32.5],
         "turnless": false,
         "footInset": 0
       }
@@ -11758,6 +11906,7 @@
         "dominantColor": 4154926,
         "solidTops": [33],
         "perches": [8.5, 36, 7.5],
+        "ledges": [],
         "turnless": false,
         "footInset": 5
       }
@@ -11853,6 +12002,7 @@
         "dominantColor": 13616056,
         "solidTops": [15],
         "perches": [8.5, 16, 7.5],
+        "ledges": [8.5, 16, 8.5],
         "turnless": false,
         "footInset": 0
       }
@@ -11943,6 +12093,7 @@
         "dominantColor": 9068342,
         "solidTops": [16, 13],
         "perches": [7.5, 17, 11.5, 20.5, 17, 7.5],
+        "ledges": [7.5, 16, 7.5, 18.5, 16, 7.5],
         "turnless": false,
         "footInset": 0
       }
@@ -12033,6 +12184,7 @@
         "dominantColor": 15246140,
         "solidTops": [15, 18],
         "perches": [10.5, 18, 7.5, 21.5, 22, 8.5],
+        "ledges": [13.5, 16, 12.5, 23.5, 16, 12.5],
         "turnless": false,
         "footInset": 0
       }
@@ -12175,6 +12327,7 @@
         "dominantColor": 13616056,
         "solidTops": [20, 20, 17, 17],
         "perches": [7.5, 23, 11.5, 23.5, 23, 11.5, 7.5, 19, 16.5, 23.5, 19, 16.5],
+        "ledges": [7.5, 8, 26.5, 23.5, 8, 26.5],
         "turnless": false,
         "footInset": 0
       }
@@ -12345,6 +12498,7 @@
         "dominantColor": 13616056,
         "solidTops": [17, 17, 3, 3],
         "perches": [15.5, 19, 11.5, 16.5, 19, 11.5],
+        "ledges": [7.5, 15, 25.5, 23.5, 15, 25.5],
         "turnless": false,
         "footInset": 0
       }
@@ -12445,6 +12599,7 @@
           15.5, 30, 8.5, 23.5, 36, 11.5, 32.5, 30, 8.5, 12.5, 27, 18.5, 23.5, 30, 16.5, 35.5, 27,
           18.5
         ],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -12541,6 +12696,7 @@
         "dominantColor": 15590611,
         "solidTops": [21, 21, 21, 7, 18, 2],
         "perches": [7.5, 21, 7.5, 23.5, 21, 7.5, 38.5, 25, 5.5, 23.5, 21, 17.5],
+        "ledges": [7.5, 16, 24.5, 23.5, 16, 24.5],
         "turnless": false,
         "footInset": 0
       }
@@ -12644,6 +12800,7 @@
         "dominantColor": 15590611,
         "solidTops": [33, 21, 21, 2, 7, 7],
         "perches": [7.5, 33, 7.5, 23.5, 25, 1.5, 44.5, 25, 7.5],
+        "ledges": [23.5, 16, 23.5, 13.5, 16, 23.5, 39.5, 16, 23.5],
         "turnless": false,
         "footInset": 0
       }
@@ -12731,6 +12888,7 @@
           14.5, 23, 13.5, 17.5, 23, 13.5, 15.5, 25, 22.5, 16.5, 25, 22.5, 8.5, 20, 32.5, 23.5, 20,
           32.5
         ],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -12818,6 +12976,7 @@
           15.5, 22, 14.5, 16.5, 22, 14.5, 14.5, 22, 23.5, 17.5, 22, 23.5, 10.5, 20, 32.5, 21.5, 20,
           32.5
         ],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -12925,6 +13084,7 @@
           23.5, 35, 14.5, 39.5, 35, 14.5, 55.5, 35, 14.5, 8.5, 19, 15.5, 11.5, 22, 23.5, 23.5, 37,
           17.5, 39.5, 37, 17.5, 55.5, 37, 17.5, 46.5, 33, 39.5, 50.5, 35, 39.5
         ],
+        "ledges": [23.5, 13, 55.5, 10.5, 6, 55.5],
         "turnless": false,
         "footInset": 0
       }
@@ -13033,6 +13193,7 @@
           23.5, 32.5, 35, 23.5, 53.5, 34, 23.5, 11.5, 33, 32.5, 23.5, 33, 33.5, 38.5, 33, 32.5,
           53.5, 34, 39.5, 55.5, 31, 49.5
         ],
+        "ledges": [13.5, 13, 58.5, 58.5, 10, 60.5, 23.5, 6, 59.5],
         "turnless": false,
         "footInset": 0
       }
@@ -13084,6 +13245,7 @@
         "dominantColor": 13616056,
         "solidTops": [0],
         "perches": [],
+        "ledges": [7.5, 7, 7.5],
         "turnless": false,
         "footInset": 6
       }
@@ -13126,6 +13288,7 @@
         "dominantColor": 15260870,
         "solidTops": [2],
         "perches": [],
+        "ledges": [7.5, 6, 5.5],
         "turnless": true,
         "footInset": 4
       }
@@ -13168,6 +13331,7 @@
         "dominantColor": 15260870,
         "solidTops": [0],
         "perches": [],
+        "ledges": [7.5, 12, 7.5],
         "turnless": false,
         "footInset": 1
       }
@@ -13210,6 +13374,7 @@
         "dominantColor": 15260870,
         "solidTops": [6],
         "perches": [],
+        "ledges": [8.5, 7, 10.5],
         "turnless": false,
         "footInset": 2
       }
@@ -13252,6 +13417,7 @@
         "dominantColor": 5209914,
         "solidTops": [48, 48, 48, 45],
         "perches": [11.5, 49, 10.5, 21.5, 49, 12.5, 8.5, 49, 20.5, 23.5, 49, 17.5],
+        "ledges": [],
         "turnless": false,
         "footInset": 11
       }
@@ -13294,6 +13460,7 @@
         "dominantColor": 4154926,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 2
       }
@@ -13336,6 +13503,7 @@
         "dominantColor": 7773029,
         "solidTops": [18],
         "perches": [7.5, 20, 8.5],
+        "ledges": [11.5, 16, 13.5],
         "turnless": false,
         "footInset": 2
       }
@@ -13378,6 +13546,7 @@
         "dominantColor": 4154926,
         "solidTops": [39, 37, 37, 39],
         "perches": [21.5, 39, 15.5, 10.5, 40, 9.5, 10.5, 39, 16.5, 23.5, 40, 20.5],
+        "ledges": [],
         "turnless": false,
         "footInset": 10
       }
@@ -13420,6 +13589,7 @@
         "dominantColor": 15590611,
         "solidTops": [17],
         "perches": [8.5, 21, 9.5],
+        "ledges": [],
         "turnless": false,
         "footInset": 6
       }
@@ -13462,6 +13632,7 @@
         "dominantColor": 8231484,
         "solidTops": [36, 33, 33, 35],
         "perches": [11.5, 37, 10.5, 16.5, 36, 11.5, 9.5, 36, 16.5, 22.5, 36, 19.5],
+        "ledges": [],
         "turnless": false,
         "footInset": 10
       }
@@ -13504,6 +13675,7 @@
         "dominantColor": 13616056,
         "solidTops": [7],
         "perches": [],
+        "ledges": [5.5, 7, 5.5],
         "turnless": false,
         "footInset": 3
       }
@@ -13554,6 +13726,7 @@
         "dominantColor": 15590611,
         "solidTops": [0],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 1
       }
@@ -13618,6 +13791,7 @@
         "dominantColor": 15260870,
         "solidTops": [6],
         "perches": [],
+        "ledges": [9.5, 7, 3.5],
         "turnless": false,
         "footInset": 1
       }
@@ -13717,6 +13891,7 @@
         "dominantColor": 9068342,
         "solidTops": [0, 0],
         "perches": [],
+        "ledges": [9.5, 5, 7.5, 22.5, 5, 7.5],
         "turnless": false,
         "footInset": 1
       }
@@ -13768,6 +13943,7 @@
         "dominantColor": 14340296,
         "solidTops": [7],
         "perches": [],
+        "ledges": [],
         "turnless": false,
         "footInset": 3
       }
@@ -13840,6 +14016,7 @@
         "dominantColor": 14466709,
         "solidTops": [3],
         "perches": [],
+        "ledges": [7.5, 13, 3.5],
         "turnless": false,
         "footInset": 0
       }
@@ -13900,6 +14077,7 @@
         "dominantColor": 14466709,
         "solidTops": [19],
         "perches": [7.5, 20, 6.5],
+        "ledges": [9.5, 11, 9.5],
         "turnless": false,
         "footInset": 0
       }
@@ -13983,6 +14161,7 @@
         "dominantColor": 14466709,
         "solidTops": [39, 35, 35, 39],
         "perches": [11.5, 42, 7.5, 52.5, 42, 7.5, 16.5, 39, 7.5, 47.5, 39, 7.5],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -14042,6 +14221,7 @@
         "dominantColor": 13616056,
         "solidTops": [5, 5, 4, 5],
         "perches": [],
+        "ledges": [3.5, 12, 3.5, 28.5, 12, 3.5, 12.5, 10, 19.5, 28.5, 12, 28.5],
         "turnless": false,
         "footInset": 0
       }
@@ -14101,6 +14281,7 @@
         "dominantColor": 13616056,
         "solidTops": [3, 3, 3, 3],
         "perches": [],
+        "ledges": [5.5, 8, 27.5],
         "turnless": false,
         "footInset": 0
       }
@@ -14168,6 +14349,7 @@
         "dominantColor": 15260870,
         "solidTops": [19, 19],
         "perches": [8.5, 21, 7.5, 23.5, 21, 7.5],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -14237,6 +14419,7 @@
         "dominantColor": 14466709,
         "solidTops": [17, 17],
         "perches": [7.5, 19, 7.5, 23.5, 19, 7.5],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -14350,6 +14533,7 @@
         "dominantColor": 13213786,
         "solidTops": [23, 23, 20, 20],
         "perches": [13.5, 27, 11.5, 18.5, 27, 11.5, 9.5, 24, 16.5, 22.5, 24, 16.5],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -14427,6 +14611,7 @@
         "dominantColor": 15260870,
         "solidTops": [17, 15, 17, 3],
         "perches": [7.5, 18, 3.5, 19.5, 18, 7.5, 7.5, 18, 24.5],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -14529,6 +14714,7 @@
         "dominantColor": 15260870,
         "solidTops": [32, 30, 29, 3],
         "perches": [11.5, 34, 10.5, 16.5, 33, 10.5, 7.5, 31, 16.5],
+        "ledges": [26.5, 7, 24.5],
         "turnless": false,
         "footInset": 0
       }
@@ -14708,6 +14894,7 @@
           13.5, 23, 11.5, 23.5, 25, 13.5, 34.5, 23, 11.5, 13.5, 23, 16.5, 23.5, 23, 16.5, 34.5, 23,
           16.5
         ],
+        "ledges": [14.5, 7, 30.5, 26.5, 7, 30.5, 39.5, 7, 30.5],
         "turnless": false,
         "footInset": 0
       }
@@ -14886,6 +15073,7 @@
         "dominantColor": 13616056,
         "solidTops": [18, 18, 18, 3, 3, 3],
         "perches": [7.5, 20, 4.5, 23.5, 20, 4.5, 39.5, 20, 4.5],
+        "ledges": [8.5, 12, 26.5, 24.5, 12, 26.5, 39.5, 12, 26.5],
         "turnless": false,
         "footInset": 0
       }
@@ -15106,6 +15294,7 @@
         "dominantColor": 13616056,
         "solidTops": [18, 18, 18, 3, 3, 3],
         "perches": [7.5, 19, 3.5, 23.5, 19, 3.5, 39.5, 19, 3.5],
+        "ledges": [45.5, 7, 15.5, 45.5, 7, 19.5, 7.5, 6, 22.5, 23.5, 6, 22.5],
         "turnless": false,
         "footInset": 0
       }
@@ -15224,6 +15413,7 @@
           15.5, 20, 10.5, 32.5, 20, 10.5, 23.5, 22, 14.5, 14.5, 20, 22.5, 23.5, 24, 17.5, 33.5, 20,
           22.5
         ],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -15299,6 +15489,7 @@
         "dominantColor": 14466709,
         "solidTops": [18, 2, 5, 5],
         "perches": [7.5, 20, 7.5],
+        "ledges": [8.5, 5, 23.5, 23.5, 5, 23.5],
         "turnless": false,
         "footInset": 0
       }
@@ -15554,6 +15745,7 @@
         "dominantColor": 13616056,
         "solidTops": [20, 29, 3, 18, 17, 3, 4, 3, 3],
         "perches": [13.5, 23, 11.5, 27.5, 30, 7.5, 8.5, 20, 16.5, 19.5, 20, 16.5],
+        "ledges": [29.5, 9, 15.5, 23.5, 5, 42.5],
         "turnless": false,
         "footInset": 0
       }
@@ -15762,6 +15954,7 @@
         "dominantColor": 13616056,
         "solidTops": [18, 5, 4, 5, 4, 4, 4, 4, 6, 4, 4, 4],
         "perches": [9.5, 19, 8.5],
+        "ledges": [15.5, 9, 35.5, 18.5, 6, 37.5],
         "turnless": false,
         "footInset": 0
       }
@@ -15861,6 +16054,7 @@
           30.5, 33, 7.5, 34.5, 35, 7.5, 7.5, 20, 5.5, 8.5, 22, 24.5, 30.5, 33, 23.5, 34.5, 35, 23.5,
           30.5, 33, 39.5, 34.5, 35, 39.5
         ],
+        "ledges": [7.5, 16, 7.5, 20.5, 16, 7.5, 9.5, 16, 22.5, 20.5, 16, 23.5],
         "turnless": false,
         "footInset": 0
       }
@@ -15969,6 +16163,7 @@
           14.5, 33, 12.5, 23.5, 34, 15.5, 33.5, 33, 12.5, 13.5, 33, 23.5, 23.5, 36, 18.5, 34.5, 33,
           23.5, 7.5, 30, 33.5, 23.5, 30, 33.5, 39.5, 30, 33.5
         ],
+        "ledges": [23.5, 6, 43.5, 43.5, 9, 43.5],
         "turnless": false,
         "footInset": 0
       }
@@ -16182,6 +16377,7 @@
           59, 41.5, 14.5, 59, 50.5, 23.5, 60, 49.5, 39.5, 60, 48.5, 55.5, 81, 54.5, 71.5, 81, 54.5,
           87.5, 81, 54.5, 103.5, 81, 54.5, 120.5, 60, 48.5, 135.5, 60, 49.5, 145.5, 59, 50.5
         ],
+        "ledges": [],
         "turnless": false,
         "footInset": 0
       }
@@ -16403,6 +16599,10 @@
           45, 34.5, 135.5, 45, 34.5, 145.5, 45, 33.5, 8.5, 43, 49.5, 23.5, 43, 50.5, 39.5, 43, 50.5,
           55.5, 43, 50.5, 71.5, 43, 50.5
         ],
+        "ledges": [
+          135.5, 6, 58.5, 121.5, 9, 65.5, 31.5, 6, 68.5, 37.5, 6, 68.5, 135.5, 6, 68.5, 15.5, 9,
+          69.5, 63.5, 9, 73.5, 149.5, 9, 73.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -16483,6 +16683,10 @@
           15.5, 30, 15.5, 23.5, 30, 15.5, 32.5, 28, 11.5, 54.5, 19, 8.5, 14.5, 30, 17.5, 23.5, 31,
           17.5, 33.5, 28, 21.5, 55.5, 18, 19.5, 39.5, 16, 37.5, 55.5, 14, 38.5, 7.5, 16, 37.5, 23.5,
           16, 37.5
+        ],
+        "ledges": [
+          45.5, 16, 23.5, 55.5, 16, 23.5, 39.5, 16, 36.5, 55.5, 14, 37.5, 7.5, 16, 36.5, 23.5, 16,
+          36.5
         ],
         "turnless": false,
         "footInset": 0
@@ -16602,6 +16806,7 @@
           31.5, 35, 7.5, 32.5, 35, 7.5, 7.5, 23, 15.5, 55.5, 23, 15.5, 7.5, 23, 16.5, 31.5, 35,
           23.5, 32.5, 35, 23.5, 55.5, 23, 16.5
         ],
+        "ledges": [26.5, 15, 31.5, 37.5, 15, 31.5, 26.5, 15, 33.5, 37.5, 15, 33.5],
         "turnless": false,
         "footInset": 0
       }
@@ -16721,6 +16926,7 @@
           15.5, 33, 13.5, 23.5, 33, 13.5, 39.5, 33, 13.5, 48.5, 33, 13.5, 14.5, 33, 22.5, 23.5, 35,
           19.5, 39.5, 35, 19.5, 49.5, 33, 22.5, 23.5, 30, 32.5, 39.5, 30, 32.5
         ],
+        "ledges": [47.5, 9, 42.5, 56.5, 9, 44.5],
         "turnless": false,
         "footInset": 0
       }
@@ -16894,6 +17100,7 @@
           23.5, 23, 13.5, 39.5, 23, 13.5, 55.5, 23, 13.5, 23.5, 21, 17.5, 39.5, 21, 17.5, 55.5, 21,
           17.5
         ],
+        "ledges": [11.5, 8, 6.5, 36.5, 5, 30.5, 36.5, 5, 39.5, 52.5, 6, 37.5],
         "turnless": false,
         "footInset": 0
       }
@@ -17045,6 +17252,7 @@
           26.5, 46.5, 23, 16.5, 50.5, 23, 16.5, 10.5, 22, 32.5, 26.5, 33, 39.5, 37.5, 33, 39.5,
           55.5, 20, 39.5, 24.5, 16, 54.5, 39.5, 16, 54.5
         ],
+        "ledges": [24.5, 16, 53.5, 39.5, 16, 53.5],
         "turnless": false,
         "footInset": 0
       }
@@ -17189,6 +17397,7 @@
           14.5, 22, 10.5, 23.5, 22, 10.5, 36.5, 22, 10.5, 52.5, 23, 7.5, 7.5, 19, 16.5, 23.5, 19,
           16.5, 47.5, 20, 23.5, 52.5, 23, 23.5
         ],
+        "ledges": [8.5, 12, 39.5, 23.5, 12, 39.5, 36.5, 12, 39.5],
         "turnless": false,
         "footInset": 0
       }
@@ -17350,6 +17559,7 @@
           15.5, 22, 13.5, 23.5, 22, 12.5, 39.5, 22, 12.5, 48.5, 22, 13.5, 11.5, 20, 16.5, 23.5, 20,
           17.5, 39.5, 20, 17.5, 52.5, 20, 16.5
         ],
+        "ledges": [10.5, 7, 30.5, 18.5, 7, 30.5, 43.5, 7, 30.5, 9.5, 9, 43.5, 55.5, 9, 43.5],
         "turnless": false,
         "footInset": 0
       }
@@ -17665,6 +17875,12 @@
           7.5, 23, 6.5, 60.5, 25, 9.5, 71.5, 25, 9.5, 83.5, 25, 9.5, 7.5, 12, 25.5, 23.5, 12, 25.5,
           39.5, 12, 25.5, 55.5, 12, 25.5, 71.5, 12, 25.5, 87.5, 12, 25.5, 7.5, 15, 37.5, 22.5, 15,
           39.5, 73.5, 15, 39.5, 87.5, 15, 37.5
+        ],
+        "ledges": [
+          43.5, 8, 7.5, 50.5, 8, 7.5, 5.5, 8, 11.5, 22.5, 6, 6.5, 7.5, 8, 23.5, 37.5, 8, 23.5, 56.5,
+          8, 23.5, 87.5, 8, 23.5, 71.5, 8, 23.5, 23.5, 8, 23.5, 7.5, 15, 36.5, 23.5, 15, 36.5, 36.5,
+          15, 36.5, 59.5, 15, 36.5, 71.5, 15, 36.5, 87.5, 15, 36.5, 42.5, 6, 49.5, 53.5, 6, 49.5,
+          15.5, 13, 55.5, 19.5, 13, 55.5, 76.5, 13, 55.5, 80.5, 13, 55.5
         ],
         "turnless": false,
         "footInset": 0
@@ -18009,6 +18225,11 @@
           55.5, 15, 13.5, 71.5, 15, 13.5, 87.5, 15, 13.5, 6.5, 15, 7.5, 22.5, 15, 7.5, 38.5, 15,
           7.5, 71.5, 13, 17.5, 87.5, 13, 17.5, 7.5, 12, 26.5, 23.5, 12, 26.5
         ],
+        "ledges": [
+          55.5, 14, 8.5, 71.5, 14, 7.5, 87.5, 14, 7.5, 55.5, 13, 16.5, 71.5, 13, 16.5, 87.5, 13,
+          16.5, 7.5, 12, 27.5, 23.5, 12, 27.5, 33.5, 12, 27.5, 7.5, 11, 55.5, 23.5, 11, 55.5, 71.5,
+          11, 55.5, 87.5, 11, 55.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -18329,6 +18550,12 @@
           4, 7, 7, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4
         ],
         "perches": [107.5, 22, 8.5, 116.5, 22, 8.5],
+        "ledges": [
+          7.5, 13, 7.5, 23.5, 13, 7.5, 39.5, 13, 7.5, 55.5, 13, 7.5, 71.5, 13, 7.5, 87.5, 13, 7.5,
+          103.5, 7, 39.5, 116.5, 7, 40.5, 103.5, 7, 55.5, 117.5, 7, 52.5, 57.5, 12, 70.5, 9.5, 13,
+          87.5, 29.5, 13, 87.5, 33.5, 13, 87.5, 53.5, 13, 87.5, 72.5, 13, 87.5, 89.5, 13, 87.5,
+          109.5, 13, 87.5, 113.5, 13, 87.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -18662,6 +18889,13 @@
           7.5, 19, 10.5, 23.5, 19, 10.5, 39.5, 19, 10.5, 60.5, 33, 7.5, 66.5, 33, 7.5, 87.5, 19,
           10.5, 103.5, 19, 10.5, 119.5, 19, 10.5, 21.5, 22, 42.5, 40.5, 18, 71.5, 87.5, 18, 71.5
         ],
+        "ledges": [
+          9.5, 13, 13.5, 27.5, 13, 13.5, 45.5, 13, 13.5, 49.5, 13, 13.5, 85.5, 13, 13.5, 103.5, 13,
+          13.5, 119.5, 13, 13.5, 9.5, 13, 17.5, 27.5, 13, 17.5, 45.5, 13, 17.5, 49.5, 13, 17.5,
+          85.5, 13, 17.5, 103.5, 13, 17.5, 119.5, 13, 17.5, 79.5, 6, 20.5, 23.5, 7, 35.5, 114.5, 11,
+          43.5, 9.5, 13, 87.5, 27.5, 13, 87.5, 45.5, 13, 87.5, 49.5, 13, 87.5, 79.5, 6, 85.5, 85.5,
+          13, 87.5, 103.5, 13, 87.5, 119.5, 13, 87.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -18989,6 +19223,7 @@
           4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4
         ],
         "perches": [55.5, 21, 1.5, 71.5, 21, 1.5, 87.5, 21, 1.5],
+        "ledges": [39.5, 9, 6.5, 55.5, 9, 6.5, 71.5, 9, 6.5, 87.5, 9, 6.5, 103.5, 9, 6.5],
         "turnless": false,
         "footInset": 0
       }
@@ -19480,6 +19715,10 @@
         "perches": [
           23.5, 22, 7.5, 39.5, 22, 7.5, 53.5, 22, 7.5, 72.5, 22, 7.5, 85.5, 22, 7.5, 103.5, 22, 7.5
         ],
+        "ledges": [
+          15.5, 8, 7.5, 16.5, 8, 7.5, 36.5, 8, 7.5, 55.5, 8, 7.5, 70.5, 8, 7.5, 87.5, 8, 7.5, 109.5,
+          8, 7.5, 112.5, 8, 7.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -19750,6 +19989,7 @@
         "dominantColor": 14466709,
         "solidTops": [2, 13, 2, 2, 13, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
         "perches": [23.5, 13, 7.5, 71.5, 13, 7.5],
+        "ledges": [23.5, 13, 7.5, 36.5, 13, 7.5, 59.5, 13, 7.5, 71.5, 13, 7.5],
         "turnless": false,
         "footInset": 0
       }
@@ -20019,6 +20259,11 @@
         "perches": [
           41.5, 22, 9.5, 9.5, 37, 8.5, 10.5, 22, 43.5, 10.5, 22, 55.5, 102.5, 15, 56.5, 73.5, 22,
           82.5
+        ],
+        "ledges": [
+          3.5, 6, 3.5, 140.5, 6, 3.5, 122.5, 9, 42.5, 128.5, 14, 42.5, 122.5, 9, 58.5, 95.5, 15,
+          53.5, 101.5, 15, 56.5, 128.5, 9, 58.5, 28.5, 15, 79.5, 31.5, 15, 85.5, 32.5, 15, 85.5,
+          48.5, 6, 94.5, 3.5, 6, 108.5, 140.5, 6, 108.5
         ],
         "turnless": false,
         "footInset": 0
@@ -20833,6 +21078,11 @@
           39.5, 27, 7.5, 56.5, 26, 7.5, 71.5, 26, 7.5, 87.5, 27, 10.5, 87.5, 27, 18.5, 10.5, 16,
           26.5, 117.5, 16, 26.5
         ],
+        "ledges": [
+          47.5, 6, 8.5, 54.5, 6, 8.5, 77.5, 6, 8.5, 39.5, 6, 20.5, 55.5, 6, 20.5, 71.5, 6, 20.5,
+          9.5, 6, 71.5, 27.5, 6, 71.5, 45.5, 6, 71.5, 82.5, 6, 71.5, 100.5, 6, 71.5, 118.5, 6, 71.5,
+          9.5, 6, 83.5, 27.5, 6, 83.5, 45.5, 6, 83.5, 82.5, 6, 83.5, 100.5, 6, 83.5, 118.5, 6, 83.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -21327,6 +21577,10 @@
         "perches": [
           7.5, 17, 7.5, 23.5, 18, 7.5, 39.5, 18, 7.5, 55.5, 17, 7.5, 3.5, 13, 23.5, 60.5, 13, 23.5
         ],
+        "ledges": [
+          8.5, 9, 14.5, 62.5, 5, 1.5, 23.5, 5, 14.5, 39.5, 5, 14.5, 3.5, 10, 26.5, 23.5, 5, 23.5,
+          39.5, 5, 23.5, 48.5, 5, 23.5, 3.5, 10, 32.5, 28.5, 5, 39.5, 35.5, 5, 39.5, 62.5, 5, 38.5
+        ],
         "turnless": false,
         "footInset": 0
       }
@@ -21372,6 +21626,7 @@
         "dominantColor": 12234910,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": true,
         "footInset": 0
       }
@@ -21417,6 +21672,7 @@
         "dominantColor": 12234910,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": true,
         "footInset": 0
       }
@@ -21462,6 +21718,7 @@
         "dominantColor": 10919059,
         "solidTops": [2],
         "perches": [],
+        "ledges": [],
         "turnless": true,
         "footInset": 0
       }
@@ -21505,6 +21762,7 @@
       "dominantColor": 15260870,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -21545,6 +21803,7 @@
       "dominantColor": 13781052,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -21585,6 +21844,7 @@
       "dominantColor": 4169394,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -21625,6 +21885,7 @@
       "dominantColor": 15246140,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     }
@@ -21667,6 +21928,7 @@
       "dominantColor": 14340296,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -21707,6 +21969,7 @@
       "dominantColor": 14005630,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -21747,6 +22010,7 @@
       "dominantColor": 10137703,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -21787,6 +22051,7 @@
       "dominantColor": 12872258,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     }
@@ -21828,6 +22093,7 @@
       "dominantColor": 13781052,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": true,
       "footInset": 0
     },
@@ -21867,6 +22133,7 @@
       "dominantColor": 15246140,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": true,
       "footInset": 0
     },
@@ -21906,6 +22173,7 @@
       "dominantColor": 15260870,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": true,
       "footInset": 0
     }
@@ -21956,6 +22224,7 @@
       "dominantColor": 15246140,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -22010,6 +22279,7 @@
       "dominantColor": 5651233,
       "solidTops": [2],
       "perches": [],
+      "ledges": [6.5, 5, 6.5],
       "turnless": false,
       "footInset": 0
     },
@@ -22057,6 +22327,7 @@
       "dominantColor": 5651233,
       "solidTops": [2, 0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -22111,6 +22382,7 @@
       "dominantColor": 15590611,
       "solidTops": [3],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -22165,6 +22437,7 @@
       "dominantColor": 12234910,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -22212,6 +22485,7 @@
       "dominantColor": 9472123,
       "solidTops": [2, 0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -22280,6 +22554,7 @@
       "dominantColor": 12223024,
       "solidTops": [1, 0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     }
@@ -22321,6 +22596,7 @@
       "dominantColor": 15590611,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -22360,6 +22636,7 @@
       "dominantColor": 15246140,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -22400,6 +22677,7 @@
       "dominantColor": 4154926,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -22440,6 +22718,7 @@
       "dominantColor": 10919059,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     }
@@ -22481,6 +22760,7 @@
       "dominantColor": 10137703,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": true,
       "footInset": 0
     },
@@ -22520,6 +22800,7 @@
       "dominantColor": 15590611,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -22559,6 +22840,7 @@
       "dominantColor": 12223024,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": true,
       "footInset": 0
     },
@@ -22598,6 +22880,7 @@
       "dominantColor": 15590611,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": true,
       "footInset": 0
     },
@@ -22638,6 +22921,7 @@
       "dominantColor": 4169394,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -22678,6 +22962,7 @@
       "dominantColor": 11573367,
       "solidTops": [1],
       "perches": [],
+      "ledges": [],
       "turnless": true,
       "footInset": 0
     },
@@ -22718,6 +23003,7 @@
       "dominantColor": 11573367,
       "solidTops": [3],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -22758,6 +23044,7 @@
       "dominantColor": 14466709,
       "solidTops": [3],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -22798,6 +23085,7 @@
       "dominantColor": 14466709,
       "solidTops": [3],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -22838,6 +23126,7 @@
       "dominantColor": 13781052,
       "solidTops": [7],
       "perches": [],
+      "ledges": [],
       "turnless": true,
       "footInset": 0
     },
@@ -22878,6 +23167,7 @@
       "dominantColor": 5228254,
       "solidTops": [7],
       "perches": [],
+      "ledges": [],
       "turnless": true,
       "footInset": 0
     },
@@ -22918,6 +23208,7 @@
       "dominantColor": 14466709,
       "solidTops": [7],
       "perches": [],
+      "ledges": [],
       "turnless": true,
       "footInset": 0
     },
@@ -22958,6 +23249,7 @@
       "dominantColor": 15590611,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -22998,6 +23290,7 @@
       "dominantColor": 15590611,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -23038,6 +23331,7 @@
       "dominantColor": 15590611,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -23078,6 +23372,7 @@
       "dominantColor": 10133667,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -23118,6 +23413,7 @@
       "dominantColor": 10133667,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -23158,6 +23454,7 @@
       "dominantColor": 10133667,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -23198,6 +23495,7 @@
       "dominantColor": 15578983,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -23238,6 +23536,7 @@
       "dominantColor": 15578983,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -23278,6 +23577,7 @@
       "dominantColor": 15578983,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -23318,6 +23618,7 @@
       "dominantColor": 15578983,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -23358,6 +23659,7 @@
       "dominantColor": 15578983,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -23398,6 +23700,7 @@
       "dominantColor": 9068342,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -23438,6 +23741,7 @@
       "dominantColor": 9068342,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -23478,6 +23782,7 @@
       "dominantColor": 9068342,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -23518,6 +23823,7 @@
       "dominantColor": 9068342,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -23558,6 +23864,7 @@
       "dominantColor": 9068342,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -23598,6 +23905,7 @@
       "dominantColor": 4672855,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -23638,6 +23946,7 @@
       "dominantColor": 4672855,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -23678,6 +23987,7 @@
       "dominantColor": 4672855,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -23718,6 +24028,7 @@
       "dominantColor": 4672855,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -23758,6 +24069,7 @@
       "dominantColor": 4672855,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": false,
       "footInset": 0
     },
@@ -23798,7 +24110,1156 @@
       "dominantColor": 8531237,
       "solidTops": [0],
       "perches": [],
+      "ledges": [],
       "turnless": true,
+      "footInset": 0
+    },
+    {
+      "id": "cat-ginger-walk-a",
+      "label": "Ginger Cat, Walking",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 5,
+      "depth": 9,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 50,
+      "dayVoxelCount": 50,
+      "dominantColor": 15246140,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "cat-ginger-walk-b",
+      "label": "Ginger Cat, Walking On",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 5,
+      "depth": 9,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 50,
+      "dayVoxelCount": 50,
+      "dominantColor": 15246140,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "cat-ginger-sit",
+      "label": "Ginger Cat, Sitting",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 7,
+      "depth": 9,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 63,
+      "dayVoxelCount": 63,
+      "dominantColor": 15246140,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "cat-ginger-groom",
+      "label": "Ginger Cat, Grooming",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 7,
+      "depth": 9,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 66,
+      "dayVoxelCount": 66,
+      "dominantColor": 15246140,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "cat-ginger-loaf",
+      "label": "Ginger Cat, Curled Up",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 3,
+      "depth": 9,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 53,
+      "dayVoxelCount": 53,
+      "dominantColor": 15246140,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "cat-ginger-crouch",
+      "label": "Ginger Cat, Crouching",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 4,
+      "depth": 9,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 51,
+      "dayVoxelCount": 51,
+      "dominantColor": 15246140,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "cat-ginger-pounce",
+      "label": "Ginger Cat, Pouncing",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 5,
+      "depth": 9,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 48,
+      "dayVoxelCount": 48,
+      "dominantColor": 15246140,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "cat-black-walk-a",
+      "label": "Black Cat, Walking",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 5,
+      "depth": 9,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 50,
+      "dayVoxelCount": 50,
+      "dominantColor": 2895926,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "cat-black-walk-b",
+      "label": "Black Cat, Walking On",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 5,
+      "depth": 9,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 50,
+      "dayVoxelCount": 50,
+      "dominantColor": 2895926,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "cat-black-sit",
+      "label": "Black Cat, Sitting",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 7,
+      "depth": 9,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 63,
+      "dayVoxelCount": 63,
+      "dominantColor": 2895926,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "cat-black-groom",
+      "label": "Black Cat, Grooming",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 7,
+      "depth": 9,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 66,
+      "dayVoxelCount": 66,
+      "dominantColor": 2895926,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "cat-black-loaf",
+      "label": "Black Cat, Curled Up",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 3,
+      "depth": 9,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 53,
+      "dayVoxelCount": 53,
+      "dominantColor": 2895926,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "cat-black-crouch",
+      "label": "Black Cat, Crouching",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 4,
+      "depth": 9,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 51,
+      "dayVoxelCount": 51,
+      "dominantColor": 2895926,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "cat-black-pounce",
+      "label": "Black Cat, Pouncing",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 5,
+      "depth": 9,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 48,
+      "dayVoxelCount": 48,
+      "dominantColor": 2895926,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "cat-tabby-walk-a",
+      "label": "Grey Tabby Cat, Walking",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 5,
+      "depth": 9,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 50,
+      "dayVoxelCount": 50,
+      "dominantColor": 10133667,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "cat-tabby-walk-b",
+      "label": "Grey Tabby Cat, Walking On",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 5,
+      "depth": 9,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 50,
+      "dayVoxelCount": 50,
+      "dominantColor": 10133667,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "cat-tabby-sit",
+      "label": "Grey Tabby Cat, Sitting",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 7,
+      "depth": 9,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 63,
+      "dayVoxelCount": 63,
+      "dominantColor": 10133667,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "cat-tabby-groom",
+      "label": "Grey Tabby Cat, Grooming",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 7,
+      "depth": 9,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 66,
+      "dayVoxelCount": 66,
+      "dominantColor": 10133667,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "cat-tabby-loaf",
+      "label": "Grey Tabby Cat, Curled Up",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 3,
+      "depth": 9,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 53,
+      "dayVoxelCount": 53,
+      "dominantColor": 10133667,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "cat-tabby-crouch",
+      "label": "Grey Tabby Cat, Crouching",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 4,
+      "depth": 9,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 51,
+      "dayVoxelCount": 51,
+      "dominantColor": 10133667,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "cat-tabby-pounce",
+      "label": "Grey Tabby Cat, Pouncing",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 5,
+      "depth": 9,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 48,
+      "dayVoxelCount": 48,
+      "dominantColor": 10133667,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "cat-calico-walk-a",
+      "label": "Calico Cat, Walking",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 5,
+      "depth": 9,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 50,
+      "dayVoxelCount": 50,
+      "dominantColor": 15590611,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "cat-calico-walk-b",
+      "label": "Calico Cat, Walking On",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 5,
+      "depth": 9,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 50,
+      "dayVoxelCount": 50,
+      "dominantColor": 15590611,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "cat-calico-sit",
+      "label": "Calico Cat, Sitting",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 7,
+      "depth": 9,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 63,
+      "dayVoxelCount": 63,
+      "dominantColor": 15590611,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "cat-calico-groom",
+      "label": "Calico Cat, Grooming",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 7,
+      "depth": 9,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 66,
+      "dayVoxelCount": 66,
+      "dominantColor": 15590611,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "cat-calico-loaf",
+      "label": "Calico Cat, Curled Up",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 3,
+      "depth": 9,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 53,
+      "dayVoxelCount": 53,
+      "dominantColor": 15590611,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "cat-calico-crouch",
+      "label": "Calico Cat, Crouching",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 4,
+      "depth": 9,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 51,
+      "dayVoxelCount": 51,
+      "dominantColor": 15590611,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "cat-calico-pounce",
+      "label": "Calico Cat, Pouncing",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "scenery": 0,
+      "shade": false,
+      "sound": null,
+      "cost": null,
+      "binReach": 0,
+      "mosaic": null,
+      "run": null,
+      "width": 3,
+      "height": 5,
+      "depth": 9,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 48,
+      "dayVoxelCount": 48,
+      "dominantColor": 15590611,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
       "footInset": 0
     }
   ]

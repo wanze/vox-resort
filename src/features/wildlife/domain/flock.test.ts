@@ -155,6 +155,20 @@ describe('a grounded bird', () => {
     for (const bird of standing) expect(flock.state[bird]).toBe(STATE.flee);
   });
 
+  it('settles somewhere else after a scare by day, rather than vanishing', () => {
+    const flock = createFlock({ seed: 2, gulls: 0, pigeons: 1 });
+    settleFlock(flock, worldOf());
+    expect(isGrounded(flock.state[0]!)).toBe(true);
+    stepFlock(flock, SHY_EVERY, worldOf({ scare: () => true }));
+    expect(flock.state[0]).toBe(STATE.flee);
+    let landed = false;
+    run(flock, worldOf(), 40, () => {
+      expect(flock.state[0]).not.toBe(STATE.away);
+      landed ||= isGrounded(flock.state[0]!);
+    });
+    expect(landed).toBe(true);
+  });
+
   it('is scared only from its own species’ radius', () => {
     const flock = fullFlock();
     const radii = new Set<number>();

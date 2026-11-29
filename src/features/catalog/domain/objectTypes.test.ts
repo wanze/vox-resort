@@ -81,7 +81,7 @@ describe('the models kept apart from the catalogue', () => {
     }
   });
 
-  it('keeps the balls, the wheelchair, the sand castles, the umbrellas, the birds and the dogs out of the catalogue, which is what they are apart from', () => {
+  it('keeps the balls, the wheelchair, the sand castles, the umbrellas, the birds, the dogs and the cats out of the catalogue, which is what they are apart from', () => {
     const catalogue = new Set(OBJECT_TYPES.map((type) => type.id));
     expect(PROP_MODELS.map((prop) => prop.id)).toEqual([
       'ball-tennis',
@@ -118,6 +118,34 @@ describe('the models kept apart from the catalogue', () => {
       'dog-collie-lie',
       'dog-collie-sniff',
       'dog-lead',
+      'cat-ginger-walk-a',
+      'cat-ginger-walk-b',
+      'cat-ginger-sit',
+      'cat-ginger-groom',
+      'cat-ginger-loaf',
+      'cat-ginger-crouch',
+      'cat-ginger-pounce',
+      'cat-black-walk-a',
+      'cat-black-walk-b',
+      'cat-black-sit',
+      'cat-black-groom',
+      'cat-black-loaf',
+      'cat-black-crouch',
+      'cat-black-pounce',
+      'cat-tabby-walk-a',
+      'cat-tabby-walk-b',
+      'cat-tabby-sit',
+      'cat-tabby-groom',
+      'cat-tabby-loaf',
+      'cat-tabby-crouch',
+      'cat-tabby-pounce',
+      'cat-calico-walk-a',
+      'cat-calico-walk-b',
+      'cat-calico-sit',
+      'cat-calico-groom',
+      'cat-calico-loaf',
+      'cat-calico-crouch',
+      'cat-calico-pounce',
     ]);
     for (const prop of PROP_MODELS) {
       expect(catalogue.has(prop.id), `${prop.id} is in the catalogue too`).toBe(false);

@@ -24,6 +24,7 @@ import {
   casterOf,
   flagsOf,
   hearthOf,
+  smokeOf,
   lightsOf,
   occluderOf,
 } from '../features/catalog/domain/placementFacts';
@@ -270,6 +271,9 @@ import { crowdScaleFor } from '../features/sim/domain/crowdRate';
 import { anchorsFor, type LightAnchor } from '../features/lighting/domain/lightAnchors';
 import { buildFlamesField, type FlamesField } from '../features/bonfire/adapters/flamesField';
 import { LIGHT_RISE, relit } from '../features/bonfire/domain/flames';
+import { buildSmokeField, type SmokeField } from '../features/smoke/adapters/smokeField';
+import { chimneysOf, feedChimneys, type Chimneys } from '../features/smoke/domain/chimneys';
+import { windOf } from '../features/smoke/domain/plume';
 import type { LightGridSpec } from '../features/lighting/domain/lightGrid';
 import { cellCount, gridByteSize } from '../features/lighting/domain/lightGrid';
 import type { LiveLightGrid } from '../features/lighting/domain/liveLightGrid';
@@ -998,6 +1002,9 @@ export interface Resort extends SimState {
   readonly flames: FlamesField;
   // The keys of the fires burning, so their flames and light change only when the fires do.
   burning: string;
+  readonly smoke: SmokeField;
+  // Replaced by an edit, which can add or pull down a chimney.
+  chimneys: Chimneys;
   // Replaced when an edit adds or pulls down a hut that hires craft out.
   sea: SeaField;
   readonly occupancy: TileOccupancy;
@@ -1340,6 +1347,7 @@ function buildResort(
     lightVolume: lighting.volume,
   });
   const flames = buildFlamesField();
+  const smoke = buildSmokeField();
   // Off the layout's lists, as everything indexed by tile is: see occupancy below.
   const occupancy = createTileOccupancy(claimingOn(plot.layout));
   const dogs = buildDogField({
@@ -1434,6 +1442,8 @@ function buildResort(
     ballField,
     flames,
     burning: '',
+    smoke,
+    chimneys: chimneysOf([], [], []),
     sea,
     terrain,
     // The sea is not in it: what water takes is a rule about the object, not a held tile.
@@ -1455,13 +1465,37 @@ function buildResort(
       litterField.dispose();
       ballField.dispose();
       flames.dispose();
+      smoke.dispose();
       overlay.dispose();
       resort.sea.dispose();
       lighting.volume?.dispose();
     },
   });
+  placeChimneys(resort);
   recastAll(resort);
   return resort;
+}
+
+function placeChimneys(resort: Resort): void {
+  const flues = resort.plot.placements.flatMap(smokeOf);
+  resort.chimneys = chimneysOf(flues, resort.lodgings, resort.venues);
+  resort.smoke.place(flues);
+}
+
+// Five times a second rather than every frame: it walks every guest to find who is up at home.
+const SMOKE_FEED_SECONDS = 0.2;
+
+function feedSmoke(resort: Resort, clock: Clock, weather: Weather, cold: number): void {
+  const day = { tickOfDay: clock.tickOfDay, weather, cold };
+  const hosts = {
+    people: resort.guests.count,
+    awakeAtHome: (person: number) => resort.router.awakeAtHome(person),
+    venues: resort.venues,
+    // The sim's weather, not the drawn one: whether a kitchen is open is the router's to say.
+    effect: weatherEffect(clock.weather),
+    between: inBreak(resort.season),
+  };
+  resort.smoke.feed(feedChimneys(resort.chimneys, hosts, day), windOf(day), clock.sky.lampFactor);
 }
 
 const byKey = (placements: readonly Placement[]): ReadonlyMap<string, Placement> =>
@@ -1631,6 +1665,7 @@ function createResortSlot(parts: ResortArt & { readonly prepared: PreparedResort
       scene?.scene.remove(previous.litterField.group);
       scene?.scene.remove(previous.ballField.group);
       scene?.scene.remove(previous.flames.group);
+      scene?.scene.remove(previous.smoke.group);
       scene?.scene.remove(previous.overlay.group);
       scene?.scene.remove(previous.sea.group);
       scene?.scene.add(resort.world.group);
@@ -1645,6 +1680,7 @@ function createResortSlot(parts: ResortArt & { readonly prepared: PreparedResort
       scene?.scene.add(resort.litterField.group);
       scene?.scene.add(resort.ballField.group);
       scene?.scene.add(resort.flames.group);
+      scene?.scene.add(resort.smoke.group);
       scene?.scene.add(resort.overlay.group);
       scene?.scene.add(resort.sea.group);
       scene?.reframe(
@@ -1697,7 +1733,7 @@ function sceneStats(parts: {
   const { handle, catalogue, rain, flags, fireworks, highlights } = parts;
   const { plot, world, shadows, construction, crowd, staff, balloons, litterField, overlay } =
     parts.resort;
-  const { sea, lighting, ballField, flames, wildlife, dogs } = parts.resort;
+  const { sea, lighting, ballField, flames, smoke, wildlife, dogs } = parts.resort;
   const totals = plotTotals(plot);
   return {
     backend: handle.backend,
@@ -1719,6 +1755,7 @@ function sceneStats(parts: {
       litterField.drawCalls +
       ballField.drawCalls +
       flames.drawCalls +
+      smoke.drawCalls +
       overlay.drawCalls +
       sea.drawCalls +
       rain.drawCalls +
@@ -1740,6 +1777,7 @@ function sceneStats(parts: {
       litterField.triangleCount +
       ballField.triangleCount +
       flames.triangleCount +
+      smoke.triangleCount +
       overlay.triangleCount +
       sea.triangleCount +
       rain.triangleCount +
@@ -2703,6 +2741,7 @@ function rebuildAfterEdit(resort: Resort, ticks: number, handle: SceneHandle): v
   resort.pathCrowds = createPathCrowds(network);
   resort.nightNoise = createNightNoise(resort.guests.count, resort.lodgings.length);
   resort.photos.heat = new Float32Array(network.nodes.length);
+  placeChimneys(resort);
 }
 
 const secondsNow = (): number => performance.now() / 1000;
@@ -2793,6 +2832,7 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
   handle.scene.add(current().litterField.group);
   handle.scene.add(current().ballField.group);
   handle.scene.add(current().flames.group);
+  handle.scene.add(current().smoke.group);
   handle.scene.add(current().overlay.group);
   handle.scene.add(current().sea.group);
   // Not per resort: rain falls over the camera, not the plot.
@@ -2875,6 +2915,19 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
     else syncFireworks(current(), fireworks, clock.ticks);
     fireworks.advance(elapsedSeconds);
     current().flames.advance(elapsedSeconds);
+  };
+
+  let smokeDue = 0;
+  // Timed on its own so the bench shows what the chimneys cost.
+  const advanceSmoke = (elapsedSeconds: number): void => {
+    const started = timer.start();
+    smokeDue -= elapsedSeconds;
+    if (smokeDue <= 0) {
+      smokeDue = SMOKE_FEED_SECONDS;
+      feedSmoke(current(), clock, drawnWeather(), look.blend);
+    }
+    current().smoke.advance(elapsedSeconds);
+    timer.end('vox:frame:smoke', started);
   };
 
   // Its own function to keep the render loop's branching down, which fallow:audit measures.
@@ -3734,6 +3787,7 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
     current().wildlife.advance(step, birdsSee);
     timer.end('vox:frame:wildlife', birdsStarted);
     advanceFireworks(step);
+    advanceSmoke(step);
     drawnLitter = drawLitter(current(), drawnLitter, litterKinds);
     current().sea.advance(step, walked * crowdScale);
     advanceWeather(step);

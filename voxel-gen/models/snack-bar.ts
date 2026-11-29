@@ -4,6 +4,9 @@ import { defineModel, type VoxelBuilder } from '../voxelgen.ts';
 const ON_BASE = 3;
 const COUNTER = { x: 4, x1: 27, y1: 8, z: 10, z1: 12 } as const;
 const QUEUE = [0, 1, 2, 3].map((place) => COUNTER.x + 3 + place * 6);
+// The fryer's pipe, through the flat roof behind the sign.
+const ROOF = 16;
+const FLUE = { x: 24, z: 4, side: 2, cap: ROOF + 4 } as const;
 
 export default defineModel({
   id: 'snack-bar',
@@ -11,6 +14,9 @@ export default defineModel({
   category: 'amenities',
   sound: 'snack',
   tiles: { x: 2, z: 1 },
+  smoke: [
+    { x: FLUE.x + FLUE.side / 2, y: FLUE.cap + 1, z: FLUE.z + FLUE.side / 2, kind: 'kitchen' },
+  ],
   venue: {
     role: 'food',
     sign: 'snack',
@@ -55,6 +61,8 @@ export default defineModel({
       window: 0x9fd0dc,
       sign: 0xe8e2d2,
       signFrame: 0x5a3f26,
+      flue: 0x474d57,
+      flueCap: 0x31363d,
     };
 
     const NX = 31;
@@ -75,7 +83,10 @@ export default defineModel({
     box(7, 24, 8, 12, 9, 9, C.wallShade);
     box(3, 3, 8, 11, 4, 7, C.window);
 
-    box(2, 29, 15, 16, 1, 11, C.roof);
+    box(2, 29, 15, ROOF, 1, 11, C.roof);
+    const flue = FLUE.side - 1;
+    box(FLUE.x, FLUE.x + flue, ROOF + 1, FLUE.cap - 1, FLUE.z, FLUE.z + flue, C.flue);
+    box(FLUE.x, FLUE.x + flue, FLUE.cap, FLUE.cap, FLUE.z, FLUE.z + flue, C.flueCap);
 
     box(COUNTER.x, COUNTER.x1, ON_BASE, COUNTER.y1 - 1, COUNTER.z, COUNTER.z1, C.counter);
     box(COUNTER.x, COUNTER.x1, COUNTER.y1, COUNTER.y1, COUNTER.z, COUNTER.z1, C.counterTop);

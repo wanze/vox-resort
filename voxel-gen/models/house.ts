@@ -20,6 +20,9 @@ const RIGHT = BODY.x + BODY.w - 1;
 const GROUND = 3;
 // In the front garden, clear of the steps and the pots.
 const TABLE = { x: 31, z: FRONT + 2, y: GROUND } as const;
+// Two storeys on the plinth; the smoke is declared against it as the table is against GROUND.
+const EAVES = 28;
+const CHIMNEY = { x: 32, z: 12, side: 4, cap: EAVES + 13 } as const;
 
 export default defineModel({
   id: 'house',
@@ -27,6 +30,14 @@ export default defineModel({
   category: 'lodging',
   tiles: { x: 3, z: 3 },
   windows: WINDOW_GLASS,
+  smoke: [
+    {
+      x: CHIMNEY.x + CHIMNEY.side / 2,
+      y: CHIMNEY.cap + 1,
+      z: CHIMNEY.z + CHIMNEY.side / 2,
+      kind: 'hearth',
+    },
+  ],
   venue: {
     role: 'lodging',
     capacity: 6,
@@ -45,10 +56,12 @@ export default defineModel({
     const ground = plinth(b, { x: 0, z: 0, w: 48, d: 48 });
     if (ground !== GROUND) throw new Error('The table must stand on the plinth');
     const eaves = stuccoWall(b, { ...BODY, y: ground, storeys: 2 });
+    if (eaves !== EAVES) throw new Error('The chimney and its smoke must agree on the eaves');
     gableRoof(b, { ...BODY, y: eaves, ridge: 'x' });
 
-    b.box(32, 35, eaves, eaves + 13, 12, 15, PALETTE.slate.base);
-    b.box(32, 35, eaves + 13, eaves + 13, 12, 15, PALETTE.slate.shade);
+    const { x: cx, z: cz, side, cap } = CHIMNEY;
+    b.box(cx, cx + side - 1, eaves, cap, cz, cz + side - 1, PALETTE.slate.base);
+    b.box(cx, cx + side - 1, cap, cap, cz, cz + side - 1, PALETTE.slate.shade);
 
     doorway(b, { face: 'z+', at: FRONT, along: 22, y: ground });
     steps(b, { x: 21, z: FRONT + 1, w: 6, y: ground, descends: 'z+' });

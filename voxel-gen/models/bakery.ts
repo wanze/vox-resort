@@ -23,6 +23,10 @@ const far = TOP + 5;
 
 const LANTERN = PALETTE.amber.light;
 
+// Written down because the smoke is declared against it; `build` checks the two agree.
+const EAVES = 16;
+const CHIMNEY = { x: 21, z: 5, side: 4, cap: EAVES + 10 } as const;
+
 export default defineModel({
   id: 'bakery',
   label: 'Bakery',
@@ -32,6 +36,14 @@ export default defineModel({
   emissive: [LANTERN],
   windows: WINDOW_GLASS,
   lights: [{ x: 11, y: GROUND + 7, z: FRONT + 2, color: LANTERN, intensity: 60, distance: 36 }],
+  smoke: [
+    {
+      x: CHIMNEY.x + CHIMNEY.side / 2,
+      y: CHIMNEY.cap + 1,
+      z: CHIMNEY.z + CHIMNEY.side / 2,
+      kind: 'oven',
+    },
+  ],
   seats: TABLES.flatMap((x) => [
     { x, y: GROUND + 2, z: near, facing: 0 as const },
     { x, y: GROUND + 2, z: far, facing: 2 as const },
@@ -72,11 +84,13 @@ export default defineModel({
     box(1, PLOT - 2, ground - 1, ground - 1, FRONT + 1, PLOT - 2, stone.shade);
 
     const eaves = stuccoWall(b, { ...BODY, y: ground, storeys: 1 });
+    if (eaves !== EAVES) throw new Error('The chimney and its smoke must agree on the eaves');
     gableRoof(b, { ...BODY, y: eaves, ridge: 'x' });
 
-    box(21, 24, eaves, eaves + 8, 5, 8, stucco.base);
-    box(20, 25, eaves + 9, eaves + 9, 4, 9, terracotta.shade);
-    box(21, 24, eaves + 10, eaves + 10, 5, 8, slate.deep);
+    const { x: cx, z: cz, side, cap } = CHIMNEY;
+    box(cx, cx + side - 1, eaves, cap - 2, cz, cz + side - 1, stucco.base);
+    box(cx - 1, cx + side, cap - 1, cap - 1, cz - 1, cz + side, terracotta.shade);
+    box(cx, cx + side - 1, cap, cap, cz, cz + side - 1, slate.deep);
 
     doorway(b, { face: 'z+', at: FRONT, along: 6, y: ground, w: 4, h: 9, timber: PALETTE.glass });
     steps(b, { x: 5, z: FRONT + 1, w: 6, y: ground, treads: 1, descends: 'z+' });

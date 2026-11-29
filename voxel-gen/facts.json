@@ -4320,7 +4320,7 @@
         "binReach": 0,
         "run": null,
         "width": 32,
-        "height": 19,
+        "height": 21,
         "depth": 16,
         "emissive": [],
         "water": [],
@@ -4394,8 +4394,16 @@
         },
         "hire": null,
         "nameplate": null,
-        "voxelCount": 5261,
-        "dayVoxelCount": 5261,
+        "smoke": [
+          {
+            "x": 25,
+            "y": 21,
+            "z": 5,
+            "kind": "kitchen"
+          }
+        ],
+        "voxelCount": 5277,
+        "dayVoxelCount": 5277,
         "dominantColor": 15788761,
         "solidTops": [17, 17],
         "perches": [13.5, 19, 9.5, 18.5, 19, 9.5],
@@ -4994,6 +5002,14 @@
         },
         "hire": null,
         "nameplate": null,
+        "smoke": [
+          {
+            "x": 23,
+            "y": 27,
+            "z": 7,
+            "kind": "oven"
+          }
+        ],
         "voxelCount": 10604,
         "dayVoxelCount": 10604,
         "dominantColor": 15260870,
@@ -6816,6 +6832,14 @@
         },
         "hire": null,
         "nameplate": null,
+        "smoke": [
+          {
+            "x": 34,
+            "y": 42,
+            "z": 14,
+            "kind": "hearth"
+          }
+        ],
         "voxelCount": 46875,
         "dayVoxelCount": 46875,
         "dominantColor": 15260870,
@@ -7867,7 +7891,7 @@
         "binReach": 0,
         "run": null,
         "width": 64,
-        "height": 24,
+        "height": 27,
         "depth": 48,
         "emissive": [15578983],
         "water": [],
@@ -7994,8 +8018,16 @@
         },
         "hire": null,
         "nameplate": null,
-        "voxelCount": 24884,
-        "dayVoxelCount": 24884,
+        "smoke": [
+          {
+            "x": 51,
+            "y": 27,
+            "z": 7,
+            "kind": "kitchen"
+          }
+        ],
+        "voxelCount": 24914,
+        "dayVoxelCount": 24914,
         "dominantColor": 13616056,
         "solidTops": [22, 22, 22, 22, 20, 20, 20, 20, 3, 3, 3, 3],
         "perches": [

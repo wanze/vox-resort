@@ -13,6 +13,7 @@ import {
   lightsOf,
   occluderOf,
   seatSiteOf,
+  smokeOf,
 } from './placementFacts';
 
 function standing(type: ObjectTypeDefinition, rotation: Rotation = 0): Placement {
@@ -51,6 +52,49 @@ describe('lightsOf', () => {
   it('returns no lights for a model that declares none', () => {
     const dark = typeWhere((type) => type.model.lights.length === 0);
     expect(lightsOf(standing(dark, 2))).toHaveLength(0);
+  });
+});
+
+describe('smokeOf', () => {
+  const SMOKING = typeWhere((type) => (type.model.smoke?.length ?? 0) > 0 && oblong(type));
+
+  it('lets the smoke out of the flue in world voxels', () => {
+    const placement = standing(SMOKING);
+    const [flue] = SMOKING.model.smoke!;
+    expect(smokeOf(placement)).toEqual([
+      {
+        key: placement.key,
+        x: placement.x + flue!.x,
+        y: placement.y + flue!.y,
+        z: placement.z + flue!.z,
+        kind: flue!.kind,
+      },
+    ]);
+  });
+
+  it("turns the flue with the building, against the model's own size", () => {
+    const placement = standing(SMOKING, 1);
+    const [flue] = SMOKING.model.smoke!;
+    const [site] = smokeOf(placement);
+    expect(site!.x).toBe(placement.x + flue!.z);
+    expect(site!.z).toBe(placement.z + SMOKING.model.width - flue!.x);
+    expect(site!.y).toBe(placement.y + flue!.y);
+  });
+
+  it('keeps the flue inside the footprint however it is turned', () => {
+    for (const rotation of [0, 1, 2, 3] as const) {
+      const placement = standing(SMOKING, rotation);
+      for (const site of smokeOf(placement)) {
+        expect(site.x).toBeGreaterThan(placement.x);
+        expect(site.x).toBeLessThan(placement.x + placement.width);
+        expect(site.z).toBeGreaterThan(placement.z);
+        expect(site.z).toBeLessThan(placement.z + placement.depth);
+      }
+    }
+  });
+
+  it('has none on a model without a flue', () => {
+    expect(smokeOf(standing(typeWhere((type) => !type.model.smoke)))).toEqual([]);
   });
 });
 

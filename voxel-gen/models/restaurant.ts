@@ -35,6 +35,11 @@ const PIERS = [5, 16, 26, 37, 47, 58] as const;
 
 const LANTERN = PALETTE.amber.light;
 
+// On the back slope over the hall's far end, standing a course clear of the ridge cap; the smoke
+// is declared against EAVES and `build` checks the wall reaches it.
+const EAVES = 16;
+const FLUE = { x: 50, z: 6, side: 2, cap: EAVES + 10 } as const;
+
 export default defineModel({
   id: 'restaurant',
   label: 'Restaurant',
@@ -52,6 +57,9 @@ export default defineModel({
       ] as const,
   ),
   windows: WINDOW_GLASS,
+  smoke: [
+    { x: FLUE.x + FLUE.side / 2, y: FLUE.cap + 1, z: FLUE.z + FLUE.side / 2, kind: 'kitchen' },
+  ],
   // Two lamps: a single one in the hall leaves the terrace dark at night.
   lights: [
     { x: 32, y: 10, z: 16, color: LANTERN, intensity: 90, distance: 50 },
@@ -117,6 +125,10 @@ export default defineModel({
     for (const x of [LEFT, RIGHT]) box(x, x, ground, eaves - 2, FRONT, FRONT, stucco.light);
 
     gableRoof(b, { ...BODY, y: eaves, ridge: 'x' });
+    if (eaves !== EAVES) throw new Error('The flue and its smoke must agree on the eaves');
+    const flue = FLUE.side - 1;
+    box(FLUE.x, FLUE.x + flue, eaves, FLUE.cap - 1, FLUE.z, FLUE.z + flue, PALETTE.metal.base);
+    box(FLUE.x, FLUE.x + flue, FLUE.cap, FLUE.cap, FLUE.z, FLUE.z + flue, PALETTE.metal.shade);
 
     for (let x = HALL.x; x <= HALL.x1; x++) {
       for (let z = HALL.z; z <= HALL.z1; z++) {

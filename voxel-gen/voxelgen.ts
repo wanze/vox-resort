@@ -118,6 +118,18 @@ export interface ModelFlag {
   readonly z: number;
 }
 
+// The app draws smoke here while the fire below burns: x/z is the flue's middle, a point free to
+// fall between columns, and y the layer above its cap.
+export interface ModelSmoke {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly kind: SmokeKind;
+}
+
+// A hearth burns while somebody is up at home, a kitchen while it is open, an oven before dawn.
+export type SmokeKind = 'hearth' | 'kitchen' | 'oven';
+
 // A luggage cart's bay in a stand: the middle of its floor, measured as a flag is. A cart waits
 // in it facing `facing`; the list is in the order guests take them, the first bay emptying first.
 export interface ModelCartBay {
@@ -520,6 +532,7 @@ export interface VoxelModelSource {
   };
   readonly lights?: readonly ModelLight[];
   readonly flags?: readonly ModelFlag[];
+  readonly smoke?: readonly ModelSmoke[];
   // Litter the sea leaves on the sand after a storm, never what a guest drops.
   readonly washedUp?: true;
   readonly seats?: readonly ModelSeat[];
@@ -580,6 +593,7 @@ export interface VoxelModel {
   readonly scale?: number;
   // Left out where absent, so facts.json only grows on the models that have them.
   readonly flags?: readonly ModelFlag[];
+  readonly smoke?: readonly ModelSmoke[];
   readonly carts?: readonly ModelCartBay[];
   readonly washedUp?: true;
   readonly stars?: number;
@@ -830,10 +844,17 @@ function withFlags(
     y: flag.y - min.y,
     z: flag.z - min.z,
   }));
+  const smoke = source.smoke?.map((flue) => ({
+    x: flue.x - min.x,
+    y: flue.y - min.y,
+    z: flue.z - min.z,
+    kind: flue.kind,
+  }));
   const carts = source.carts?.map((bay) => ({ ...bay, x: bay.x - min.x, z: bay.z - min.z }));
   return {
     ...model,
     ...(flags && flags.length > 0 ? { flags } : {}),
+    ...(smoke && smoke.length > 0 ? { smoke } : {}),
     ...(carts && carts.length > 0 ? { carts } : {}),
     ...(source.washedUp ? { washedUp: true as const } : {}),
     ...(source.stars === undefined ? {} : { stars: source.stars }),

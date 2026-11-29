@@ -1,4 +1,4 @@
-import type { ModelLight } from '../../../../voxel-gen/voxelgen.ts';
+import type { ModelLight, SmokeKind } from '../../../../voxel-gen/voxelgen.ts';
 import type { SeatSite } from '../../crowd/domain/seating';
 import type { Placement } from '../../layout/domain/resortLayout';
 import {
@@ -56,6 +56,30 @@ export function flagsOf(placement: Placement): readonly FlagSite[] {
       x: placement.x + column.x + 0.5,
       y: placement.y + flag.y,
       z: placement.z + column.z + 0.5,
+    };
+  });
+}
+
+export interface SmokeSite {
+  // The placement's, so the plume can ask whether anybody is up in it or it is open.
+  readonly key: string;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly kind: SmokeKind;
+}
+
+// A flue's middle is a point, as a bay's is, turned against the model's own size as lightsOf is.
+export function smokeOf(placement: Placement): readonly SmokeSite[] {
+  const { model } = objectTypeById(placement.id);
+  return (model.smoke ?? []).map((flue) => {
+    const at = rotatePoint(flue, model.width, model.depth, placement.rotation);
+    return {
+      key: placement.key,
+      x: placement.x + at.x,
+      y: placement.y + flue.y,
+      z: placement.z + at.z,
+      kind: flue.kind,
     };
   });
 }

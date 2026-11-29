@@ -16,6 +16,7 @@ import type { Venue } from '../../sim/domain/venues';
 import { plotFactsOf } from './plotFacts';
 import { createSimState, type SimState } from './simState';
 import { paidShareFor } from './dayClose';
+import { HEAVY_BAGS_MEMORY, HEAVY_BAGS_UPSET } from '../../luggage/domain/luggage';
 import { DETOUR_UPSET } from '../../sim/domain/condition';
 import { DARK_UNEASE } from '../../sim/domain/lamplight';
 import {
@@ -181,6 +182,15 @@ describe('hear', () => {
     expect(state.happiness.level[PERSON]).toBeCloseTo(before - 2 * DETOUR_UPSET);
     hear(state, 30, PERSON + 1, 'closed', 'Bakery');
     expect(state.happiness.level[PERSON + 1]).toBeCloseTo(before);
+  });
+
+  it('weighs on a guest who dragged their bags across the resort, and on the stay they review', () => {
+    const state = freshState();
+    const level = state.happiness.level[PERSON]!;
+    const stay = state.happiness.stay[PERSON]!;
+    hear(state, 10, PERSON, 'heavy-bags', null);
+    expect(state.happiness.level[PERSON]).toBeCloseTo(level - HEAVY_BAGS_UPSET);
+    expect(state.happiness.stay[PERSON]).toBeLessThan(stay - HEAVY_BAGS_MEMORY);
   });
 });
 

@@ -42,6 +42,7 @@ const NOT_VENUES: ReadonlySet<string> = new Set([
   'kerb-post',
   'lifeguard-tower',
   'litter-bin',
+  'cart-stand',
   'oak',
   'olive',
   'palm',

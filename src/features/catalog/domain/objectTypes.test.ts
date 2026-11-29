@@ -81,7 +81,7 @@ describe('the models kept apart from the catalogue', () => {
     }
   });
 
-  it('keeps the balls, the wheelchair, the sand castles, the umbrellas, the birds, the dogs and the cats out of the catalogue, which is what they are apart from', () => {
+  it('keeps the balls, the wheelchair, the sand castles, the umbrellas, the bags, the cart, the birds, the dogs and the cats out of the catalogue, which is what they are apart from', () => {
     const catalogue = new Set(OBJECT_TYPES.map((type) => type.id));
     expect(PROP_MODELS.map((prop) => prop.id)).toEqual([
       'ball-tennis',
@@ -96,6 +96,13 @@ describe('the models kept apart from the catalogue', () => {
       'umbrella-coral',
       'umbrella-sea',
       'umbrella-sand',
+      'suitcase-slate',
+      'suitcase-teak',
+      'suitcase-sea',
+      'backpack-amber',
+      'backpack-leaf',
+      'luggage-cart',
+      'luggage-cart-empty',
       'gull-glide',
       'gull-flap',
       'gull-stand',
@@ -186,8 +193,8 @@ describe('the models kept apart from the catalogue', () => {
 
 describe('OBJECT_TYPES', () => {
   it('covers every hand-authored model', () => {
-    expect(ORIGINAL_TYPES.length).toBe(122);
-    expect(OBJECT_TYPES.length).toBe(122 + VARIANTS.length);
+    expect(ORIGINAL_TYPES.length).toBe(123);
+    expect(OBJECT_TYPES.length).toBe(123 + VARIANTS.length);
   });
 
   it('keeps the drafts out of the catalogue, so nothing offers or places them', () => {

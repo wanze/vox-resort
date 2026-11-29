@@ -130,13 +130,14 @@ export interface Crowd extends Walkers {
   readonly offTheSand: ((person: number) => boolean) | undefined;
   readonly paceOf: ((person: number) => number) | undefined;
   readonly pausesAt: ((person: number, node: number) => Pause | null) | undefined;
+  readonly staysOnFoot: ((person: number) => boolean) | undefined;
   readonly roamsBeach: boolean;
 }
 
 export interface Pause {
   readonly seconds: number;
   readonly heading: number;
-  // RESTING.standing, DRAWN_POSE.photo or DRAWN_POSE.pet: restingOn answers no other while paused.
+  // RESTING.standing or DRAWN_POSE.photo, pet or wave: restingOn answers no other while paused.
   readonly pose: number;
 }
 
@@ -155,6 +156,8 @@ export interface CrowdOptions {
   // draws, so it must draw nothing itself: a crowd it always answers null for replays as one
   // without it.
   readonly pausesAt?: (person: number, node: number) => Pause | null;
+  // Walks past a free seat rather than rolling for it, as somebody with their bags in hand does.
+  readonly staysOnFoot?: (person: number) => boolean;
   readonly roamsBeach?: boolean;
 }
 
@@ -203,6 +206,7 @@ export function createCrowd(options: CrowdOptions): Crowd {
     offTheSand: options.offTheSand,
     paceOf: options.paceOf,
     pausesAt: options.pausesAt,
+    staysOnFoot: options.staysOnFoot,
     roamsBeach: options.roamsBeach ?? true,
   };
 
@@ -404,7 +408,7 @@ function arriveAtNode(crowd: Crowd, i: number): void {
     return;
   }
 
-  const seat = node.seats.length > 0 ? freeSeat(crowd, node) : -1;
+  const seat = seatOffered(crowd, i, node);
   if (strollsOntoSand(crowd, i, node)) {
     crowd.gate[i] = arrived;
     crowd.node[i] = ROAMING;
@@ -765,7 +769,10 @@ function outOnSand(crowd: Crowd, i: number): boolean {
 }
 
 const isPausePose = (pose: number): boolean =>
-  pose === DRAWN_POSE.photo || pose === DRAWN_POSE.pet || pose === RESTING.standing;
+  pose === DRAWN_POSE.photo ||
+  pose === DRAWN_POSE.pet ||
+  pose === DRAWN_POSE.wave ||
+  pose === RESTING.standing;
 
 // Stood on a node or at an errand's end for a Pause: only standFor leaves them there unlaned.
 export function isPausing(crowd: Crowd, i: number): boolean {
@@ -801,6 +808,11 @@ function nearbyBeachSeat(crowd: Crowd, i: number): number {
     return seat;
   }
   return -1;
+}
+
+function seatOffered(crowd: Crowd, i: number, node: WalkNode): number {
+  if (node.seats.length === 0 || crowd.staysOnFoot?.(i) === true) return -1;
+  return freeSeat(crowd, node);
 }
 
 function freeSeat(crowd: Crowd, node: WalkNode): number {

@@ -407,10 +407,22 @@ export type Errand =
   | { readonly kind: 'home'; readonly at: string }
   | { readonly kind: 'beach'; readonly stage: BeachStage }
   | { readonly kind: 'checking-in'; readonly at: string; readonly named?: true }
+  | { readonly kind: 'checking-out'; readonly at: string; readonly named?: true }
+  | { readonly kind: 'bags'; readonly stage: BagsStage }
   | { readonly kind: 'leaving' }
   | null;
 
 type BeachStage = 'arriving' | 'resting' | 'leaving';
+
+type BagsStage = 'to-room' | 'fetching';
+
+// As the router's LuggageStage, which this module does not import.
+type LuggageStage = BagsStage | 'checking-out' | 'to-gate';
+
+const BAGS_WALKS: { readonly [stage in BagsStage]: string } = {
+  'to-room': 'Taking the bags to the room',
+  fetching: 'Fetching the bags',
+};
 
 const BEACH_WALKS: { readonly [stage in BeachStage]: string } = {
   arriving: 'Walking to the beach',
@@ -443,40 +455,70 @@ export interface ErrandFacts {
   readonly beach: BeachStage | null;
   readonly checkingIn?: boolean;
   readonly leaving?: boolean;
+  readonly luggage?: LuggageStage | null;
 }
 
 // Beach before a visit, because the router counts a beach stay as inside the Beach.
 // Home before a goal, because a guest turned for bed keeps their party's stale goal.
 export function errandOf(facts: ErrandFacts): Errand {
-  const { visit, goal, home } = facts;
-  if (facts.asleep && home) return { kind: 'asleep', at: home.label };
-  if (facts.atHome && home) return { kind: 'home', at: home.label };
-  if (facts.beach) return { kind: 'beach', stage: facts.beach };
-  // The desk may be the goal or the visit; a walk home at night goes first either way.
-  const desk = facts.checkingIn && !home ? (visit?.venue ?? goal) : null;
-  if (desk) return { kind: 'checking-in', at: desk.label, ...namedIf(desk) };
-  if (visit?.waiting) {
-    return { kind: 'waiting', at: visit.venue.label, place: visit.place, ...namedIf(visit.venue) };
-  }
-  if (visit) return { kind: 'inside', at: visit.venue.label, ...namedIf(visit.venue) };
-  if (facts.leaving) return { kind: 'leaving' };
+  return restingErrand(facts) ?? deskErrand(facts) ?? visitErrand(facts) ?? walkErrand(facts);
+}
+
+function restingErrand({ asleep, atHome, home, beach }: ErrandFacts): Errand {
+  if (asleep && home) return { kind: 'asleep', at: home.label };
+  if (atHome && home) return { kind: 'home', at: home.label };
+  return beach ? { kind: 'beach', stage: beach } : null;
+}
+
+// The desk may be the goal or the visit; a walk home at night goes first either way.
+function deskErrand({ visit, goal, home, checkingIn, luggage }: ErrandFacts): Errand {
+  const desk = visit?.venue ?? goal;
+  if (!desk) return null;
+  if (checkingIn && !home) return { kind: 'checking-in', at: desk.label, ...namedIf(desk) };
+  return luggage === 'checking-out'
+    ? { kind: 'checking-out', at: desk.label, ...namedIf(desk) }
+    : null;
+}
+
+function visitErrand({ visit }: ErrandFacts): Errand {
+  if (!visit) return null;
+  const { venue } = visit;
+  return visit.waiting
+    ? { kind: 'waiting', at: venue.label, place: visit.place, ...namedIf(venue) }
+    : { kind: 'inside', at: venue.label, ...namedIf(venue) };
+}
+
+function walkErrand({ goal, home, leaving, luggage }: ErrandFacts): Errand {
+  if (luggage === 'to-room' || luggage === 'fetching') return { kind: 'bags', stage: luggage };
+  if (leaving) return { kind: 'leaving' };
   if (home) return { kind: 'walking', to: home.label, home: true };
   return goal ? { kind: 'walking', to: goal.label, home: false, ...namedIf(goal) } : null;
 }
 
 type Moving = 'Walking' | 'Rolling';
 
+type Kinded<K> = Extract<NonNullable<Errand>, { readonly kind: K }>;
+
+const WORDINGS: {
+  readonly [K in NonNullable<Errand>['kind']]: (errand: Kinded<K>, moving: Moving) => string;
+} = {
+  walking: (errand, moving) =>
+    `${moving} ${errand.home ? 'home ' : ''}to ${refer(errand.to, errand.named)}`,
+  inside: (errand) => `Inside ${refer(errand.at, errand.named)}`,
+  asleep: (errand) => `Asleep at the ${errand.at}`,
+  home: (errand) => `At home at the ${errand.at}`,
+  beach: (errand) => BEACH_WALKS[errand.stage],
+  'checking-in': (errand) => `Checking in at ${refer(errand.at, errand.named)}`,
+  'checking-out': (errand) => `Checking out at ${refer(errand.at, errand.named)}`,
+  bags: (errand) => BAGS_WALKS[errand.stage],
+  leaving: () => 'Leaving the resort',
+  waiting: (errand) =>
+    `${placeWording(errand.place)} in the line at ${refer(errand.at, errand.named)}`,
+};
+
 function errandWording(errand: NonNullable<Errand>, moving: Moving = 'Walking'): string {
-  if (errand.kind === 'walking') {
-    return `${moving} ${errand.home ? 'home ' : ''}to ${refer(errand.to, errand.named)}`;
-  }
-  if (errand.kind === 'inside') return `Inside ${refer(errand.at, errand.named)}`;
-  if (errand.kind === 'asleep') return `Asleep at the ${errand.at}`;
-  if (errand.kind === 'home') return `At home at the ${errand.at}`;
-  if (errand.kind === 'beach') return BEACH_WALKS[errand.stage];
-  if (errand.kind === 'checking-in') return `Checking in at ${refer(errand.at, errand.named)}`;
-  if (errand.kind === 'leaving') return 'Leaving the resort';
-  return `${placeWording(errand.place)} in the line at ${refer(errand.at, errand.named)}`;
+  const words = WORDINGS[errand.kind] as (errand: NonNullable<Errand>, moving: Moving) => string;
+  return words(errand, moving);
 }
 
 function stillWording(

@@ -42,7 +42,15 @@ import {
 } from '../domain/spectacle';
 import { canopyAt, rainwearOf, umbrellaColourOf } from '../domain/rainwear';
 import { walkNetworkFor, type PavedTile } from '../domain/walkNetwork';
-import { buildCrowdField } from './crowdField';
+import {
+  bagColourOf,
+  bagOf,
+  pushedAt,
+  tippedTurn,
+  trailedAt,
+  type Carrying,
+} from '../../luggage/domain/luggage';
+import { buildCrowdField, type LuggageModels } from './crowdField';
 
 const paved = (count: number): PavedTile[] =>
   Array.from({ length: count }, (_, tileZ) => ({ tileX: 0, tileZ, y: 0 }));
@@ -1168,6 +1176,218 @@ describe('a crowd in the rain', () => {
       return pole();
     });
     expect(Math.min(...tips)).toBeLessThan(0.999);
+    field.dispose();
+  });
+});
+
+const SUITCASES = ['suitcase-slate', 'suitcase-teak', 'suitcase-sea'].map((id) =>
+  personGeometry(id, 3),
+);
+const BACKPACKS = ['backpack-amber', 'backpack-leaf'].map((id) => personGeometry(id, 2));
+
+const CART = personGeometry('luggage-cart', 5);
+const EMPTY_CART = personGeometry('luggage-cart-empty', 5);
+
+const bagsFor = (carries: (person: number) => Carrying | null | boolean): LuggageModels => ({
+  suitcases: SUITCASES,
+  backpacks: BACKPACKS,
+  cart: CART,
+  carries: (person) => {
+    const carrying = carries(person);
+    if (carrying === true) return 'bags';
+    return carrying === false ? null : carrying;
+  },
+});
+
+const bagMeshes = (field: { group: { getObjectByName(name: string): unknown } }): InstancedMesh[] =>
+  [...SUITCASES, ...BACKPACKS].flatMap((model) => {
+    const mesh = field.group.getObjectByName(`${model.id}-lit`) as InstancedMesh | undefined;
+    return mesh ? [mesh] : [];
+  });
+
+const bagsHeld = (field: { group: { getObjectByName(name: string): unknown } }): number =>
+  bagMeshes(field).reduce((total, mesh) => total + mesh.count, 0);
+
+const firstWith = (bag: 'suitcase' | 'backpack', from = 0): number => {
+  for (let person = from; ; person++) if (bagOf(person) === bag) return person;
+};
+
+describe('a crowd with luggage', () => {
+  it('draws everybody exactly as before while nobody has their bags in hand', () => {
+    const plain = buildCrowdField({ crowd: crowdOf(30), models: MODELS });
+    const packed = buildCrowdField({
+      crowd: crowdOf(30),
+      models: MODELS,
+      luggage: bagsFor(() => false),
+    });
+    frames(plain, 5);
+    frames(packed, 5);
+    for (const [index, mesh] of peopleMeshes(plain.group).entries()) {
+      const other = peopleMeshes(packed.group)[index]!;
+      expect(Array.from(poseOf(other).array)).toEqual(Array.from(poseOf(mesh).array));
+    }
+    expect(bagsHeld(packed)).toBe(0);
+    expect(packed.drawCalls).toBe(plain.drawCalls);
+    plain.dispose();
+    packed.dispose();
+  });
+
+  it('has a walker haul a suitcase with its grip in the hand, and wear a backpack', () => {
+    const count = Math.max(firstWith('suitcase'), firstWith('backpack')) + 1;
+    const crowd = crowdOf(count);
+    const field = buildCrowdField({ crowd, models: MODELS, luggage: bagsFor(() => true) });
+    field.advance(0, 1);
+    expect(bagsHeld(field)).toBe(count);
+    const suitcase = firstWith('suitcase');
+    const pose = poseAt(field, crowd.x[suitcase]!, crowd.z[suitcase]!);
+    expect(Math.floor(pose)).toBe(DRAWN_POSE.haul);
+    const backpacker = firstWith('backpack');
+    expect(poseAt(field, crowd.x[backpacker]!, crowd.z[backpacker]!)).toBe(RESTING.none);
+
+    const heading = crowd.heading[suitcase]!;
+    const height = crowd.variant[suitcase] === 0 ? ADULT_VOXELS : CHILD_VOXELS;
+    const at = { x: crowd.x[suitcase]!, y: crowd.y[suitcase]!, z: crowd.z[suitcase]! };
+    const placed = trailedAt(at, height, Math.cos(heading), Math.sin(heading), {
+      ...at,
+      tilt: 0,
+    });
+    const mesh = field.group.getObjectByName(
+      `${SUITCASES[bagColourOf(suitcase)]!.id}-lit`,
+    ) as InstancedMesh;
+    const turn = new Matrix4();
+    const found = Array.from({ length: mesh.count }, (_, slot) => {
+      mesh.getMatrixAt(slot, turn);
+      return { at: new Vector3().setFromMatrixPosition(turn), up: new Vector3(0, 1, 0) };
+    }).find((each) => each.at.distanceTo(new Vector3(placed.x, placed.y, placed.z)) < 1e-4);
+    expect(found).toBeDefined();
+    const elements: number[] = [];
+    tippedTurn(Math.cos(heading), Math.sin(heading), placed.tilt, elements);
+    expect(found!.up.transformDirection(turn).y).toBeCloseTo(elements[4]!, 5);
+    field.dispose();
+  });
+
+  it('shields the head in the rain with a hand on the suitcase, and keeps the haul', () => {
+    let person = firstWith('suitcase');
+    while (rainwearOf(person, false, false) !== 'umbrella')
+      person = firstWith('suitcase', person + 1);
+    const field = buildCrowdField({
+      crowd: crowdOf(person + 1),
+      models: MODELS,
+      umbrellas: UMBRELLAS,
+      luggage: bagsFor((each) => each === person),
+    });
+    field.rain(true);
+    field.advance(0, 1);
+    expect(umbrellaMeshes(field)[umbrellaColourOf(person)]!.count).toBe(
+      [...Array(person).keys()].filter(
+        (each) =>
+          rainwearOf(each, false, false) === 'umbrella' &&
+          umbrellaColourOf(each) === umbrellaColourOf(person),
+      ).length,
+    );
+    const pose = poseAt(field, field.crowd.x[person]!, field.crowd.z[person]!);
+    expect(pose).toBeCloseTo(poseWith(DRAWN_POSE.haul, WALK.shielding / 4), 5);
+    field.dispose();
+  });
+
+  it('sets the bags down beside somebody seated, and carries none for a wheelchair user', () => {
+    const person = firstWith('suitcase');
+    const people = Array.from({ length: person + 1 }, (_, each) => ({
+      x: 10 * each + 0.5,
+      pose: RESTING.sitting as number,
+    }));
+    const drawnAs = placedAt(people);
+    const field = buildCrowdField({
+      crowd: crowdOf(person + 1),
+      models: MODELS,
+      drawnAs,
+      chair: MODELS[0]!,
+      luggage: bagsFor((each) => each === person),
+    });
+    field.advance(0, 1);
+    expect(bagsHeld(field)).toBe(1);
+    const sat = drawnOf({ children: peopleMeshes(field.group) }).find(
+      (each) => each.x === people[person]!.x,
+    )!;
+    expect(Math.floor(sat.pose)).toBe(RESTING.sitting);
+    drawnAs.chair[person] = 1;
+    field.advance(0, 1);
+    expect(bagsHeld(field)).toBe(0);
+    field.dispose();
+  });
+
+  it('has a cart pushed in front with both hands, and draws nothing on the rest of its party', () => {
+    const pusher = firstWith('suitcase');
+    const loaded = firstWith('suitcase', pusher + 1);
+    const crowd = crowdOf(loaded + 1);
+    const field = buildCrowdField({
+      crowd,
+      models: MODELS,
+      umbrellas: UMBRELLAS,
+      luggage: bagsFor((each) => (each === pusher ? 'cart' : null)),
+    });
+    field.rain(true);
+    field.advance(0, 1);
+    const cart = field.group.getObjectByName('luggage-cart-lit') as InstancedMesh;
+    expect(cart.count).toBe(1);
+    expect(bagsHeld(field), 'a bag drawn besides the cart').toBe(0);
+    const at = { x: crowd.x[pusher]!, y: crowd.y[pusher]!, z: crowd.z[pusher]! };
+    const heading = crowd.heading[pusher]!;
+    const expected = pushedAt(at, Math.cos(heading), Math.sin(heading), { ...at, tilt: 0 });
+    expect(
+      positionOf(cart, 0).distanceTo(new Vector3(expected.x, expected.y, expected.z)),
+    ).toBeLessThan(1e-4);
+    expect(poseAt(field, at.x, at.z)).toBe(DRAWN_POSE.push);
+    field.dispose();
+  });
+
+  it('draws a cart left at a door where its pusher stopped, until it is let go', () => {
+    let parked = [{ x: 4, y: 1, z: 6, heading: 0.5, until: 180, stand: 'stand' }];
+    const field = buildCrowdField({
+      crowd: crowdOf(5),
+      models: MODELS,
+      luggage: { ...bagsFor(() => null), parked: () => parked },
+    });
+    field.advance(0, 1);
+    const cart = field.group.getObjectByName('luggage-cart-lit') as InstancedMesh;
+    expect(cart.count).toBe(1);
+    const expected = pushedAt(parked[0]!, Math.cos(0.5), Math.sin(0.5), {
+      x: 0,
+      y: 0,
+      z: 0,
+      tilt: 0,
+    });
+    expect(
+      positionOf(cart, 0).distanceTo(new Vector3(expected.x, expected.y, expected.z)),
+    ).toBeLessThan(1e-4);
+    parked = [];
+    field.advance(0, 1);
+    expect(cart.count).toBe(0);
+    field.dispose();
+  });
+
+  it('draws a stand’s carts in their bays, emptying from the first as carts go out', () => {
+    const bays = [0, 1, 2].map((each) => ({ x: 10 * each, y: 1, z: 3, heading: 0 }));
+    const stand = { key: 'stand', x: 10, z: 3, bays };
+    let free = 3;
+    const field = buildCrowdField({
+      crowd: crowdOf(5),
+      models: MODELS,
+      luggage: {
+        ...bagsFor(() => null),
+        emptyCart: EMPTY_CART,
+        stands: () => [stand],
+        freeAt: () => free,
+      },
+    });
+    field.advance(0, 1);
+    const empty = field.group.getObjectByName('luggage-cart-empty-lit') as InstancedMesh;
+    expect(empty.count).toBe(3);
+    free = 1;
+    field.advance(0, 1);
+    expect(empty.count).toBe(1);
+    expect(positionOf(empty, 0).distanceTo(new Vector3(20, 1, 3))).toBeLessThan(1e-4);
+    expect((field.group.getObjectByName('luggage-cart-lit') as InstancedMesh).count).toBe(0);
     field.dispose();
   });
 });

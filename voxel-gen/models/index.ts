@@ -20,6 +20,7 @@ import boardwalk_stair_railing_right from './boardwalk-stair-railing-right.ts';
 import boardwalk_stairs from './boardwalk-stairs.ts';
 import bridge from './bridge.ts';
 import bridge_ramp from './bridge-ramp.ts';
+import cart_stand from './cart-stand.ts';
 import bridge_ramp_railing_left from './bridge-ramp-railing-left.ts';
 import bridge_ramp_railing_right from './bridge-ramp-railing-right.ts';
 import bridge_railing from './bridge-railing.ts';
@@ -132,6 +133,7 @@ export const MODEL_SOURCES: readonly VoxelModelSource[] = [
   street_lamp,
   litter_bin,
   sign_post,
+  cart_stand,
   flowerbed,
   palm,
   pine,

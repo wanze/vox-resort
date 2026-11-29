@@ -54,8 +54,23 @@ import {
   umbrellaColourOf,
   type Gust,
   type Point,
+  type Rainwear,
 } from '../domain/rainwear';
 import type { WalkNetwork } from '../domain/walkNetwork';
+import type { CartStand, ParkedCart } from '../../sim/domain/cartStands';
+import {
+  BACKPACK_COLOURS,
+  bagColourOf,
+  bagOf,
+  besideAt,
+  pushedAt,
+  SUITCASE_COLOURS,
+  tippedTurn,
+  trailedAt,
+  wornAt,
+  type Carrying,
+  type Placed,
+} from '../../luggage/domain/luggage';
 import { buildChairField, type ChairField } from './chairField';
 
 // A drawn pose's code, floored, or this for somebody not drawn at all.
@@ -112,6 +127,25 @@ export interface CrowdFieldOptions {
   readonly joinsIn?: boolean;
   // One per colour, as umbrellaColourOf deals them. Left out, nobody dresses for the rain.
   readonly umbrellas?: readonly ModelGeometry[];
+  // Left out, nobody is drawn with luggage.
+  readonly luggage?: LuggageModels;
+}
+
+export interface LuggageModels {
+  // One per colour, as bagColourOf deals them.
+  readonly suitcases: readonly ModelGeometry[];
+  readonly backpacks: readonly ModelGeometry[];
+  // Left out, a party's cart is drawn as everybody carrying their own.
+  readonly cart?: ModelGeometry;
+  // Read on every write: the router decides who has their bags in hand, and who a cart.
+  readonly carries: (person: number) => Carrying | null;
+  // The carts left at the doors, drawn where their pushers stopped until the router lets them go.
+  readonly parked?: () => readonly ParkedCart[];
+  // The cart with nothing on it, drawn at the doors and in the stands; left out, the loaded one.
+  readonly emptyCart?: ModelGeometry;
+  // The stands and how many carts each has in, read on every write so they empty as carts go out.
+  readonly stands?: () => readonly CartStand[];
+  readonly freeAt?: (stand: CartStand) => number;
 }
 
 // Parties are a few people each, so this is room for twice the share's worth of users.
@@ -150,6 +184,97 @@ function buildRain(
     );
   return { umbrellas, on: false, gusty: false, clock: 0, wet: true };
 }
+
+interface Luggage {
+  readonly suitcases: readonly PutField[];
+  readonly backpacks: readonly PutField[];
+  readonly cart: PutField | null;
+  readonly emptyCart: PutField | null;
+  readonly carries: (person: number) => Carrying | null;
+  readonly parked: () => readonly ParkedCart[];
+  readonly stands: () => readonly CartStand[];
+  readonly freeAt: (stand: CartStand) => number;
+}
+
+// A cart is a whole party's, and only a few are on the plot at once.
+const cartsFor = (capacity: number): number => Math.ceil(capacity / 6) + 4;
+
+// Room for a few nine-bay stands an edit may add after the field is built; past it, their bays
+// are drawn empty.
+const BAYS_ADDED = 4 * 9;
+
+const standRoom = (models: LuggageModels): number =>
+  (models.stands?.() ?? []).reduce((total, stand) => total + stand.bays.length, BAYS_ADDED);
+
+// Exactly who could ever carry each bag in each colour: both are the person's alone.
+function bagRoom(capacity: number): { suitcases: number[]; backpacks: number[] } {
+  const suitcases = Array.from({ length: SUITCASE_COLOURS }, () => 0);
+  const backpacks = Array.from({ length: BACKPACK_COLOURS }, () => 0);
+  for (let person = 0; person < capacity; person++) {
+    const room = bagOf(person) === 'suitcase' ? suitcases : backpacks;
+    room[bagColourOf(person)]!++;
+  }
+  return { suitcases, backpacks };
+}
+
+function buildLuggage(
+  models: LuggageModels | undefined,
+  capacity: number,
+  lightVolume: BakedLightVolume | null,
+): Luggage | null {
+  if (!models) return null;
+  const room = bagRoom(capacity);
+  const fields = (list: readonly ModelGeometry[], counts: readonly number[]) =>
+    list
+      .slice(0, counts.length)
+      .map((model, colour) =>
+        buildPutField({ name: model.id, model, capacity: counts[colour]!, lightVolume }),
+      );
+  const { cart, emptyCart } = models;
+  const parked = cartsFor(capacity);
+  const cartField = (model: ModelGeometry | undefined, carts: number) =>
+    model ? buildPutField({ name: model.id, model, capacity: carts, lightVolume }) : null;
+  return {
+    suitcases: fields(models.suitcases, room.suitcases),
+    backpacks: fields(models.backpacks, room.backpacks),
+    cart: cartField(cart, emptyCart ? parked : parked + standRoom(models)),
+    emptyCart: cartField(emptyCart, parked + standRoom(models)),
+    carries: models.carries,
+    parked: models.parked ?? (() => []),
+    stands: models.stands ?? (() => []),
+    freeAt: models.freeAt ?? ((stand) => stand.bays.length),
+  };
+}
+
+const parkedAt: Placed = { x: 0, y: 0, z: 0, tilt: 0 };
+
+function putParked(luggage: Luggage | null): void {
+  const field = luggage?.emptyCart ?? luggage?.cart;
+  if (!luggage || !field) return;
+  for (const cart of luggage.parked()) {
+    const cos = Math.cos(cart.heading);
+    const sin = Math.sin(cart.heading);
+    pushedAt(cart, cos, sin, parkedAt);
+    field.put(parkedAt.x, parkedAt.y, parkedAt.z, cos, sin);
+  }
+  for (const stand of luggage.stands()) {
+    // The first bays are taken first, so the carts still in are the last ones.
+    const out = stand.bays.length - luggage.freeAt(stand);
+    for (let each = Math.max(0, out); each < stand.bays.length; each++) {
+      const bay = stand.bays[each]!;
+      field.put(bay.x, bay.y, bay.z, Math.cos(bay.heading), Math.sin(bay.heading));
+    }
+  }
+}
+
+const luggageFields = (luggage: Luggage | null): readonly PutField[] =>
+  luggage
+    ? [
+        ...luggage.suitcases,
+        ...luggage.backpacks,
+        ...[luggage.cart, luggage.emptyCart].filter((field) => field !== null),
+      ]
+    : [];
 
 interface PersonMesh {
   readonly mesh: InstancedMesh;
@@ -501,22 +626,82 @@ function putUmbrella(rain: Rain, person: number): boolean {
 }
 
 // Only the plain walk and plain standing: a cheer or a clap takes both hands. Stood without an
-// umbrella, they stand as they would; there is no code for shielding still.
-function rainPose(rain: Rain | null, pose: number, person: number, chair: boolean): number {
+// umbrella, they stand as they would; there is no code for shielding still. A hand on a
+// suitcase leaves only the other for the rain, which goes over the head.
+function rainPose(
+  rain: Rain | null,
+  pose: number,
+  person: number,
+  chair: boolean,
+  hauls: boolean,
+): number {
   if (!rain) return pose;
-  const walking = Math.floor(pose) === RESTING.none;
   const standing = Math.floor(pose) === RESTING.standing;
-  const wear = rainwearOf(person, !walking && !standing, chair);
+  const wear = rainwearFor(person, pose, chair, hauls);
   if (wear === 'none') return pose;
   const sheltered = wear === 'umbrella' && putUmbrella(rain, person);
   if (standing) return sheltered ? poseWith(RESTING.standing, STANDING.umbrella / 4) : pose;
   return poseWith(RESTING.none, (sheltered ? WALK.umbrella : WALK.shielding) / 4);
 }
 
+function rainwearFor(person: number, pose: number, chair: boolean, hauls: boolean): Rainwear {
+  const code = Math.floor(pose);
+  const worn = rainwearOf(person, code !== RESTING.none && code !== RESTING.standing, chair);
+  return hauls && worn === 'umbrella' ? 'shielding' : worn;
+}
+
+const bag: Placed = { x: 0, y: 0, z: 0, tilt: 0 };
+const tipMatrix = new Float32Array(9);
+
+// A hand on a suitcase or both on a cart: either way none is free for an umbrella.
+function handsFull(luggage: Luggage | null, person: number, chair: boolean): boolean {
+  if (!luggage || chair) return false;
+  const carrying = luggage.carries(person);
+  return carrying === 'cart' || (carrying === 'bags' && bagOf(person) === 'suitcase');
+}
+
+// Pushed in front on a walk, and stood there otherwise; over capacity, they carry their own.
+function putCart(luggage: Luggage, pose: number, code: number): number | null {
+  if (!luggage.cart) return null;
+  const { cos, sin } = figure;
+  pushedAt(figure, cos, sin, bag);
+  if (!luggage.cart.put(bag.x, bag.y, bag.z, cos, sin)) return null;
+  return code === RESTING.none ? DRAWN_POSE.push : pose;
+}
+
+// Pulled along on a walk, worn on the back while walking or standing, and otherwise set down
+// beside them. Answers the pose, a walk turned into a haul for a suitcase.
+function putBag(luggage: Luggage | null, pose: number, person: number, chair: boolean): number {
+  const carrying = luggage && !chair ? luggage.carries(person) : null;
+  if (!luggage || carrying === null) return pose;
+  const code = Math.floor(pose);
+  const pushed = carrying === 'cart' ? putCart(luggage, pose, code) : null;
+  return pushed ?? putOwnBag(luggage, pose, code, person);
+}
+
+function putOwnBag(luggage: Luggage, pose: number, code: number, person: number): number {
+  const kind = bagOf(person);
+  const field = (kind === 'suitcase' ? luggage.suitcases : luggage.backpacks)[bagColourOf(person)];
+  if (!field) return pose;
+  const { cos, sin } = figure;
+  if (kind === 'suitcase' && code === RESTING.none) {
+    trailedAt(figure, figure.height, cos, sin, bag);
+    tippedTurn(cos, sin, bag.tilt, tipMatrix);
+    field.putTurned(bag.x, bag.y, bag.z, tipMatrix);
+    return poseWith(DRAWN_POSE.haul, pose - code);
+  }
+  const worn = kind === 'backpack' && (code === RESTING.none || code === RESTING.standing);
+  if (worn) wornAt(figure, figure.height, cos, sin, bag);
+  else besideAt(figure, cos, sin, bag);
+  field.put(bag.x, bag.y, bag.z, cos, sin);
+  return pose;
+}
+
 // What a frame draws besides the people, each null when it draws nothing.
 interface Carried {
   readonly chairs: ChairField | null;
   readonly rain: Rain | null;
+  readonly luggage: Luggage | null;
 }
 
 // Column-major, and the figure faces +z, so the yaw matches crowd.ts's atan2(dx, dz).
@@ -561,7 +746,9 @@ function writeInstances(
     pose[packed + POSE_SIN] = yawSin;
     pose[packed + POSE_COS] = yawCos;
     const plain = packedPose(drawnPose(resting, seated), talk, person);
-    pose[packed + POSE_RESTING] = rainPose(carried.rain, plain, person, seated);
+    const hauls = handsFull(carried.luggage, person, seated);
+    const wet = rainPose(carried.rain, plain, person, seated, hauls);
+    pose[packed + POSE_RESTING] = putBag(carried.luggage, wet, person, seated);
     // The person's own, placed or not, so the walk cycle does not jump when they are let go.
     pose[packed + POSE_PHASE] = crowd.phase[person]!;
     gazing = writeGaze(gaze, slot, talk, person) || gazing;
@@ -606,12 +793,15 @@ export function buildCrowdField(options: CrowdFieldOptions): CrowdField {
   if (chairs) group.add(chairs.group);
   const rain = buildRain(options.umbrellas ?? [], crowd.capacity, options.lightVolume ?? null);
   for (const field of rain.umbrellas) group.add(field.group);
-  const putFields: readonly { readonly drawCalls: number; readonly triangleCount: number }[] = [
-    ...(chairs ? [chairs] : []),
-    ...rain.umbrellas,
-  ];
-  const dry: Carried = { chairs, rain: null };
-  const wet: Carried = { chairs, rain };
+  const luggage = buildLuggage(options.luggage, crowd.capacity, options.lightVolume ?? null);
+  const bags = luggageFields(luggage);
+  for (const field of bags) group.add(field.group);
+  // Filled every frame, rain or shine; the umbrellas until a dry frame has emptied them.
+  const always: readonly ChairField[] = [...(chairs ? [chairs] : []), ...bags];
+  const withUmbrellas: readonly ChairField[] = [...always, ...rain.umbrellas];
+  const putFields = withUmbrellas;
+  const dry: Carried = { chairs, rain: null, luggage };
+  const wet: Carried = { chairs, rain, luggage };
 
   const triangles = parts.reduce((total, part) => total + part.triangles * part.people.length, 0);
   let clock = 0;
@@ -625,16 +815,15 @@ export function buildCrowdField(options: CrowdFieldOptions): CrowdField {
     if (talk.side.length < crowd.capacity) talk = talkFor(crowd.capacity);
     findTalkers(talk, crowd, drawnAs, { seconds, clock, watching });
     const wears = rain.on && rain.umbrellas.length > 0;
-    const umbrellas = wears || rain.wet ? rain.umbrellas : [];
+    const filled = wears || rain.wet ? withUmbrellas : always;
     rain.clock = clock;
-    chairs?.begin();
-    for (const field of umbrellas) field.begin();
+    for (const field of filled) field.begin();
     const carried = wears ? wet : dry;
     for (const part of parts) {
       drawnCount += writeInstances(part, crowd, view, drawnAs, carried, hidden, talk);
     }
-    chairs?.end();
-    for (const field of umbrellas) field.end();
+    putParked(luggage);
+    for (const field of filled) field.end();
     rain.wet = wears;
   };
   writeAll();
@@ -714,6 +903,7 @@ export function buildCrowdField(options: CrowdFieldOptions): CrowdField {
       }
       chairs?.dispose();
       for (const field of rain.umbrellas) field.dispose();
+      for (const field of bags) field.dispose();
       group.clear();
       walk.material.dispose();
     },

@@ -368,6 +368,7 @@ const DESK_ADVICE: { readonly [kind in ThoughtKind]?: string } = {
   noisy: 'Quiet places away from the loud ones.',
   crowded: 'Wider paths where everybody walks.',
   promised: 'Keeping what the tour operators promised.',
+  'heavy-bags': 'A cart stand, so nobody drags their bags.',
 };
 
 const DESK_TITLE: { readonly [tone in Tone]: string } = {

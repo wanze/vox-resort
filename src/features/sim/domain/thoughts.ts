@@ -34,6 +34,7 @@ export const THOUGHT_KINDS = [
   'crowded',
   'promised',
   'wedding',
+  'heavy-bags',
 ] as const;
 
 export type ThoughtKind = (typeof THOUGHT_KINDS)[number];

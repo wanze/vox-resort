@@ -56,9 +56,11 @@ function venueFacts(venue: ModelVenue): ObjectFact[] {
 function fixtureFacts({ model }: ObjectTypeDefinition): ObjectFact[] {
   const free = model.venue ? [] : model.seats.filter((seat) => seat.post === undefined);
   const seats = free.length;
+  const carts = model.carts?.length ?? 0;
   return [
     ...(model.scenery > 0 ? [fact('Scenery', sceneryWord(model.scenery))] : []),
     ...(model.binReach > 0 ? [fact('Reach', `${model.binReach} tiles`)] : []),
+    ...(carts > 0 ? [fact('Carts', whole(carts))] : []),
     ...(seats > 0 ? [fact('Seats', whole(seats))] : []),
   ];
 }
@@ -89,6 +91,7 @@ function fixtureNotes({ model }: ObjectTypeDefinition): string[] {
     [model.scenery > 0, 'Makes the tiles around it more pleasant'],
     [model.shade, 'Shades the sand: nobody under it gets sunburnt'],
     [model.binReach > 0, 'Guests carrying litter walk over to it'],
+    [model.carts !== undefined, 'Arriving and leaving guests push their bags on a cart'],
     [model.seats.some((seat) => seat.post === 'lifeguard'), 'A lifeguard watches from here'],
     [model.venue === null && model.lights.length > 0, 'Lights up at night'],
   ];

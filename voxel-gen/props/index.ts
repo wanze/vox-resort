@@ -1,16 +1,19 @@
-// Kept out of OBJECT_TYPES, as the litter is: a ball, a wheelchair, an umbrella, a bird, a dog or a
-// cat has no footprint and must never be offered on the palette or placed by the generator.
+// Kept out of OBJECT_TYPES, as the litter is: a ball, a wheelchair, an umbrella, a bag, a bird, a dog
+// or a cat has no footprint and must never be offered on the palette or placed by the generator.
 
 import type { VoxelModelSource } from '../voxelgen.ts';
 import ball_basket from './ball-basket.ts';
 import ball_golf from './ball-golf.ts';
 import ball_tennis from './ball-tennis.ts';
 import ball_volley from './ball-volley.ts';
+import { BACKPACK_SOURCES } from './backpack.ts';
 import { CAT_SOURCES } from './cat.ts';
 import { DOG_SOURCES, LEAD_SOURCE } from './dog.ts';
 import { GULL_SOURCES } from './gull.ts';
+import { LUGGAGE_CART_SOURCES } from './luggage-cart.ts';
 import { PIGEON_SOURCES } from './pigeon.ts';
 import { SANDCASTLE_SOURCES } from './sandcastle.ts';
+import { SUITCASE_SOURCES } from './suitcase.ts';
 import { UMBRELLA_SOURCES } from './umbrella.ts';
 import wheelchair from './wheelchair.ts';
 
@@ -22,6 +25,9 @@ export const PROP_SOURCES: readonly VoxelModelSource[] = [
   wheelchair,
   ...SANDCASTLE_SOURCES,
   ...UMBRELLA_SOURCES,
+  ...SUITCASE_SOURCES,
+  ...BACKPACK_SOURCES,
+  ...LUGGAGE_CART_SOURCES,
   ...GULL_SOURCES,
   ...PIGEON_SOURCES,
   ...DOG_SOURCES,

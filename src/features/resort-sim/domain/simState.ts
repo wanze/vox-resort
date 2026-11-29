@@ -30,6 +30,7 @@ import type { VenueNames } from '../../naming/domain/venueNames';
 import { type Footfall, createFootfall } from '../../overlays/domain/overlays';
 import type { Plot } from '../../resort-prep/domain/prepareResort';
 import { type Breakdowns, createBreakdowns } from '../../sim/domain/breakdowns';
+import type { CartStand } from '../../sim/domain/cartStands';
 import { conditionOf, type Condition } from '../../sim/domain/condition';
 import {
   type DayCounts,
@@ -250,6 +251,7 @@ export interface SimState {
   history: readonly DayReport[];
   // Replaced on an edit, as the scenery is.
   binCover: Uint8Array;
+  cartStands: readonly CartStand[];
   unreachable: ReadonlySet<string>;
   rating: Rating;
   // Tycoon's building gate; a sandbox keeps it too, and ignores it.
@@ -311,6 +313,7 @@ type KeptFacts = Pick<
   | 'lodgingNuisance'
   | 'shade'
   | 'binCover'
+  | 'cartStands'
   | 'unreachable'
   | 'venueIndex'
   | 'siteVenueIndex'
@@ -336,6 +339,7 @@ export const keptFactsOf = (facts: PlotFacts): KeptFacts => ({
   lodgingNuisance: facts.lodgingNuisance,
   shade: facts.shade,
   binCover: facts.binCover,
+  cartStands: facts.cartStands,
   unreachable: facts.unreachable,
   venueIndex: facts.venueIndex,
   siteVenueIndex: facts.siteVenueIndex,
@@ -514,6 +518,7 @@ export function createSimState(parts: SimParts): SimState {
       resort.keen[party] !== 1,
     onNightOver: (party) => resort.homeEarly.add(party),
     hostsEvent: (venue) => resort.eventBooked[venue] === 1,
+    cartStands: () => resort.cartStands,
     eventStay: (person, venue) => {
       const party = guests.party[person]!;
       if (resort.invited.venue[party] === venue) return resort.invited.end[party]!;
@@ -538,12 +543,15 @@ export function createSimState(parts: SimParts): SimState {
     },
     offTheSand: (person) => router.offTheSand(person),
     paceOf: (i) => paceOf(guests, i),
+    // The router's stops come first and are not photos: they move a stay on, so they always run.
     pausesAt: (person, node) =>
-      clock.photosOn?.() === true
+      router.pauseAt(person, node) ??
+      (clock.photosOn?.() === true
         ? (photoPause(resort, person, node, clock.ticks()) ??
           dogPause(resort, dogWalkers, person, node, clock.ticks()) ??
           (parts.cats ? catPause(resort, parts.cats, person, node, clock.ticks()) : null))
-        : null,
+        : null),
+    staysOnFoot: (person) => router.luggageOf(person) !== null,
     roamsBeach: false,
     seed: CROWD_SEED,
   });

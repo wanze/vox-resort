@@ -92,10 +92,10 @@ describe('the reference resort, three days from the first morning', () => {
         },
         {
           "arrived": 0,
-          "balance": 40677,
+          "balance": 40620,
           "day": 2,
           "left": 35,
-          "net": 11219,
+          "net": 11162,
           "present": 247,
           "stars": 4.5,
           "taken": 282,

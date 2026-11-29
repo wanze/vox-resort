@@ -353,7 +353,7 @@ import {
   rehome,
   unmadeCount,
 } from '../features/guests/domain/guests';
-import type { CrowdField } from '../features/crowd/adapters/crowdField';
+import type { CrowdField, LuggageModels } from '../features/crowd/adapters/crowdField';
 import { buildCrowdField } from '../features/crowd/adapters/crowdField';
 import { createInspectPointer } from '../features/inspect/adapters/inspectPointer';
 import {
@@ -397,6 +397,9 @@ import type { Mooring, SailingGround, SwimAreaOptions } from '../features/sea/do
 import { sailingGroundFor } from '../features/sea/domain/swimArea';
 import { BUOY_INDEX } from '../../voxel-gen/sea/index.ts';
 import { UMBRELLA_IDS } from '../../voxel-gen/props/umbrella.ts';
+import { SUITCASE_IDS } from '../../voxel-gen/props/suitcase.ts';
+import { BACKPACK_IDS } from '../../voxel-gen/props/backpack.ts';
+import { carryingOf } from '../features/luggage/domain/luggage';
 import { GULL_IDS } from '../../voxel-gen/props/gull.ts';
 import { PIGEON_IDS } from '../../voxel-gen/props/pigeon.ts';
 import {
@@ -742,7 +745,16 @@ const PROP_IDS: ReadonlySet<string> = new Set(PROP_MODELS.map((model) => model.i
 
 // Props the crowd field draws with its users, not balls.
 const WHEELCHAIR_ID = 'wheelchair';
-const CARRIED_IDS: ReadonlySet<string> = new Set([WHEELCHAIR_ID, ...UMBRELLA_IDS]);
+const LUGGAGE_CART_ID = 'luggage-cart';
+const EMPTY_CART_ID = 'luggage-cart-empty';
+const CARRIED_IDS: ReadonlySet<string> = new Set([
+  WHEELCHAIR_ID,
+  LUGGAGE_CART_ID,
+  EMPTY_CART_ID,
+  ...UMBRELLA_IDS,
+  ...SUITCASE_IDS,
+  ...BACKPACK_IDS,
+]);
 
 // In the wildlife field's order: each species' glide, flap and stand.
 const BIRD_IDS: readonly string[] = [...GULL_IDS, ...PIGEON_IDS];
@@ -1166,6 +1178,27 @@ function populationOf(plan: ResortPlan, plot: Plot, saved: number | undefined): 
     : crowdSizeFor(plot.layout.paths.length, CROWD_OVERRIDE);
 }
 
+// In the order of `ids`, which is the colour a guest is dealt.
+const propsInOrder = (props: readonly ModelGeometry[], ids: readonly string[]): ModelGeometry[] =>
+  ids.flatMap((id) => props.filter((model) => model.id === id));
+
+// Late-bound to the state, whose stands an edit replaces.
+function luggageModelsOf(props: readonly ModelGeometry[], state: SimState): LuggageModels {
+  const { router } = state;
+  const cart = props.find((model) => model.id === LUGGAGE_CART_ID);
+  const emptyCart = props.find((model) => model.id === EMPTY_CART_ID);
+  return {
+    suitcases: propsInOrder(props, SUITCASE_IDS),
+    backpacks: propsInOrder(props, BACKPACK_IDS),
+    ...(cart ? { cart } : {}),
+    ...(emptyCart ? { emptyCart } : {}),
+    carries: (person) => carryingOf(router.luggageOf(person), router.cartOf(person)),
+    parked: () => router.parkedCarts,
+    stands: () => state.cartStands,
+    freeAt: (stand) => router.freeCartsAt(stand),
+  };
+}
+
 function buildResort(
   parts: ResortArt & {
     readonly prepared: PreparedResort;
@@ -1227,8 +1260,8 @@ function buildResort(
   const cast = createCast(population, places, { sand: network.sand, swim: bathing }, homes);
   const overlay = buildOverlayField();
   const chair = parts.props.find((model) => model.id === WHEELCHAIR_ID);
-  // In UMBRELLA_IDS' order, which is the colour a guest is dealt.
-  const umbrellas = UMBRELLA_IDS.flatMap((id) => parts.props.filter((model) => model.id === id));
+  const umbrellas = propsInOrder(parts.props, UMBRELLA_IDS);
+  const luggage = luggageModelsOf(parts.props, state);
   const crowd = buildCrowdField({
     crowd: state.crowd.crowd,
     models: parts.people,
@@ -1236,6 +1269,7 @@ function buildResort(
     drawnAs: cast,
     ...(chair ? { chair } : {}),
     umbrellas,
+    luggage,
   });
   const staffCast = createCast(staffPool.count, places);
   const staff = buildCrowdField({

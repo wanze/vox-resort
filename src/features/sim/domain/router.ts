@@ -10,8 +10,10 @@ import {
   seatIsFree,
   walkSandTo,
   type Crowd,
+  type Pause,
 } from '../../crowd/domain/crowd';
 import { BEACH_SURFACE, type WalkNetwork } from '../../crowd/domain/walkNetwork';
+import { createCartPool, type CartStand, type ParkedCart } from './cartStands';
 import { homeOf, partyOf, usesWheelchair, type Guests } from '../../guests/domain/guests';
 import { createRandom, resumeRandom } from '../../layout/domain/random';
 import { DRAWN_POSE } from '../../rendering/domain/poses';
@@ -44,7 +46,9 @@ import { arriveAt, type ArrivalOutcome, leaveVenue, sweepOccupancy, VISIT } from
 import { routerVenuesMatch, type RouterSnapshot } from './routerSnapshot';
 import {
   AT_HOME,
+  CART,
   createRouterState,
+  LUGGAGE,
   restoreRouterState,
   snapshotRouterState,
   type Claim,
@@ -72,12 +76,38 @@ const FETCH_URGENCY = 0.4;
 
 const STEP_FREE: FlowOptions = { stepFree: true };
 
+// Answers of towardRoom besides a next node, apart from BY_DAY and -1 as they are.
+const AT_DOOR = -3;
+const NO_WAY = -4;
+
+// Crowd seconds: long enough to read as setting bags down or picking them up, and a wave.
+const BAGS_SECONDS = 2.5;
+const WAVE_SECONDS = 3;
+
+// Ticks before a cart taken out of the gate is back at its stand.
+const CART_RETURN_TICKS = 45;
+
+// The tick of the night the staff wheel the carts left at the doors back to their stands.
+const CARTS_COLLECTED_AT = 3 * 60;
+
+// Tiles of paving past which bags carried by hand weigh on the guest, and they say so.
+const HEAVY_HOPS = 12;
+
 // Stops a guest whose nearest kiosk is unreachable from sweeping the beach every tick.
 const LOOK_AGAIN_TICKS = 15;
 
 // A guest who has just lain down stays down a while before anything gets them up again, or
 // a grubby guest walks from the gate to the shower and the lounger is only ever passed.
 const SETTLE_TICKS = 45;
+
+const LUGGAGE_STAGES: readonly (LuggageStage | null)[] = [
+  null,
+  'to-room',
+  'fetching',
+  'checking-out',
+  'to-gate',
+  'to-gate',
+];
 
 // What a rebuild reads of the router it replaces, to carry over who stays put.
 interface Before {
@@ -108,6 +138,12 @@ interface GuestCaches {
 }
 
 export type BeachStay = 'arriving' | 'resting' | 'leaving';
+
+// Only 'fetching' walks with empty hands: the bags are still in the room.
+export type LuggageStage = 'to-room' | 'fetching' | 'checking-out' | 'to-gate';
+
+// Pushing the party's cart, or walking beside it with their own bags on board.
+export type CartRole = 'pushing' | 'loaded';
 
 export interface VenueOccupancy {
   readonly inside: number;
@@ -154,6 +190,15 @@ export interface Router {
   isArriving(person: number): boolean;
   // Sent home and on the way to a gate; checked out once there.
   isLeaving(person: number): boolean;
+  luggageOf(person: number): LuggageStage | null;
+  cartOf(person: number): CartRole | null;
+  // Left at the doors until the night; not saved, so a load finds them back at their stands.
+  readonly parkedCarts: readonly ParkedCart[];
+  // The carts in a stand's bays now, for the stand to be drawn emptying.
+  freeCartsAt(stand: CartStand): number;
+  // Asked by the crowd on reaching a node: a stop at the room's door, or a wave at the gate. It
+  // moves the stay on as it answers, so the step that follows the pause goes on from there.
+  pauseAt(person: number, node: number): Pause | null;
   readonly fieldCount: number;
   readonly asleepCount: number;
   // Asleep, or home and awake before bed or after waking.
@@ -220,7 +265,8 @@ export function createRouter(parts: {
       | 'nothing-for'
       | 'no-bed'
       | 'no-step-free'
-      | 'renovating',
+      | 'renovating'
+      | 'heavy-bags',
     subject: string | null,
   ) => void;
   // Late-bound: an arrival happens between ticks, and the clock knows the hour.
@@ -256,6 +302,8 @@ export function createRouter(parts: {
   readonly nuisanceOf?: (venue: number) => number;
   // An event is on or due here, so it holds its event room: a reception its lobby, not its desks.
   readonly hostsEvent?: (venue: number) => boolean;
+  // The plot's cart stands, late-bound as an edit adds or clears one; absent, none.
+  readonly cartStands?: () => readonly CartStand[];
 }): Router {
   const { guests, needs, crowd } = parts;
   const onVisited = parts.onVisited ?? ((): void => {});
@@ -282,6 +330,8 @@ export function createRouter(parts: {
   };
   findHomes();
   let now = 0;
+  // Those taken out of the gate come back soon; those left at the doors wait for the night.
+  const carts = createCartPool();
 
   // Rebuilt first: queue limits and walking distances read which fields exist.
   const restoreFields = (swept: readonly number[], stepFreeSwept: readonly number[]): void => {
@@ -1055,13 +1105,71 @@ export function createRouter(parts: {
   // do at it. Anywhere else, a slower sibling still on the way keeps going.
   const isDesk = (venue: number): boolean => venues[venue]?.receives === true;
 
+  // Checked in or out, the party as one; a sibling still fetching bags comes past the desk anyway.
+  const checkedAtDesk = (person: number): void => {
+    const checkingIn = state.arriving[person] === 1;
+    for (const member of partyOf(guests, person)) {
+      state.arriving[member] = 0;
+      if (state.luggage[member] === LUGGAGE.checkingOut) state.luggage[member] = LUGGAGE.toGate;
+    }
+    if (!checkingIn) return;
+    const door = state.doorOf[person]!;
+    const toRoom = (member: number) => state.luggage[member] === LUGGAGE.toRoom;
+    if (door < 0 || loadCart(person, toRoom)) return;
+    const lodging = state.homeLodging[person]!;
+    if (lodging < 0) return;
+    const hops = routes.lodgingField(lodging, isStepFree(person)).hops[door] ?? -1;
+    if (hops > HEAVY_HOPS) onThought(person, 'heavy-bags', null);
+  };
+
+  const canPush = (member: number): boolean =>
+    guests.child[member] !== 1 && !usesWheelchair(guests, member);
+
+  // From the stand nearest to where they are: by the desk on arrival, by the room on the way out.
+  const takeCart = (person: number): boolean => {
+    const people = crowd();
+    const stands = parts.cartStands?.() ?? [];
+    return carts.take(person, stands, people.x[person] ?? 0, people.z[person] ?? 0);
+  };
+
+  // Pushed by a grown-up on foot, everybody else's bags riding on it; a party already pushing one
+  // loads whoever has just picked theirs up. False when there is no cart to be had.
+  const loadCart = (person: number, carrying: (member: number) => boolean): boolean => {
+    const members = partyOf(guests, person).filter(carrying);
+    if (members.some((member) => state.cart[member] === CART.pushing)) {
+      for (const member of members) state.cart[member] ||= CART.loaded;
+      return true;
+    }
+    const pusher = [person, ...members].find((member) => carrying(member) && canPush(member));
+    if (pusher === undefined || !takeCart(pusher)) return false;
+    for (const member of members) {
+      state.cart[member] = member === pusher ? CART.pushing : CART.loaded;
+    }
+    return true;
+  };
+
+  const unloadCart = (person: number): void => {
+    if (state.cart[person] === CART.pushing) carts.giveBack(person, now + CART_RETURN_TICKS);
+    state.cart[person] = CART.none;
+  };
+
+  const parkCart = (person: number, node: number, heading: number): void => {
+    const spot = network.nodes[node];
+    if (state.cart[person] !== CART.pushing || !spot) return unloadCart(person);
+    state.cart[person] = CART.none;
+    const day = Math.floor(now / TICKS_PER_DAY) * TICKS_PER_DAY;
+    const tonight = day + CARTS_COLLECTED_AT;
+    const until = tonight > now ? tonight : tonight + TICKS_PER_DAY;
+    carts.park(person, { x: spot.x, y: spot.y, z: spot.z, heading, until });
+  };
+
   const forgetVisit = (person: number, venue: number): void => {
     if (isDesk(venue)) clearPartyGoal(goals, guests, person);
     else clearGoal(goals, person);
   };
 
   const goOut = (person: number, venue: number): void => {
-    if (isDesk(venue)) for (const member of partyOf(guests, person)) state.arriving[member] = 0;
+    if (isDesk(venue)) checkedAtDesk(person);
     // Before the errand branch, so a drink fetched from a pitch counts too.
     state.justLeft[person] = venue;
     if (state.fetching[person] === venue) {
@@ -1158,12 +1266,116 @@ export function createRouter(parts: {
   // theirs. There is no teleport: a guest who cannot reach a gate stays on the plot.
   const leavingStep = (person: number, at: number): number => {
     if (person < 0 || person >= goals.count || state.leaving[person] !== 1) return BY_DAY;
+    const bags = fetchStep(person, at);
+    if (bags !== BY_DAY) return bags;
+    const desk = checkOutStep(person, at);
+    if (desk !== BY_DAY) return desk;
     const field = leavingFieldOf(isStepFree(person));
     const onward = field?.next[at] ?? -1;
     if (onward < 0) return BY_DAY;
     if (onward !== at) return onward;
     leaveThePlot(person);
     return -1;
+  };
+
+  const towardRoom = (person: number, at: number): number => {
+    const lodging = state.homeLodging[person]!;
+    if (lodging < 0) return NO_WAY;
+    const onward = routes.lodgingField(lodging, isStepFree(person)).next[at] ?? -1;
+    if (onward < 0) return NO_WAY;
+    return onward === at ? AT_DOOR : onward;
+  };
+
+  // With no way to the room the bags are let go of, or they would be carried all stay.
+  const settlingStep = (person: number, at: number): number => {
+    if (state.luggage[person] !== LUGGAGE.toRoom || state.arriving[person] === 1) return BY_DAY;
+    const onward = towardRoom(person, at);
+    if (onward >= 0) return onward;
+    state.luggage[person] = LUGGAGE.none;
+    parkCart(person, at, crowd().heading[person] ?? 0);
+    return BY_DAY;
+  };
+
+  // At the door, or with no way back to it, they go on to the desk with what they have.
+  const fetchStep = (person: number, at: number): number => {
+    if (state.luggage[person] !== LUGGAGE.fetching) return BY_DAY;
+    const onward = towardRoom(person, at);
+    if (onward >= 0) return onward;
+    pickUpBags(person, at);
+    return BY_DAY;
+  };
+
+  const leavingWithBags = (member: number): boolean =>
+    state.leaving[member] === 1 && state.luggage[member] !== LUGGAGE.none;
+
+  // From the room, the walk that weighs is the one to the desk.
+  const pickUpBags = (person: number, at: number): void => {
+    state.luggage[person] = LUGGAGE.checkingOut;
+    if (loadCart(person, leavingWithBags)) return;
+    const desk = nearestReception(at, isStepFree(person), true);
+    const hops = desk < 0 ? -1 : (routeField(person, desk).hops[at] ?? -1);
+    if (hops > HEAVY_HOPS) onThought(person, 'heavy-bags', null);
+  };
+
+  // A desk shut, closed, out of reach or with too long a line is passed by for the gate.
+  const checkOutStep = (person: number, at: number): number => {
+    if (state.luggage[person] !== LUGGAGE.checkingOut) return BY_DAY;
+    const desk = checkOutDesk(person, at);
+    const onward = towardDesk(person, desk, at);
+    if (onward !== BY_DAY) return onward;
+    if (desk >= 0 && goals.venue[person] === desk) clearPartyGoal(goals, guests, person);
+    state.luggage[person] = LUGGAGE.toGate;
+    return BY_DAY;
+  };
+
+  // The next node, -1 once let in at the desk, or BY_DAY with no desk to go on to.
+  const towardDesk = (person: number, desk: number, at: number): number => {
+    const onward = desk < 0 ? -1 : (routeField(person, desk).next[at] ?? -1);
+    if (onward >= 0 && onward !== at) return onward;
+    return onward === at && arriveIfThere(person, at) ? -1 : BY_DAY;
+  };
+
+  // The party's desk once one of them has picked it, so they all check out at the same one.
+  const checkOutDesk = (person: number, at: number): number => {
+    const goal = goals.venue[person]!;
+    if (goal !== NO_GOAL && isDesk(goal) && isOpen(goal)) return goal;
+    const desk = nearestReception(at, isStepFree(person), true);
+    if (desk < 0 || !isOpen(desk)) return -1;
+    setPartyVenue(goals, guests, person, desk);
+    return desk;
+  };
+
+  const roomPause = (person: number, node: number, next: number): Pause | null => {
+    if (towardRoom(person, node) !== AT_DOOR) return null;
+    const people = crowd();
+    const lodging = lodgings[state.homeLodging[person]!]!;
+    const heading = Math.atan2(lodging.x - people.x[person]!, lodging.z - people.z[person]!);
+    if (next === LUGGAGE.checkingOut) pickUpBags(person, node);
+    else {
+      state.luggage[person] = next;
+      parkCart(person, node, heading);
+    }
+    return { seconds: BAGS_SECONDS, heading, pose: RESTING.standing };
+  };
+
+  const arrivingPause = (person: number, node: number): Pause | null =>
+    state.luggage[person] === LUGGAGE.toRoom && state.arriving[person] === 0
+      ? roomPause(person, node, LUGGAGE.none)
+      : null;
+
+  const leavingPause = (person: number, node: number): Pause | null => {
+    const stage = state.luggage[person];
+    if (stage === LUGGAGE.fetching) return roomPause(person, node, LUGGAGE.checkingOut);
+    return stage === LUGGAGE.toGate ? gatePause(person, node) : null;
+  };
+
+  // Turned round at the gate, to wave back at the resort they walked out of.
+  const gatePause = (person: number, node: number): Pause | null => {
+    const field = leavingFieldOf(isStepFree(person));
+    if (field?.next[node] !== node) return null;
+    state.luggage[person] = LUGGAGE.waved;
+    const heading = (crowd().heading[person] ?? 0) + Math.PI;
+    return { seconds: WAVE_SECONDS, heading, pose: DRAWN_POSE.wave };
   };
 
   const leaveThePlot = (person: number): void => {
@@ -1186,6 +1398,8 @@ export function createRouter(parts: {
     state.stayRoutes[person] = null;
     state.doorOf[person] = -1;
     state.arriving[person] = 0;
+    state.luggage[person] = LUGGAGE.none;
+    unloadCart(person);
   };
 
   // Least hops, ties to the lower index; only fields for receiving venues are swept.
@@ -1230,6 +1444,7 @@ export function createRouter(parts: {
     state.asleep[person] === AT_HOME.away &&
     state.leaving[person] === 0 &&
     state.arriving[person] === 0 &&
+    state.luggage[person] === LUGGAGE.none &&
     state.occupancy.state[person] === VISIT.away &&
     state.errands.venue[person] === -1;
 
@@ -1356,6 +1571,8 @@ export function createRouter(parts: {
       backOffTheSand(person);
       const away = leavingStep(person, at);
       if (away !== BY_DAY) return away;
+      const settling = settlingStep(person, at);
+      if (settling !== BY_DAY) return settling;
       const night = nightStep(person, at);
       if (night !== BY_DAY) return night;
       return dayStep(person, at);
@@ -1370,6 +1587,9 @@ export function createRouter(parts: {
     sendHome(person) {
       if (person < 0 || person >= goals.count || state.leaving[person] === 1) return;
       state.leaving[person] = 1;
+      // Bags never taken to the room are still in hand.
+      const unpacked = state.luggage[person] !== LUGGAGE.toRoom;
+      state.luggage[person] = unpacked ? LUGGAGE.fetching : LUGGAGE.checkingOut;
       clearPartyGoal(goals, guests, person);
       if (state.asleep[person] !== AT_HOME.away) getUp(person);
     },
@@ -1394,6 +1614,7 @@ export function createRouter(parts: {
       if (person < 0 || person >= goals.count) return;
       forgetPerson(person);
       state.arriving[person] = 1;
+      state.luggage[person] = LUGGAGE.toRoom;
       // The body was somebody else's, or nobody's, so the bed it walked to is not theirs.
       const home = homeOf(guests, person);
       state.homeLodging[person] = home ? lodgingFor(lodgings, home.key) : -1;
@@ -1425,6 +1646,29 @@ export function createRouter(parts: {
       return state.leaving[person] === 1;
     },
 
+    luggageOf(person) {
+      return LUGGAGE_STAGES[state.luggage[person] ?? LUGGAGE.none] ?? null;
+    },
+
+    get parkedCarts() {
+      return carts.parked;
+    },
+
+    freeCartsAt(cartStand) {
+      return carts.freeAt(cartStand);
+    },
+
+    cartOf(person) {
+      const cart = state.cart[person];
+      if (cart === CART.pushing) return 'pushing';
+      return cart === CART.loaded ? 'loaded' : null;
+    },
+
+    pauseAt(person, node) {
+      if (person < 0 || person >= goals.count || node < 0) return null;
+      return state.leaving[person] === 1 ? leavingPause(person, node) : arrivingPause(person, node);
+    },
+
     isFree(person) {
       return isFree(person);
     },
@@ -1448,6 +1692,7 @@ export function createRouter(parts: {
 
     tick(at) {
       now = at;
+      carts.collect(at);
       const swept = sweepOccupancy(
         state.occupancy,
         roomOf,
@@ -1486,8 +1731,14 @@ export function createRouter(parts: {
       caches = cachesFor(venues);
       // Leavers are re-sent on the next day's pass; their node indices mean nothing now.
       state = createRouterState(guests.count, guests.parties.length, venues.length);
-      // Kept across a rebuild: it is a fact about the guest, not about the graph.
+      // Kept across a rebuild: it is a fact about the guest, not about the graph. The bags still
+      // to go to the room are too; a leaver is re-sent, and fetches them again.
       state.arriving.set(before.state.arriving);
+      for (let person = 0; person < guests.count; person++) {
+        if (before.state.luggage[person] !== LUGGAGE.toRoom) continue;
+        state.luggage[person] = LUGGAGE.toRoom;
+        state.cart[person] = before.state.cart[person]!;
+      }
       findHomes();
       clearAllGoals(goals);
       carryOver(before);

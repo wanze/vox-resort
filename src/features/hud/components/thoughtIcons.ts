@@ -32,4 +32,5 @@ export const THOUGHT_ICONS: { readonly [kind in ThoughtKind]: IconName } = {
   crowded: 'people',
   promised: 'bookings',
   wedding: 'star',
+  'heavy-bags': 'reception',
 };

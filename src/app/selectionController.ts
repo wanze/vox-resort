@@ -240,6 +240,7 @@ export function createSelectionController(parts: SelectionParts): SelectionContr
       beach: router.stayOf(person),
       checkingIn: router.isArriving(person),
       leaving: router.isLeaving(person),
+      luggage: router.luggageOf(person),
     });
   };
 

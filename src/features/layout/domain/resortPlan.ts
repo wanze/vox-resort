@@ -233,6 +233,8 @@ export const RESORT_PLAN: ResortPlan = {
   plots: [
     at('entrance', 42, 0),
     at('entrance', 42, 99),
+    // Its carts face the path from the gate.
+    { id: 'cart-stand', tileX: 41, tileZ: 1, rotation: 1 },
 
     at('hotel', 3, 1),
     ...row('cypress', 4, 6, 3, 4),

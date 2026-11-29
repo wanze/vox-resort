@@ -17,6 +17,12 @@ export const DRAWN_POSE = {
   clap: 15,
   // Down on the knees, one hand out low to a dog.
   pet: 16,
+  // One arm up and swinging, goodbye at the gate.
+  wave: 17,
+  // Walking, the +x arm held back on a suitcase's handle; its progress is RESTING.none's WALK.
+  haul: 18,
+  // Walking, both arms out level on a luggage cart's bar.
+  push: 19,
 } as const;
 
 // Short of 1, so the shader's floor still reads the code the progress was added to.
@@ -33,3 +39,10 @@ export const WALK = { plain: 0, umbrella: 1, shielding: 2 } as const;
 // Radians up and forward the umbrella arm is held, still: the canopy is put where this leaves
 // the hand, so the shader and the crowd field must agree on it.
 export const UMBRELLA_ARM = 0.78 * Math.PI;
+
+// Radians the suitcase arm is held back, still: the case is tipped to meet the hand this leaves,
+// so the shader and the crowd field must agree on it.
+export const SUITCASE_ARM = -0.35;
+
+// Radians both arms are held out to push a cart: the cart is stood where this leaves the hands.
+export const PUSH_ARM = 0.47 * Math.PI;

@@ -7,7 +7,8 @@ import {
   sceneryOf,
   shadeOf,
 } from '../../catalog/domain/objectTypes';
-import { lightsOf, seatSiteOf } from '../../catalog/domain/placementFacts';
+import { cartStandOf, lightsOf, seatSiteOf } from '../../catalog/domain/placementFacts';
+import type { CartStand } from '../../sim/domain/cartStands';
 import { nodeIndexFor, type NodeIndex } from '../../crowd/domain/nearestNode';
 import { seatSpotsFor } from '../../crowd/domain/seating';
 import { walkNetworkFor, type WalkNetwork } from '../../crowd/domain/walkNetwork';
@@ -76,6 +77,8 @@ export interface PlotFacts {
   readonly views: Views;
   readonly shade: ShadeMap;
   readonly binCover: Uint8Array;
+  // Each lends its carts to the guests nearest it, at the desk or at their door.
+  readonly cartStands: readonly CartStand[];
   readonly venueIndex: ReadonlyMap<string, number>;
   readonly siteVenueIndex: ReadonlyMap<string, number>;
   readonly rentalVenues: ReadonlyMap<string, number>;
@@ -198,6 +201,7 @@ function fieldsOn(plan: ResortPlan, sources: PlotSources) {
     ),
     shade: shadeMapOf(placements, shadeOf, plan.tilesX),
     binCover: binCoverFor(binsOn([...placements, ...props]), plan.tilesX, plan.tilesZ),
+    cartStands: [...placements, ...props].flatMap((each) => cartStandOf(each) ?? []),
   };
 }
 

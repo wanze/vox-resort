@@ -43,6 +43,20 @@ export interface RouterState extends Readonly<
 // The `asleep` column: a party home before bed or after waking is held there as a sleeper is.
 export const AT_HOME = { away: 0, asleep: 1, awake: 2 } as const;
 
+// The `luggage` column, in the order a stay goes through it. Carried from the gate to the room,
+// fetched from it on the last morning, then past the desk and out of the gate with a wave.
+export const LUGGAGE = {
+  none: 0,
+  toRoom: 1,
+  fetching: 2,
+  checkingOut: 3,
+  toGate: 4,
+  waved: 5,
+} as const;
+
+// The `cart` column: who pushes the party's bags, and whose bags ride along on it.
+export const CART = { none: 0, pushing: 1, loaded: 2 } as const;
+
 // Saved under a shape of their own, by snapshotRouterState.
 export const ROUTER_SAVED_OTHERWISE = ['occupancy', 'errands', 'stays', 'partyPitches'] as const;
 
@@ -64,6 +78,8 @@ export function createRouterState(people: number, parties: number, venues: numbe
     homeward: new Uint8Array(people),
     homeLodging: new Int32Array(people),
     arriving: new Uint8Array(people),
+    luggage: new Uint8Array(people),
+    cart: new Uint8Array(people),
     spotOf: new Int32Array(people),
     fetching: new Int32Array(people).fill(-1),
     stayUntil: new Int32Array(people),

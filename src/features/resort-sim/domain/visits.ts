@@ -6,6 +6,7 @@ import { heldAt } from '../../events/domain/sites';
 import { fullNameOf } from '../../guests/domain/guests';
 import { NO_HOME } from '../../guests/domain/homes';
 import { isBeach } from '../../layout/domain/shoreline';
+import { HEAVY_BAGS_MEMORY, HEAVY_BAGS_UPSET } from '../../luggage/domain/luggage';
 import { archetypeOf } from '../../sim/domain/archetypes';
 import { isBeach as isTheBeach } from '../../sim/domain/beach';
 import { conditionOf, DETOUR_UPSET, isShabby } from '../../sim/domain/condition';
@@ -136,6 +137,10 @@ export function hear(
   tallyInto(resort.thoughtDay, kind, subject);
   // Only as often as it is heard: a guest who wants the same venue at every node would sink.
   if (kind === 'renovating') upset(resort.happiness, person, DETOUR_UPSET);
+  if (kind === 'heavy-bags') {
+    upset(resort.happiness, person, HEAVY_BAGS_UPSET);
+    remember(resort.happiness, person, -HEAVY_BAGS_MEMORY);
+  }
 }
 
 // As the night is billed, about the bed it was billed for.

@@ -56,6 +56,7 @@ import { beachDepthAt, shoreFor, terrainAt } from '../../layout/domain/shoreline
 import { createNeeds, decayNeeds, restoreNeeds, snapshotNeeds, type Needs } from './needs';
 import { nodeIndexFor } from '../../crowd/domain/nearestNode';
 import { doorsFor } from './doors';
+import type { CartStand } from './cartStands';
 import { gatewaysOn, type Gateway } from './gateways';
 import { lodgingFor, lodgingsOn, type Lodging } from './lodgings';
 import {
@@ -174,6 +175,7 @@ const routerOn = (
     readonly conditionOf?: (venue: number) => number;
     readonly shut?: (venue: number) => boolean;
     readonly unbuilt?: (venue: number) => boolean;
+    readonly cartStands?: () => readonly CartStand[];
   } = {
     lodgings: [],
     tickOfDay: () => NOON,
@@ -203,6 +205,7 @@ const routerOn = (
     ...(night.conditionOf ? { conditionOf: night.conditionOf } : {}),
     ...(night.shut ? { shut: night.shut } : {}),
     ...(night.unbuilt ? { unbuilt: night.unbuilt } : {}),
+    ...(night.cartStands ? { cartStands: night.cartStands } : {}),
     seed: 13,
   });
   crowd = createCrowd({
@@ -739,6 +742,245 @@ describe('a stay that is over', () => {
     expect(crowd.node[0]).toBe(nodeAt(network, 0));
     expect(router.step(0, nodeAt(network, 2))).toBe(nodeAt(network, 3));
     expect(router.goalOf(0)?.key).toBe('bakery#0');
+  });
+});
+
+const standOf = (carts: number, x = 0, key = 'stand'): CartStand => ({
+  key,
+  x,
+  z: 0,
+  bays: Array.from({ length: carts }, () => ({ x, y: 0, z: 0, heading: 0 })),
+});
+
+describe('a stay with luggage', () => {
+  const housed = [...Array(guests.count).keys()].find((person) => homeOf(guests, person))!;
+  const deskOnly = {
+    key: 'reception#0',
+    id: 'reception',
+    label: 'Reception',
+    role: 'service',
+    satisfies: [],
+    receives: true,
+    dwellSeconds: { min: 30, max: 90 },
+  } as const;
+  const desk: Venue = { ...bakery(7), ...deskOnly };
+
+  const stayOn = (shut = false) => {
+    const network = networkOf(street(8));
+    const left: number[] = [];
+    const { router, crowd } = routerOn(network, [desk], wanting(housed, null), {
+      lodgings: [hotel()],
+      tickOfDay: () => NOON,
+      gateways: [gateway(0)],
+      onLeave: (person) => left.push(person),
+      shut: () => shut,
+    });
+    const throughTheDesk = () => {
+      expect(router.step(housed, nodeAt(network, 7)), 'into the desk').toBe(-1);
+      for (let tick = 1; tick <= 10 && isWaiting(crowd, housed); tick++) router.tick(tick);
+      expect(isWaiting(crowd, housed), 'still at the desk').toBe(false);
+    };
+    return { network, router, left, throughTheDesk };
+  };
+
+  it('carries the bags past the desk to the room, and sets them down at its door', () => {
+    const { network, router, throughTheDesk } = stayOn();
+    router.admit(housed, nodeAt(network, 0));
+    expect(router.luggageOf(housed)).toBe('to-room');
+    expect(router.step(housed, nodeAt(network, 2))).toBe(nodeAt(network, 3));
+    throughTheDesk();
+    expect(router.isArriving(housed)).toBe(false);
+    expect(router.luggageOf(housed)).toBe('to-room');
+    expect(router.isFree(housed), 'free to be invited with the bags in hand').toBe(false);
+    expect(router.step(housed, nodeAt(network, 6))).toBe(nodeAt(network, 5));
+
+    expect(router.pauseAt(housed, nodeAt(network, 3)), 'stopped short of the door').toBeNull();
+    const pause = router.pauseAt(housed, nodeAt(network, 1));
+    expect(pause?.pose).toBe(RESTING.standing);
+    expect(router.luggageOf(housed)).toBeNull();
+    expect(router.isFree(housed)).toBe(true);
+    expect(router.pauseAt(housed, nodeAt(network, 1)), 'set down twice').toBeNull();
+  });
+
+  it('sets the bags down without a pause when the crowd never asks for one', () => {
+    const { network, router, throughTheDesk } = stayOn();
+    router.admit(housed, nodeAt(network, 0));
+    throughTheDesk();
+    router.step(housed, nodeAt(network, 1));
+    expect(router.luggageOf(housed)).toBeNull();
+  });
+
+  it('fetches the bags on the last morning, checks out at the desk, and waves at the gate', () => {
+    const { network, router, left, throughTheDesk } = stayOn();
+    router.sendHome(housed);
+    expect(router.luggageOf(housed)).toBe('fetching');
+    expect(router.step(housed, nodeAt(network, 5))).toBe(nodeAt(network, 4));
+    expect(router.pauseAt(housed, nodeAt(network, 1))?.pose).toBe(RESTING.standing);
+    expect(router.luggageOf(housed)).toBe('checking-out');
+    expect(router.step(housed, nodeAt(network, 1)), 'out of the gate unchecked').toBe(
+      nodeAt(network, 2),
+    );
+    throughTheDesk();
+    expect(router.luggageOf(housed)).toBe('to-gate');
+    expect(router.step(housed, nodeAt(network, 6))).toBe(nodeAt(network, 5));
+
+    expect(router.pauseAt(housed, nodeAt(network, 0))?.pose).toBe(DRAWN_POSE.wave);
+    expect(left).toEqual([]);
+    expect(router.step(housed, nodeAt(network, 0))).toBe(-1);
+    expect(left).toEqual([housed]);
+    expect(router.luggageOf(housed)).toBeNull();
+  });
+
+  it('carries bags never taken to the room straight to the desk', () => {
+    const { network, router } = stayOn();
+    router.admit(housed, nodeAt(network, 0));
+    router.sendHome(housed);
+    expect(router.luggageOf(housed)).toBe('checking-out');
+    expect(router.step(housed, nodeAt(network, 3))).toBe(nodeAt(network, 4));
+  });
+
+  it('passes a desk shut for renovation by on the way out', () => {
+    const { network, router } = stayOn(true);
+    router.sendHome(housed);
+    router.pauseAt(housed, nodeAt(network, 1));
+    expect(router.step(housed, nodeAt(network, 3))).toBe(nodeAt(network, 2));
+    expect(router.luggageOf(housed)).toBe('to-gate');
+  });
+
+  it('keeps the bags still to go to the room across a rebuild, and drops a leaver back', () => {
+    const { network, router } = stayOn();
+    const sibling = [...Array(guests.count).keys()].find(
+      (person) => person !== housed && homeOf(guests, person),
+    )!;
+    router.admit(housed, nodeAt(network, 0));
+    router.sendHome(sibling);
+    router.rebuild([desk], [hotel()], [gateway(0)], network);
+    expect(router.luggageOf(housed)).toBe('to-room');
+    expect(router.luggageOf(sibling)).toBeNull();
+  });
+
+  // A party of grown-ups on foot with a bed, so any of them may push.
+  const family = guests.parties
+    .map((party) => party.members)
+    .find(
+      (members) =>
+        members.length >= 2 &&
+        members.every((member) => guests.child[member] === 0 && homeOf(guests, member)) &&
+        guests.parties[guests.party[members[0]!]!]!.wheelchair < 0,
+    )!;
+  const [first, second] = family as [number, number];
+  const loner = [...Array(guests.count).keys()].find(
+    (person) =>
+      homeOf(guests, person) &&
+      guests.child[person] === 0 &&
+      !family.includes(person) &&
+      guests.parties[guests.party[person]!]!.wheelchair < 0,
+  )!;
+
+  const cartsOn = (carts: number, length = 8, stands = [standOf(carts)]) => {
+    const network = networkOf(street(length));
+    const { heard, onThought } = hearing();
+    const { router, crowd } = routerOn(
+      network,
+      [{ ...bakery(length - 1), ...deskOnly }],
+      wanting(first, null),
+      {
+        lodgings: [hotel()],
+        tickOfDay: () => NOON,
+        gateways: [gateway(0)],
+        onThought,
+        cartStands: () => stands,
+      },
+    );
+    const checkIn = (person: number) => {
+      router.admit(person, nodeAt(network, 0));
+      expect(router.step(person, nodeAt(network, length - 1)), 'into the desk').toBe(-1);
+      for (let tick = 1; tick <= 10 && isWaiting(crowd, person); tick++) router.tick(tick);
+    };
+    return { network, router, heard, checkIn, stands };
+  };
+
+  it('loads the party’s bags on a cart at the desk, and leaves it at the door for the night', () => {
+    const { network, router, checkIn } = cartsOn(1);
+    for (const member of family) router.admit(member, nodeAt(network, 0));
+    checkIn(first);
+    expect(router.cartOf(first)).toBe('pushing');
+    for (const member of family.slice(1)) expect(router.cartOf(member)).toBe('loaded');
+
+    checkIn(loner);
+    expect(router.cartOf(loner), 'a cart that is already out').toBeNull();
+
+    const door = network.nodes[nodeAt(network, 1)]!;
+    const pause = router.pauseAt(first, nodeAt(network, 1))!;
+    expect(router.cartOf(first)).toBeNull();
+    expect(router.parkedCarts).toEqual([
+      { x: door.x, y: door.y, z: door.z, heading: pause.heading, until: 3 * 60, stand: 'stand' },
+    ]);
+    router.pauseAt(second, nodeAt(network, 1));
+    expect(router.cartOf(second)).toBeNull();
+    expect(router.parkedCarts, 'parked twice').toHaveLength(1);
+    router.sendHome(loner);
+    router.pauseAt(loner, nodeAt(network, 1));
+    expect(router.cartOf(loner), 'back at its stand before the night').toBeNull();
+    router.tick(3 * 60 - 1);
+    expect(router.parkedCarts).toHaveLength(1);
+    router.tick(3 * 60);
+    expect(router.parkedCarts, 'still at the door after the night').toEqual([]);
+    router.sendHome(first);
+    router.pauseAt(first, nodeAt(network, 1));
+    expect(router.cartOf(first), 'home again once its time is up').toBe('pushing');
+  });
+
+  it('takes the cart from the nearest stand with one in, and empties that stand', () => {
+    const near = standOf(1, 0, 'near');
+    const far = standOf(1, 9999, 'far');
+    const { network, router, checkIn } = cartsOn(1, 8, [far, near]);
+    expect(router.freeCartsAt(near)).toBe(1);
+    checkIn(first);
+    expect(router.freeCartsAt(near)).toBe(0);
+    expect(router.freeCartsAt(far)).toBe(1);
+    checkIn(loner);
+    expect(router.cartOf(loner), 'from the far stand once the near one is empty').toBe('pushing');
+    expect(router.freeCartsAt(far)).toBe(0);
+    router.pauseAt(first, nodeAt(network, 1));
+    expect(router.freeCartsAt(near), 'still out at the door').toBe(0);
+    router.tick(3 * 60);
+    expect(router.freeCartsAt(near), 'back in its bay after the night').toBe(1);
+  });
+
+  it('gives the party a cart at the room’s door on the way out, and frees it at the gate', () => {
+    const { network, router } = cartsOn(1);
+    for (const member of family) router.sendHome(member);
+    router.pauseAt(first, nodeAt(network, 1));
+    expect(router.cartOf(first)).toBe('pushing');
+    expect(router.cartOf(second)).toBe('loaded');
+    router.pauseAt(second, nodeAt(network, 1));
+    expect(router.cartOf(second), 'a second cart for the same party').toBe('loaded');
+    router.forget(first);
+    expect(router.cartOf(first)).toBeNull();
+  });
+
+  it('hears a guest who carries their bags a long way say so, and one with a cart say nothing', () => {
+    for (const carts of [0, 1]) {
+      const { heard, checkIn } = cartsOn(carts, 20);
+      checkIn(first);
+      const said = heard.some(([person, kind]) => person === first && kind === 'heavy-bags');
+      expect(said, `${carts} carts`).toBe(carts === 0);
+    }
+    const { heard, checkIn } = cartsOn(0, 8);
+    checkIn(first);
+    expect(
+      heard.map(([, kind]) => kind),
+      'a short walk',
+    ).not.toContain('heavy-bags');
+  });
+
+  it('saves where the luggage is, and puts it back on a restore', () => {
+    const { network, router } = stayOn();
+    router.admit(housed, nodeAt(network, 0));
+    const again = stayOn().router;
+    again.restore(router.snapshot());
+    expect(again.luggageOf(housed)).toBe('to-room');
   });
 });
 
@@ -3293,6 +3535,7 @@ describe('on the reference resort', () => {
         "arriving": "Uint8Array(600)",
         "asleep": "Uint8Array(600)",
         "balkCount": "Int32Array(58)",
+        "cart": "Uint8Array(600)",
         "claims": "Array(135)",
         "doorOf": "Int32Array(600)",
         "errands": {
@@ -3312,6 +3555,7 @@ describe('on the reference resort', () => {
         "justLeft": "Int32Array(600)",
         "leaving": "Uint8Array(600)",
         "lookAgainAt": "Int32Array(600)",
+        "luggage": "Uint8Array(600)",
         "now": "number",
         "occupancy": {
           "at": "Int32Array(600)",
@@ -3356,6 +3600,7 @@ describe('on the reference resort', () => {
         "arriving": "Uint8Array(600)",
         "asleep": "Uint8Array(600)",
         "balkCount": "Int32Array(58)",
+        "cart": "Uint8Array(600)",
         "claims": "Array(85)",
         "doorOf": "Int32Array(600)",
         "errands": {
@@ -3375,6 +3620,7 @@ describe('on the reference resort', () => {
         "justLeft": "Int32Array(600)",
         "leaving": "Uint8Array(600)",
         "lookAgainAt": "Int32Array(600)",
+        "luggage": "Uint8Array(600)",
         "now": "number",
         "occupancy": {
           "at": "Int32Array(600)",
@@ -3414,9 +3660,9 @@ describe('on the reference resort', () => {
         "working": "Uint8Array(40)",
       }
     `);
-    expect(digestOf(a.router)).toMatchInlineSnapshot(`"318a9d61ed6471b3"`);
+    expect(digestOf(a.router)).toMatchInlineSnapshot(`"bee9a1785d03f619"`);
     expect(digestOf(a.staff)).toMatchInlineSnapshot(`"c560a7632a843c81"`);
-    expect(digestOf(b.router)).toMatchInlineSnapshot(`"245b827915427436"`);
+    expect(digestOf(b.router)).toMatchInlineSnapshot(`"680748a36ea48409"`);
     expect(digestOf(b.staff)).toMatchInlineSnapshot(`"4cfedb0e4d4be722"`);
   });
 

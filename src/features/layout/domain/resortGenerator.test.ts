@@ -58,6 +58,7 @@ const TYPES: GeneratorType[] = ORIGINAL_TYPES.map((type) => ({
   placement: type.model.placement,
   litters: (type.model.venue?.litter ?? 0) > 0,
   binReach: type.model.binReach,
+  carts: type.model.carts?.length ?? 0,
   doorFacings: type.venue?.doors?.map((door) => door.facing) ?? [],
 }));
 
@@ -247,6 +248,34 @@ describe('generateResort', () => {
           { tileX: plan.tilesX - 1, rotation: 3 },
         ],
       });
+    }
+  });
+
+  it('stands luggage carts just inside the gates, and nowhere else', () => {
+    for (const set of SWEEP) {
+      const plan = planOf(set);
+      const gates = plan.plots.filter((plot) => plot.id === 'entrance');
+      const stands = plan.plots.filter((plot) => plot.id === 'cart-stand');
+      expect({ set, stands: stands.length }).toEqual({ set, stands: gates.length });
+      for (const stand of stands) {
+        const near = gates.some((gate) => {
+          const { x, z } = footprintOf(gate);
+          const dx = Math.max(gate.tileX - stand.tileX, stand.tileX - (gate.tileX + x - 1), 0);
+          const dz = Math.max(gate.tileZ - stand.tileZ, stand.tileZ - (gate.tileZ + z - 1), 0);
+          return Math.max(dx, dz) <= 3;
+        });
+        expect({ set, stand, near }).toEqual({ set, stand, near: true });
+        const front = [
+          [0, 1],
+          [1, 0],
+          [0, -1],
+          [-1, 0],
+        ][stand.rotation ?? 0]!;
+        const facesStreet = streetTiles(plan).some(
+          (tile) => tile.x === stand.tileX + front[0]! && tile.z === stand.tileZ + front[1]!,
+        );
+        expect({ set, stand, facesStreet }).toEqual({ set, stand, facesStreet: true });
+      }
     }
   });
 
@@ -1284,8 +1313,8 @@ describe('the neighbourhoods a generated plot names', () => {
   // Pinned before neighbourhoods existed: naming them must not move anything else on the plot.
   it('leaves the rest of the plan exactly as it was', () => {
     for (const [seed, hash] of [
-      [1, 2998261023],
-      [7, 3996902972],
+      [1, 3386858664],
+      [7, 2921893220],
     ] as const) {
       const plan = generateResort(TYPES, params({ seed }));
       expect(fnv1a(JSON.stringify(withoutNeighbourhoods(plan))), `seed ${seed}`).toBe(hash);

@@ -118,6 +118,14 @@ export interface ModelFlag {
   readonly z: number;
 }
 
+// A luggage cart's bay in a stand: the middle of its floor, measured as a flag is. A cart waits
+// in it facing `facing`; the list is in the order guests take them, the first bay emptying first.
+export interface ModelCartBay {
+  readonly x: number;
+  readonly z: number;
+  readonly facing: QuarterTurns;
+}
+
 export type PlacementGround = 'beach' | 'shore';
 
 export interface ModelPlacement {
@@ -491,6 +499,8 @@ export interface VoxelModelSource {
   readonly stars?: number;
   // Tiles a guest holding litter will look for this; 0 is not a bin.
   readonly binReach?: number;
+  // Luggage carts it keeps for the guests, who push their bags on one between desk and room.
+  readonly carts?: readonly ModelCartBay[];
   // The sides a run piece joins when laid unturned, north being z = 0: the app picks a piece and
   // its turn by which neighbours stand in the same style, as it does a mosaic's.
   readonly run?: ModelRun;
@@ -570,6 +580,7 @@ export interface VoxelModel {
   readonly scale?: number;
   // Left out where absent, so facts.json only grows on the models that have them.
   readonly flags?: readonly ModelFlag[];
+  readonly carts?: readonly ModelCartBay[];
   readonly washedUp?: true;
   readonly stars?: number;
 }
@@ -701,12 +712,18 @@ function defaultsOf(source: VoxelModelSource) {
     onTerrain: source.onTerrain === true,
     gateway: source.gateway ?? false,
     depot: source.depot ?? null,
-    scenery: source.scenery ?? 0,
-    shade: source.shade === true,
     sound: source.sound ?? null,
     cost: source.cost ?? null,
-    binReach: source.binReach ?? 0,
     mosaic: source.mosaic ?? null,
+  };
+}
+
+// What a fixture does for the guests around it, none of it by default.
+function servicesOf(source: VoxelModelSource) {
+  return {
+    scenery: source.scenery ?? 0,
+    shade: source.shade === true,
+    binReach: source.binReach ?? 0,
   };
 }
 
@@ -773,6 +790,7 @@ export function buildModel(source: VoxelModelSource): VoxelModel {
     category: source.category,
     tiles: source.tiles,
     ...defaultsOf(source),
+    ...servicesOf(source),
     run: source.run ?? null,
     width: maxX - minX + 1,
     height: maxY - minY + 1,
@@ -812,9 +830,11 @@ function withFlags(
     y: flag.y - min.y,
     z: flag.z - min.z,
   }));
+  const carts = source.carts?.map((bay) => ({ ...bay, x: bay.x - min.x, z: bay.z - min.z }));
   return {
     ...model,
     ...(flags && flags.length > 0 ? { flags } : {}),
+    ...(carts && carts.length > 0 ? { carts } : {}),
     ...(source.washedUp ? { washedUp: true as const } : {}),
     ...(source.stars === undefined ? {} : { stars: source.stars }),
   };

@@ -100,6 +100,8 @@ export interface GeneratorType {
   readonly litters?: boolean;
   // Tiles a guest holding litter will walk to this from; unset is not a bin.
   readonly binReach?: number;
+  // Luggage carts it keeps; one stands inside every gate, and never in a district.
+  readonly carts?: number;
   // The way each door faces, unturned.
   readonly doorFacings?: readonly Rotation[];
 }
@@ -1869,7 +1871,7 @@ function catalogueOf(types: readonly GeneratorType[]): Catalogue {
     // Largest first so a tennis court gets its pick while a district can still take it. Beach types and
     // the gate never stand in a district.
     bySize: buildable
-      .filter((type) => !type.placement?.ground && type.id !== GATE_ID)
+      .filter((type) => !type.placement?.ground && type.id !== GATE_ID && !keepsCarts(type))
       .toSorted((a, b) => b.tilesX * b.tilesZ - a.tilesX * a.tilesZ),
     lodging: buildable.filter(
       (type) =>
@@ -2170,6 +2172,8 @@ function standResort(parts: StandParts): ResortPlan {
     if (plan.role === 'park') standPark(plan, housing);
   }
   for (const tile of streets) site.taken.add(tileKey(tile.x, tile.z));
+  const paved = new Set(streets.map((tile) => tileKey(tile.x, tile.z)));
+  standCartsByGates({ types, site, plots, missing, paved });
 
   fillShoreAndHill(parts, { site, plots, missing, terraced });
   fillDistricts(plans, {
@@ -2202,6 +2206,80 @@ function plotRect(plot: ResortPlot, type: GeneratorType): TileRect {
   };
 }
 
+const keepsCarts = (type: GeneratorType): boolean => (type.carts ?? 0) > 0;
+
+// Tiles out from a gate a cart stand may stand, nearest first.
+const CART_REACH = 3;
+
+// Just inside every gate, beside the street it closes, where the guests come in and go out.
+function standCartsByGates(parts: {
+  readonly types: ReadonlyMap<string, GeneratorType>;
+  readonly site: Site;
+  readonly plots: ResortPlot[];
+  readonly missing: Set<string>;
+  readonly paved: ReadonlySet<string>;
+}): void {
+  const { types, site, plots, missing } = parts;
+  const stand = [...types.values()].find(keepsCarts);
+  const gate = types.get(GATE_ID);
+  // One tile square, so a turn never changes what it covers.
+  if (!stand || !gate || stand.tilesX !== 1 || stand.tilesZ !== 1) return;
+  const footprint = footprintOf(stand, 0);
+  const gates = plots.filter((each) => each.id === GATE_ID);
+  // A gate stands on the street it closes; the carts face the paving the guests walk on.
+  const underGates = new Set(gates.flatMap((plot) => rectKeys(plotRect(plot, gate))));
+  const paved = new Set([...parts.paved].filter((key) => !underGates.has(key)));
+  for (const plot of gates) {
+    const rect = plotRect(plot, gate);
+    const tile =
+      nearestFit(site, footprint, rect, (x, z) => streetSide(paved, x, z) !== null) ??
+      nearestFit(site, footprint, rect, () => true);
+    if (!tile) continue;
+    claim(site, footprint, tile.x, tile.z);
+    const rotation = streetSide(paved, tile.x, tile.z) ?? 0;
+    plots.push({ id: stand.id, tileX: tile.x, tileZ: tile.z, rotation });
+    missing.delete(stand.id);
+  }
+}
+
+function rectKeys(rect: TileRect): string[] {
+  const keys: string[] = [];
+  for (let x = rect.x0; x <= rect.x1; x++) {
+    for (let z = rect.z0; z <= rect.z1; z++) keys.push(tileKey(x, z));
+  }
+  return keys;
+}
+
+// The turn that faces a stand's open end, +z unturned, onto a street beside the tile.
+const SIDES: readonly { readonly dx: number; readonly dz: number; readonly turn: Rotation }[] = [
+  { dx: 0, dz: 1, turn: 0 },
+  { dx: 1, dz: 0, turn: 1 },
+  { dx: 0, dz: -1, turn: 2 },
+  { dx: -1, dz: 0, turn: 3 },
+];
+
+function streetSide(paved: ReadonlySet<string>, x: number, z: number): Rotation | null {
+  return SIDES.find(({ dx, dz }) => paved.has(tileKey(x + dx, z + dz)))?.turn ?? null;
+}
+
+// Ring by ring around the rectangle, each ring in a fixed order, so no draw is spent.
+function nearestFit(
+  site: Site,
+  footprint: Extent,
+  rect: TileRect,
+  wanted: (x: number, z: number) => boolean,
+): Tile | null {
+  for (let ring = 1; ring <= CART_REACH; ring++) {
+    for (let z = rect.z0 - ring; z <= rect.z1 + ring; z++) {
+      for (let x = rect.x0 - ring; x <= rect.x1 + ring; x++) {
+        const onRing = Math.max(rect.x0 - x, x - rect.x1, rect.z0 - z, z - rect.z1) === ring;
+        if (onRing && fits(site, footprint, x, z) && wanted(x, z)) return { x, z };
+      }
+    }
+  }
+  return null;
+}
+
 // Stood last, and without a draw, so a bin never moves anything else the generator stands.
 function standBins(parts: {
   readonly skeleton: ResortPlan;
@@ -2226,15 +2304,7 @@ function standBins(parts: {
     );
     return [{ type, rect, reached, doorSides }];
   });
-  const covered = new Set(
-    stood.flatMap(({ rect }) => {
-      const keys: string[] = [];
-      for (let x = rect.x0; x <= rect.x1; x++) {
-        for (let z = rect.z0; z <= rect.z1; z++) keys.push(tileKey(x, z));
-      }
-      return keys;
-    }),
-  );
+  const covered = new Set(stood.flatMap(({ rect }) => rectKeys(rect)));
   // A landmark stands on the paving, which the layout then leaves unpaved under it.
   const streets = new Set(
     streetTiles(skeleton)

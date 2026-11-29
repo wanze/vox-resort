@@ -960,6 +960,33 @@ describe('errandOf', () => {
     expect(line).toBe('Leaving the resort');
   });
 
+  it('words the bags carried to the room and fetched from it, after a visit', () => {
+    expect(errandOf({ ...none, luggage: 'to-room' })).toEqual({ kind: 'bags', stage: 'to-room' });
+    const leaving = { ...none, leaving: true, luggage: 'fetching' } as const;
+    expect(errandOf(leaving)).toEqual({ kind: 'bags', stage: 'fetching' });
+    const visit = { venue: BAKERY, waiting: false, place: 0 };
+    expect(errandOf({ ...leaving, visit })?.kind).toBe('inside');
+    expect(errandOf({ ...none, leaving: true, luggage: 'to-gate' })).toEqual({ kind: 'leaving' });
+    const guests = guestsOf();
+    const line = activityLine(seatedStreet('sit'), contentNeeds(guests), guests, 0, {
+      kind: 'bags',
+      stage: 'fetching',
+    });
+    expect(line).toBe('Fetching the bags');
+  });
+
+  it('words the walk to the desk on the way out, and the line at it, as checking out', () => {
+    const RECEPTION = { label: 'Reception' };
+    const out = { ...none, leaving: true, luggage: 'checking-out' } as const;
+    expect(errandOf({ ...out, goal: RECEPTION })).toEqual({
+      kind: 'checking-out',
+      at: 'Reception',
+    });
+    const visit = { venue: RECEPTION, waiting: true, place: 1 };
+    expect(errandOf({ ...out, visit, goal: RECEPTION })?.kind).toBe('checking-out');
+    expect(errandOf(out)).toEqual({ kind: 'leaving' });
+  });
+
   it('puts a stay on the beach ahead of the visit to the Beach it is counted as', () => {
     const visit = { venue: { label: 'Beach' }, waiting: false, place: -1 };
     expect(errandOf({ ...none, visit, beach: 'resting' })).toEqual({

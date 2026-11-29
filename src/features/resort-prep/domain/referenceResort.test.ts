@@ -29,6 +29,8 @@ const NOT_IN_REFERENCE: readonly string[] = [
   'boardwalk-ramp-head-railing-right',
   // Exported before runs joined, so its hedges are all straight lengths.
   ...RUN_IDS.filter((id) => id !== 'hedge'),
+  // Left off until the resort is next exported: a stand changes how its guests reach their rooms.
+  'cart-stand',
 ];
 
 const world = referenceWorldOf(json);

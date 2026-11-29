@@ -87,6 +87,7 @@ const GENERATOR_TYPES: readonly GeneratorType[] = ORIGINAL_TYPES.map((type) => (
   placement: type.model.placement,
   litters: (type.model.venue?.litter ?? 0) > 0,
   binReach: type.model.binReach,
+  carts: type.model.carts?.length ?? 0,
   doorFacings: type.venue?.doors?.map((door) => door.facing) ?? [],
 }));
 

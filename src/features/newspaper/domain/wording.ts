@@ -427,6 +427,10 @@ export const COMPLAINT_ADS: { readonly [kind in ThoughtKind]?: Ad } = {
   smelly: { title: 'CLEANERS WANTED', text: '{where} smells. Nose pegs provided.' },
   noisy: { title: 'EARPLUGS FOR SALE', text: '“{voice}”, heard {times} times. Bulk discount.' },
   crowded: { title: 'PAVERS WANTED', text: '“{voice}”, heard {times} times. Shovels provided.' },
+  'heavy-bags': {
+    title: 'PORTERS WANTED',
+    text: '“{voice}”, heard {times} times. Carts provided.',
+  },
 };
 
 export const FILLER_ADS: readonly Ad[] = [

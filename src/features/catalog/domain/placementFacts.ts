@@ -1,13 +1,20 @@
 import type { ModelLight } from '../../../../voxel-gen/voxelgen.ts';
 import type { SeatSite } from '../../crowd/domain/seating';
 import type { Placement } from '../../layout/domain/resortLayout';
-import { rotateColumn, rotateLights } from '../../layout/domain/rotation';
+import {
+  normalizeRotation,
+  rotateColumn,
+  rotateLights,
+  rotatePoint,
+  rotationRadians,
+} from '../../layout/domain/rotation';
 import type { Occluder } from '../../lighting/domain/skyVisibility';
 import {
   blobShadowFor,
   type BlobShadow,
   type ShadowCaster,
 } from '../../rendering/domain/blobShadows';
+import type { CartStand } from '../../sim/domain/cartStands';
 import { OBJECT_TYPES, objectTypeById, objectTypeTop } from './objectTypes';
 
 // Scaled by fill so a street lamp does not shade the sky bake like a pillar.
@@ -51,6 +58,23 @@ export function flagsOf(placement: Placement): readonly FlagSite[] {
       z: placement.z + column.z + 0.5,
     };
   });
+}
+
+// A bay's middle is a point, not a column, so it turns as one; null for anything without bays.
+export function cartStandOf(placement: Placement): CartStand | null {
+  const model = OBJECT_TYPES.find((type) => type.id === placement.id)?.model;
+  if (!model?.carts) return null;
+  const bays = model.carts.map((bay) => {
+    const at = rotatePoint(bay, model.width, model.depth, placement.rotation);
+    return {
+      x: placement.x + at.x,
+      y: placement.y,
+      z: placement.z + at.z,
+      heading: rotationRadians(normalizeRotation(bay.facing + placement.rotation)),
+    };
+  });
+  const x = placement.x + placement.width / 2;
+  return { key: placement.key, x, z: placement.z + placement.depth / 2, bays };
 }
 
 // The model's own size, for the same reason as in lightsOf.

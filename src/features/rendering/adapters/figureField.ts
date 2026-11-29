@@ -20,7 +20,7 @@ import {
 import { TALK } from '../../crowd/domain/conversation';
 import { RESTING } from '../../crowd/domain/crowd';
 import { sealFigure } from '../domain/figureLimbs';
-import { DRAWN_POSE, STANDING, UMBRELLA_ARM, WALK } from '../domain/poses';
+import { DRAWN_POSE, PUSH_ARM, STANDING, SUITCASE_ARM, UMBRELLA_ARM, WALK } from '../domain/poses';
 import type { BakedLightVolume } from '../../lighting/adapters/bakedLightVolume';
 import { litMaterial } from './instancedWorld';
 import type { ModelGeometry } from './voxelMeshBuilder';
@@ -175,6 +175,11 @@ const SHIELD_ARM = 0.85 * Math.PI;
 const SHIELD_IN = CLAP_IN;
 const HUNCH = 0.08;
 
+// Goodbye: the far arm nearly straight up, the hand swung across and back as a clap draws it in.
+const WAVE_ARM = 0.9 * Math.PI;
+const WAVE_RATE = 7;
+const WAVE_IN = 0.35;
+
 // Bowed over a dog from the hip, legs straight: the shader has no knee, and legs swung back read
 // as sitting. The near arm turns back by the bow to hang, then on to reach low in front, stroking.
 const PET_BOW = 0.6;
@@ -322,7 +327,11 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
   const code = pose.z.floor();
   const progress = pose.z.fract();
   const is = (k: number) => code.sub(k).abs().step(0.5).oneMinus();
-  const walking = is(RESTING.none);
+  // A haul is a walk with the near arm on a suitcase, and takes the walk's quarters with it; a
+  // push is a walk with both arms on a cart.
+  const hauling = is(DRAWN_POSE.haul);
+  const pushing = is(DRAWN_POSE.push);
+  const walking = is(RESTING.none).add(hauling).add(pushing);
   const standing = is(RESTING.standing);
   const sitting = is(RESTING.sitting);
   const riding = is(DRAWN_POSE.ride);
@@ -340,6 +349,7 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
   const sittingFlat = is(DRAWN_POSE.sitFlat);
   const clapping = is(DRAWN_POSE.clap);
   const petting = is(DRAWN_POSE.pet);
+  const waving = is(DRAWN_POSE.wave);
 
   const phase = pose.w;
   const cycle = (rate: number) => clock.mul(rate).add(phase);
@@ -441,13 +451,16 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
   const nearArm = side.max(0);
   const farArm = side.negate().max(0);
   // Held still: an umbrella swung with the stride would beat about the head.
-  const held = umbrella.mul(nearArm).add(shielding.mul(farArm));
+  const held = umbrella.add(hauling).mul(nearArm).add(shielding.mul(farArm)).add(pushing);
   const armAngle = gait
     .mul(side.negate())
     .mul(ARM_SWING)
     .mul(held.oneMinus())
     .add(umbrella.mul(nearArm).mul(UMBRELLA_ARM))
     .add(shielding.mul(farArm).mul(SHIELD_ARM))
+    .add(hauling.mul(nearArm).mul(SUITCASE_ARM))
+    .add(pushing.mul(PUSH_ARM))
+    .add(waving.mul(farArm).mul(WAVE_ARM))
     .add(swimming.mul(crawl))
     .add(
       wading.mul(
@@ -520,7 +533,12 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
     .mul(onArm)
     .mul(sin(cycle(CLAP_RATE)).abs())
     .mul(CLAP_IN);
-  const drawnIn = clapIn.add(shielding.mul(farArm).mul(SHIELD_IN));
+  const drawnIn = clapIn.add(shielding.mul(farArm).mul(SHIELD_IN)).add(
+    waving
+      .mul(farArm)
+      .mul(sin(cycle(WAVE_RATE)))
+      .mul(WAVE_IN),
+  );
   const across = headAcross
     .add(shift.mul(FIDGET_LEAN).mul(axis.add(hip)))
     .sub(drawnIn.mul(side).mul(fromShoulder.negate().max(0)));

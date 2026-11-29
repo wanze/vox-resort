@@ -638,6 +638,8 @@ const SIT_LIMIT = 400;
 
 const sitters = (crowd: Crowd): number[] => Array.from(crowd.seatBy);
 
+const onFoot = (person: number): boolean => person % 2 === 0;
+
 const anyoneSeated = (crowd: Crowd): number => {
   for (let i = 0; i < crowd.count; i++) if (isSeated(crowd, i)) return i;
   return -1;
@@ -666,6 +668,23 @@ describe('the people who sit down', () => {
     expect(sitters(crowd)).toEqual([-1, -1, -1]);
     run(crowd, 120);
     expect(sitters(crowd).filter((person) => person >= 0).length).toBeGreaterThan(0);
+  });
+
+  it('leaves the bench to the rest for somebody who stays on their feet', () => {
+    const crowd = createCrowd({
+      network: benched(9),
+      count: 30,
+      variants: 2,
+      seed: 11,
+      staysOnFoot: onFoot,
+    });
+    const sat = new Set<number>();
+    for (let elapsed = 0; elapsed < 300; elapsed += 1 / 30) {
+      stepCrowd(crowd, 1 / 30);
+      for (const person of sitters(crowd)) if (person >= 0) sat.add(person);
+    }
+    expect(sat.size).toBeGreaterThan(0);
+    expect([...sat].filter(onFoot)).toEqual([]);
   });
 
   const untilSeated = (crowd: Crowd, seconds = 600): number => {

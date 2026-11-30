@@ -16,6 +16,8 @@ export interface CrewWorld {
   // A venue opens and shuts on the tick, so it is asked again only when the tick moves on.
   readonly ticks: number;
   readonly open: (venue: number) => boolean;
+  // Guests inside, so the crew have somebody to work for.
+  readonly busy: (venue: number) => boolean;
 }
 
 export interface CrewField {
@@ -110,7 +112,7 @@ export function buildCrewField(
     },
     advance(dt, scale, world) {
       if (reopened(world) && drawn) posts = crewOf(places, (venue) => mask[venue] === 1);
-      performCrew(extras, posts, world.clock, at);
+      performCrew(extras, posts, world.clock, at, world.busy);
       people.advance(dt, scale);
     },
     setView(view) {

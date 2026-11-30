@@ -24,10 +24,7 @@ export default defineModel({
     capacity: 10,
     dwellSeconds: { min: 300, max: 720 },
     price: 3,
-    spots: [
-      ...QUEUE.map((x) => ({ x, y: GROUND, z: 14, facing: 2 as const })),
-      { x: BOX.x1 + 2, y: GROUND, z: BOX.z1 - 1, facing: 0, for: 'crew', act: 'serve' },
-    ],
+    spots: QUEUE.map((x) => ({ x, y: GROUND, z: 14, facing: 2 as const })),
     doors: [{ x: HATCH.along + Math.floor(HATCH.w / 2), z: BOX.z1 + 2, facing: 0 }],
     litter: 0.05,
   },

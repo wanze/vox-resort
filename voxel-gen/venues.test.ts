@@ -387,7 +387,8 @@ describe('the places a venue draws its visitors in', () => {
   it('gives every bar, kitchen and counter a crew', () => {
     for (const model of models) {
       if (model.venue!.role !== 'drink' && model.venue!.role !== 'food') continue;
-      if (familyOf(model.id) === 'supermarket') continue;
+      // A snack bar is a solid kiosk with a hatch: there is no floor behind it to stand a crew on.
+      if (['supermarket', 'snack-bar'].includes(familyOf(model.id))) continue;
       const crew = (model.venue!.spots ?? []).filter((spot) => spot.for === 'crew');
       expect(crew.length, `${model.id} has no crew`).toBeGreaterThan(0);
     }

@@ -127,9 +127,11 @@ function walkTables(post: CrewPost, clock: number, out: Standing): void {
   }
 }
 
-export function performPost(post: CrewPost, clock: number, out: Standing): void {
+// With nobody in, the crew wait at their spot: a shaker going for an empty bar looks like a bug.
+export function performPost(post: CrewPost, clock: number, out: Standing, busy = true): void {
   const { place } = post;
-  if (place.act === 'tables' && place.stops.length > 1) walkTables(post, clock, out);
+  if (!busy) standAt(place, RESTING.standing, out);
+  else if (place.act === 'tables' && place.stops.length > 1) walkTables(post, clock, out);
   else if (place.act === 'shake') standAt(place, shakePose(post, clock), out);
   else if (place.act === 'cook') standAt(place, stirPose(post, clock), out);
   else standAt(place, servePose(post, clock), out);
@@ -141,6 +143,7 @@ export function performCrew(
   posts: readonly CrewPost[],
   clock: number,
   at: Standing,
+  busy: (venue: number) => boolean = () => true,
 ): void {
   for (let extra = 0; extra < extras.capacity; extra++) {
     const post = posts[extra];
@@ -148,7 +151,7 @@ export function performCrew(
       hideExtra(extras, extra);
       continue;
     }
-    performPost(post, clock, at);
+    performPost(post, clock, at, busy(post.venue));
     showExtra(extras, extra, at);
   }
 }

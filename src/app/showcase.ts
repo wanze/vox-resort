@@ -1791,6 +1791,7 @@ function crewWorldOf(
       return clock.ticks;
     },
     open: (venue) => !shutForTheSeason() && venueOpen(current(), venue, clock),
+    busy: (venue) => current().router.occupantsAt(venue) > 0,
   };
 }
 

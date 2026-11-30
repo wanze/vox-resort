@@ -98,6 +98,17 @@ describe('performPost', () => {
     expect(posesOf(post)).toEqual(new Set([RESTING.none, RESTING.standing, DRAWN_POSE.reach]));
   });
 
+  it('waits at the spot with nobody in to work for, whatever the act', () => {
+    const at = standing();
+    for (const act of ['shake', 'cook', 'serve', 'tables'] as const) {
+      const post = postOf(place(act, 10, [{ x: 20, z: 20 }]));
+      for (let clock = 0; clock < 30; clock += 0.5) {
+        performPost(post, clock, at, false);
+        expect([at.pose, at.x, at.z, at.prop]).toEqual([RESTING.standing, 10, 20, EXTRA_PROP.none]);
+      }
+    }
+  });
+
   it('serves at the spot when a tables server has no round', () => {
     expect(posesOf(postOf(place('tables')))).toEqual(new Set([DRAWN_POSE.reach, RESTING.standing]));
   });
@@ -110,6 +121,8 @@ describe('performCrew', () => {
     performCrew(extras, posts, 1, standing());
     expect([...extras.shown]).toEqual([1, 1, 0]);
     expect([extras.x[0], extras.x[1]]).toEqual([10, 14]);
+    performCrew(extras, posts, 1, standing(), () => false);
+    expect(extras.pose[0]).toBe(RESTING.standing);
     performCrew(extras, [], 1, standing());
     expect([...extras.shown]).toEqual([0, 0, 0]);
   });

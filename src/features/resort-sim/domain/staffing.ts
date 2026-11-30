@@ -120,8 +120,9 @@ export function rosterNow(resort: SimState): {
 } {
   const { network } = resort.staff.crowd;
   const served = servedPlaces(resort.venues, network, pavingIndexOf(network));
+  const tended = resort.gardens.plantings.length;
   const recommended = rosterFor(
-    workplacesOf(resort.venues, network.posts, resort.lodgings, served),
+    workplacesOf(resort.venues, network.posts, resort.lodgings, served, tended),
   );
   const roster = rosterOf(resort.staffing, recommended);
   const duty = onDuty(resort.staffPool, roster);

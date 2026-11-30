@@ -6,6 +6,7 @@ import {
   objectTypeTop,
   sceneryOf,
   shadeOf,
+  tendedOf,
 } from '../../catalog/domain/objectTypes';
 import { cartStandOf, lightsOf, seatSiteOf } from '../../catalog/domain/placementFacts';
 import type { CartStand } from '../../sim/domain/cartStands';
@@ -27,6 +28,7 @@ import { withBeach } from '../../sim/domain/beach';
 import { depotsOn, type Depot } from '../../sim/domain/depots';
 import { doorsFor } from '../../sim/domain/doors';
 import { gatewaysOn, type Gateway } from '../../sim/domain/gateways';
+import { plantingsOn, type Planting } from '../../sim/domain/gardens';
 import { lightFieldFor, unlitStretchOf, type Glow } from '../../sim/domain/lamplight';
 import { binCoverFor, type BinSite } from '../../sim/domain/litter';
 import {
@@ -71,6 +73,9 @@ export interface PlotFacts {
   readonly beachTiles: number;
   readonly launchSites: readonly LaunchSite[];
   readonly scenery: SceneryField;
+  // What the scenery is spread from, kept so the field can be spread again as the beds wilt.
+  readonly sceneryPlacements: readonly Placement[];
+  readonly plantings: readonly Planting[];
   readonly nuisance: Nuisance;
   readonly lodgingNuisance: Nuisance;
   readonly unlit: Float32Array;
@@ -191,14 +196,17 @@ function unlitOn(plan: ResortPlan, sources: PlotSources, network: WalkNetwork): 
 
 function fieldsOn(plan: ResortPlan, sources: PlotSources) {
   const { placements, props, paths } = sources;
+  // Props too, since the layout stands trees as either, and paving, since a mosaic dresses a
+  // square.
+  const sceneryPlacements = [...placements, ...props, ...paths];
   return {
-    // Props too, since the layout stands trees as either, and paving, since a mosaic dresses a
-    // square.
+    // As if every bed were tidy: the gardens are the sim's, and it spreads them again on the hour.
     scenery: sceneryFieldFor(
-      sceneryItemsOf([...placements, ...props, ...paths], sceneryOf),
+      sceneryItemsOf(sceneryPlacements, sceneryOf),
       plan.tilesX,
       plan.tilesZ,
     ),
+    sceneryPlacements,
     shade: shadeMapOf(placements, shadeOf, plan.tilesX),
     binCover: binCoverFor(binsOn([...placements, ...props]), plan.tilesX, plan.tilesZ),
     cartStands: [...placements, ...props].flatMap((each) => cartStandOf(each) ?? []),
@@ -256,6 +264,7 @@ export function plotFactsOf(ground: PlotGround, sources: PlotSources, held: Venu
     ...sandOf(network.beach),
     ...fields,
     unlit: unlitOn(ground.plan, sources, network),
+    plantings: plantingsOn([...sources.placements, ...sources.props], tendedOf, paving),
     views: viewsOn(ground, sources, fields.scenery, places.venues),
     nuisance: nuisanceFor(places.venues),
     lodgingNuisance: lodgingNuisanceFor(places.lodgings, places.venues),

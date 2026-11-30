@@ -259,6 +259,8 @@ const SEVERITIES: { readonly [kind in AdviceKind]: readonly [Severity, number] |
   shabby: ['warning', 0.4],
   unwatched: ['warning', 0.4],
   littered: ['warning', 0.4],
+  // A blemish for the panel and the map: a wilting bed is no reason to interrupt.
+  untidy: null,
   'far-from-home': null,
   'no-depot': null,
   unvisited: null,

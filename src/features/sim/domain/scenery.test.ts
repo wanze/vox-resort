@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import referenceJson from '../../../../fixtures/reference-resort.json';
 import { sceneryOf } from '../../catalog/domain/objectTypes';
+import type { Placement } from '../../layout/domain/resortLayout';
 import { referenceWorldOf } from '../../resort-prep/domain/referenceResort';
+import { tendedScenery } from './gardens';
 import {
   SATURATION,
   SCENERY_REACH,
@@ -80,6 +82,29 @@ describe('sceneryOver', () => {
   });
 });
 
+const placed = (id: string, key: string): Placement =>
+  ({ id, key, tileX: 2, tileZ: 2, tilesX: 1, tilesZ: 1 }) as Placement;
+
+const bedStrength = (id: string): number => (id === 'bed' ? 0.5 : 0);
+
+describe('sceneryItemsOf', () => {
+  it('scales a planting by how tidy it is, and an overgrown one still counts', () => {
+    const tidiness = new Map([['bed@a', 0]]);
+    const items = sceneryItemsOf(
+      [placed('bed', 'bed@a'), placed('bed', 'bed@b')],
+      bedStrength,
+      (key) => tidiness.get(key) ?? 1,
+    );
+    expect(items.map((each) => each.strength)).toEqual([0.5 * tendedScenery(0), 0.5]);
+  });
+
+  it('leaves the field as it was while everything is tidy', () => {
+    const placements = [placed('bed', 'bed@a'), placed('rock', 'rock@a')];
+    const tidy = sceneryItemsOf(placements, bedStrength, () => 1);
+    expect(tidy).toEqual(sceneryItemsOf(placements, bedStrength));
+  });
+});
+
 describe('on the reference resort', () => {
   const world = referenceWorldOf(referenceJson);
 
@@ -93,5 +118,20 @@ describe('on the reference resort', () => {
     expect(mean, measured).toBeGreaterThanOrEqual(0.1);
     expect(mean, measured).toBeLessThanOrEqual(0.5);
     expect(plain, measured).toBeGreaterThanOrEqual(0.08);
+  });
+
+  it('keeps every tile’s scenery with every planting tidy', () => {
+    const placements = [...world.placements, ...world.props];
+    const before = sceneryFieldFor(
+      sceneryItemsOf(placements, sceneryOf),
+      world.tilesX,
+      world.tilesZ,
+    );
+    const after = sceneryFieldFor(
+      sceneryItemsOf(placements, sceneryOf, () => 1),
+      world.tilesX,
+      world.tilesZ,
+    );
+    expect(after.value).toEqual(before.value);
   });
 });

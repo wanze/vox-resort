@@ -11,6 +11,7 @@ import {
   adviceShabby,
   adviceStormDamage,
   adviceLittered,
+  adviceUntidy,
   adviceNoDepot,
   adviceNoEvents,
   adviceNoFireworks,
@@ -756,6 +757,36 @@ describe('adviceCrowded', () => {
     expect(adviceCrowded(crowded(0.2))).toBeNull();
     expect(adviceCrowded(healthyFacts({ crowded: null }))).toBeNull();
     expect(adviceCrowded(healthyFacts())).toBeNull();
+  });
+});
+
+const untidy = (tidiness: number) => ({
+  key: 'flowerbed@3,4',
+  label: 'Flower Bed',
+  tileX: 3,
+  tileZ: 4,
+  tidiness,
+});
+
+describe('adviceUntidy', () => {
+  it('says nothing while every bed and hedge is tidy enough', () => {
+    expect(adviceUntidy(healthyFacts())).toBeNull();
+    expect(adviceUntidy(healthyFacts({ untidy: null }))).toBeNull();
+  });
+
+  it('names the worst planting where it stands, louder the further it has gone', () => {
+    const advice = adviceUntidy(healthyFacts({ untidy: untidy(0.25) }));
+    expect(advice).toMatchObject({
+      kind: 'untidy',
+      subject: 'Flower Bed',
+      key: 'flowerbed@3,4',
+      count: 25,
+      at: { tileX: 3, tileZ: 4 },
+    });
+    expect(advice!.weight).toBeLessThan(adviceUntidy(healthyFacts({ untidy: untidy(0) }))!.weight);
+    expect(adviceFor(healthyFacts({ untidy: untidy(0) })).map((each) => each.kind)).toContain(
+      'untidy',
+    );
   });
 });
 

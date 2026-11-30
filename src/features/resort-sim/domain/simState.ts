@@ -1,6 +1,5 @@
 import { type BookingsState, createBookings } from '../../bookings/domain/bookings';
 import { type Crowd, createCrowd, takeOffPlot } from '../../crowd/domain/crowd';
-import type { WalkNetwork } from '../../crowd/domain/walkNetwork';
 import {
   type EventsState,
   type PartyRuns,
@@ -65,6 +64,8 @@ import { createVenueUse, type VenueUse } from '../../sim/domain/venueUse';
 import { feltAt, type Nuisance, type NuisanceLive } from '../../sim/domain/nuisance';
 import { createNightNoise, type NightNoise, type NoisyNight } from '../../sim/domain/nightNoise';
 import type { SceneryField } from '../../sim/domain/scenery';
+import { createGardens, type Gardens } from '../../sim/domain/gardens';
+import type { Placement } from '../../layout/domain/resortLayout';
 import type { ShadeMap } from '../../sim/domain/shade';
 import {
   type Roster,
@@ -211,8 +212,12 @@ export interface SimState {
   // Set through a storm and spent the first hour after it; never saved, so a load mid-storm leaves
   // the sand clean.
   washUpDue: boolean;
-  // Replaced on an edit rather than patched: a moved tree takes its reach with it.
+  // Replaced on an edit rather than patched: a moved tree takes its reach with it. Spread again on
+  // the hour from the placements below, as the beds wilt and are tended.
   scenery: SceneryField;
+  sceneryPlacements: readonly Placement[];
+  // Carried by key across an edit, as the upkeep is.
+  gardens: Gardens;
   // Per node, so replaced on an edit, which renumbers nodes.
   unlit: Float32Array;
   // Replaced on an edit, as the scenery is.
@@ -311,6 +316,7 @@ type KeptFacts = Pick<
   | 'gateways'
   | 'depots'
   | 'scenery'
+  | 'sceneryPlacements'
   | 'unlit'
   | 'views'
   | 'nuisance'
@@ -337,6 +343,7 @@ export const keptFactsOf = (facts: PlotFacts): KeptFacts => ({
   gateways: facts.gateways,
   depots: facts.depots,
   scenery: facts.scenery,
+  sceneryPlacements: facts.sceneryPlacements,
   unlit: facts.unlit,
   views: facts.views,
   nuisance: facts.nuisance,
@@ -408,11 +415,13 @@ function guestsOf(parts: SimParts) {
   };
 }
 
-function staffOf(venues: readonly Venue[], network: WalkNetwork, lodgings: readonly Lodging[]) {
+function staffOf(facts: PlotFacts) {
+  const { venues, network, lodgings } = facts;
   // The pool is meshed once per resort; the roster follows the plot, putting bodies on and off it.
   const employed = staffPool();
   const served = servedPlaces(venues, network, pavingIndexOf(network));
-  const recommended = rosterFor(workplacesOf(venues, network.posts, lodgings, served));
+  const tended = facts.plantings.length;
+  const recommended = rosterFor(workplacesOf(venues, network.posts, lodgings, served, tended));
   const roster = rosterOf('normal', recommended);
   return { employed, recommended, roster, duty: onDuty(employed, roster) };
 }
@@ -477,6 +486,8 @@ export function createSimState(parts: SimParts): SimState {
   const { network, venues, lodgings } = facts;
   const { guests, needs, happiness, arrivals, carrying } = guestsOf(parts);
   const upkeep = createUpkeep(venues.length);
+  // Before the staff router, which reads its plantings as it is built.
+  const gardens = createGardens(facts.plantings);
   const breakdowns = createBreakdowns(venues.length);
   const litter = createLitter(plan.tilesX, plan.tilesZ);
   const beds = bedCount(guests);
@@ -561,7 +572,7 @@ export function createSimState(parts: SimParts): SimState {
     seed: CROWD_SEED,
   });
   keepAwayOffThePlot(guests, crowd);
-  const { employed, recommended, roster, duty } = staffOf(venues, network, lodgings);
+  const { employed, recommended, roster, duty } = staffOf(facts);
   // Built once: the guests and the lodging map are read through the resort, which a load and an
   // edit replace.
   const housekeeping = {
@@ -599,6 +610,7 @@ export function createSimState(parts: SimParts): SimState {
       thirstyAt: (venue) => thirstyAt(resort, venue),
       serve: (venue, bar) => serveAt(resort, venue, bar, clock.ticks()),
     },
+    gardens: () => resort.gardens,
     seed: STAFF_SEED,
   });
   const workers = createCrowd({
@@ -653,6 +665,7 @@ export function createSimState(parts: SimParts): SimState {
     settled: new Set(),
     fireworksNight: false,
     ...keptFactsOf(facts),
+    gardens,
     upkeep,
     breakdowns,
     ageing: parts.ageing === true,

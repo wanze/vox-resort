@@ -12,6 +12,7 @@ const STAFFED: ReadonlySet<AdviceKind> = new Set([
   'dirty',
   'smelly',
   'unmade',
+  'untidy',
 ]);
 
 export function staffUpOffer(advice: Advice, level: StaffingLevel | null): StaffUpOffer | null {

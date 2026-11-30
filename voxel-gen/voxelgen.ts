@@ -349,6 +349,8 @@ export type SignKind =
   | 'massage'
   | 'mist';
 
+export type ModelTending = 'water' | 'trim';
+
 export type SoundKind =
   | 'cafe'
   | 'restaurant'
@@ -520,6 +522,8 @@ export interface VoxelModelSource {
   readonly stars?: number;
   // Tiles a guest holding litter will look for this; 0 is not a bin.
   readonly binReach?: number;
+  // A planting that grows untidy and a gardener puts right: a bed is watered, a hedge trimmed.
+  readonly tended?: ModelTending;
   // Luggage carts it keeps for the guests, who push their bags on one between desk and room.
   readonly carts?: readonly ModelCartBay[];
   // The sides a run piece joins when laid unturned, north being z = 0: the app picks a piece and
@@ -583,6 +587,7 @@ export interface VoxelModel {
   readonly sound: SoundKind | null;
   readonly cost: number | null;
   readonly binReach: number;
+  readonly tended: ModelTending | null;
   readonly run: ModelRun | null;
   readonly mosaic: ModelMosaic | null;
   readonly width: number;
@@ -748,6 +753,7 @@ function servicesOf(source: VoxelModelSource) {
     scenery: source.scenery ?? 0,
     shade: source.shade === true,
     binReach: source.binReach ?? 0,
+    tended: source.tended ?? null,
   };
 }
 

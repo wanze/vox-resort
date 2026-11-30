@@ -4,6 +4,7 @@ import type { Footfall } from '../../overlays/domain/overlays';
 import { restoreBreakdowns, snapshotBreakdowns, type Breakdowns } from './breakdowns';
 import { settledFor, type Condition } from './condition';
 import type { DayCounts, DayReport, PhotoTally } from './dayReport';
+import { createGardens, tidinessByKey, type Gardens } from './gardens';
 import { restoreHappiness, snapshotHappiness, type Happiness } from './happiness';
 import type { Ledger } from './ledger';
 import { restorePhotos, snapshotPhotos, type Photos } from './photos';
@@ -38,6 +39,8 @@ export interface ResortState {
   readonly litter: Litter;
   upkeep: Upkeep;
   breakdowns: Breakdowns;
+  // Restored onto the plot's own plantings, by key.
+  gardens: Gardens;
   readonly venues: readonly { readonly key: string }[];
   readonly lodgings: readonly { readonly key: string }[];
   readonly takings: VenueTakings;
@@ -113,6 +116,7 @@ export function snapshotResort(state: ResortState): ResortSnapshot {
     litterWashed: state.litter.washed.slice(),
     upkeep: snapshotUpkeep(state.upkeep, state.venues),
     breakdowns: snapshotBreakdowns(state.breakdowns, state.venues),
+    gardens: [...tidinessByKey(state.gardens)],
     takings: [...state.takings],
     names: [...state.names],
     footfall: { seen: state.footfall.seen.slice(), mood: state.footfall.mood.slice() },
@@ -163,6 +167,7 @@ export function restoreResort(state: ResortState, snapshot: ResortSnapshot, day 
   state.litter.version++;
   state.upkeep = restoreUpkeep(snapshot.upkeep, state.venues);
   state.breakdowns = restoreBreakdowns(snapshot.breakdowns, state.venues);
+  state.gardens = createGardens(state.gardens.plantings, new Map(snapshot.gardens ?? []));
   state.takings.clear();
   for (const [key, amount] of snapshot.takings) state.takings.set(key, amount);
   state.names = new Map(snapshot.names);

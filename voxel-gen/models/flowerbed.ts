@@ -54,6 +54,7 @@ export default defineModel({
   label: 'Flower Bed',
   category: 'grounds',
   scenery: 0.5,
+  tended: 'water',
   tiles: { x: 1, z: 1 },
   onTerrain: true,
   build: (b: VoxelBuilder) => {

@@ -36,6 +36,7 @@ export function createStaffRouterState(workers: number, fullLoad: number): Staff
     round: new Uint8Array(workers),
     barOf: new Int32Array(workers).fill(NOBODY),
     servedOf: new Int32Array(workers).fill(NOBODY),
+    plantingOf: new Int32Array(workers).fill(NOBODY),
     keptWater: new Int32Array(workers).fill(NOBODY),
     keptTower: new Uint8Array(workers),
   };
@@ -67,6 +68,8 @@ export interface StaffClaims {
   readonly towerBy: Map<number, number>;
   // One past the venues for the beach, as a waiter serves it.
   readonly servedBy: Int32Array;
+  // Sized to the gardens on first use, as the tile claims are to the litter.
+  plantingBy: Int32Array;
 }
 
 export function createStaffClaims(venues: number, lodgings: number, tiles: number): StaffClaims {
@@ -79,5 +82,6 @@ export function createStaffClaims(venues: number, lodgings: number, tiles: numbe
     tileClaimedBy: new Int32Array(tiles).fill(NOBODY),
     towerBy: new Map(),
     servedBy: new Int32Array(venues + 1).fill(NOBODY),
+    plantingBy: new Int32Array(0),
   };
 }

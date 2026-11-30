@@ -23,6 +23,13 @@ const SHUFFLE_RATE = 0.9;
 const BURST_EVERY = 2;
 const BURST_FOR = 0.8;
 const HAMMER_BEAT = 0.25;
+// The can held low and tipped a little further now and then; the shears snip at about a beat a
+// second, with a pause to step along.
+const POUR = { from: 0.1, to: 0.16 } as const;
+const POUR_RATE = 0.5;
+const SNIP_BEAT = 0.9;
+const SNIP_EVERY = 6;
+const SNIP_FOR = 4.5;
 
 const phaseOf = (worker: number): number => unitOf(mix(mix(worker) + 1));
 
@@ -108,6 +115,21 @@ function mend(staff: Cast, worker: number, clock: number): void {
     : RESTING.standing;
 }
 
+// Down on a knee beside the bed, the can held out over it.
+function water(staff: Cast, worker: number, clock: number): void {
+  stand(staff, worker);
+  staff.y[worker]! -= KNEEL;
+  const tip = 0.5 + 0.5 * Math.sin(clock * POUR_RATE + phaseOf(worker) * 2 * Math.PI);
+  staff.pose[worker] = poseWith(DRAWN_POSE.strike, POUR.from + (POUR.to - POUR.from) * tip);
+}
+
+function trim(staff: Cast, worker: number, clock: number): void {
+  stand(staff, worker);
+  const time = clock + phaseOf(worker) * SNIP_EVERY;
+  const snipping = share(time, SNIP_EVERY) * SNIP_EVERY < SNIP_FOR;
+  staff.pose[worker] = poseWith(DRAWN_POSE.shake, snipping ? share(time, SNIP_BEAT) : 0);
+}
+
 // Every frame: the staff at work at a venue, drawn at it working; the guests' cast says who the
 // animator plays to, and the whistles who a lifeguard has just called.
 export function performWork(
@@ -122,5 +144,7 @@ export function performWork(
     else if (work === WORK.watch) watch(staff, worker, clock, whistles);
     else if (work === WORK.sweep) sweep(staff, worker, clock);
     else if (work === WORK.mend) mend(staff, worker, clock);
+    else if (work === WORK.water) water(staff, worker, clock);
+    else if (work === WORK.trim) trim(staff, worker, clock);
   }
 }

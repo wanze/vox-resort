@@ -20,6 +20,7 @@ import {
 import {
   abs,
   attribute,
+  dot,
   distance as distanceBetween,
   floor,
   fract,
@@ -85,8 +86,12 @@ export interface InstancedWorld {
   // Holds one parasol open or furled whatever the share says; CANOPY_HELD.clock lets it go.
   holdCanopy(key: string, held: CanopyHeld): void;
   setWet(wet: boolean): void;
+  // 0 fresh to 1 wilted, for a planting drawn with the world's own colours; others ignore it.
+  setWilt(key: string, wilt: number): void;
   add(placement: Placement): void;
   remove(key: string): boolean;
+  // The model drawn for the placement, which a swap may have made another than the plot's.
+  idOf(key: string): string | undefined;
   setPlacements(placements: readonly Placement[]): void;
   updateDetail(view: DetailView | null): void;
   readonly detailCounts: DetailCounts;
@@ -215,6 +220,20 @@ function buildingMaterial(
 // the product: a parasol held by hand costs no vertex buffer of its own.
 const HELD_COLUMN = 'instanceColumn0';
 const HELD_ELEMENT = 3;
+
+// The second column's w, for the same reason: how far a bed has wilted.
+const WILT_COLUMN = 'instanceColumn1';
+const WILT_ELEMENT = 7;
+
+// A dry bed's flowers and leaves go to straw: the colour's own lightness in a dull brown.
+const WILT_TONE = [1.2, 0.95, 0.55] as const;
+const LUMA = [0.2126, 0.7152, 0.0722] as const;
+
+function wilting(albedo: Node<'vec3'>): Node<'vec3'> {
+  const wilt = vertexStage(attribute<'vec4'>(WILT_COLUMN, 'vec4').w);
+  const lightness = dot(albedo, vec3(...LUMA));
+  return mix(albedo, vec3(...WILT_TONE).mul(lightness), wilt);
+}
 
 // Above zero: step() at an edge of exactly 0 would furl a parasol at noon.
 const FURL_EDGE = { min: 0.02, spread: 0.96 } as const;
@@ -397,8 +416,10 @@ function boundSlot(bucket: Bucket, slot: number): void {
   const source = bucket.geometry;
   if (!source.boundingSphere) source.computeBoundingSphere();
   scratch.fromArray(bucket.matrices.array, slot * 16);
-  // A held canopy's mark would read as a projective row and throw the sphere across the plot.
+  // A held canopy's or a bed's mark would read as a projective row and throw the sphere across
+  // the plot.
   scratch.elements[HELD_ELEMENT] = 0;
+  scratch.elements[WILT_ELEMENT] = 0;
   instanceSphere.copy(source.boundingSphere!).applyMatrix4(scratch);
   bucket.instances.boundingSphere!.union(instanceSphere);
 }
@@ -438,18 +459,23 @@ function growBucket(bucket: Bucket, group: Group, capacity: number): void {
 
 // The turned origin brings the model back into its footprint, since a rotation
 // turns about the origin.
-function writeSlot(bucket: Bucket, slot: number, placement: Placement, held: number): void {
+function writeSlot(bucket: Bucket, slot: number, placement: Placement, marks: Marks): void {
   const origin = turnedOrigin(placement.width, placement.depth, placement.rotation);
   scratch
     .makeRotationY(rotationRadians(placement.rotation))
     .setPosition(placement.x + origin.x, placement.y, placement.z + origin.z)
     .toArray(bucket.matrices.array, slot * 16);
-  bucket.matrices.array[slot * 16 + HELD_ELEMENT] = held;
+  bucket.matrices.array[slot * 16 + HELD_ELEMENT] = marks.held(bucket, placement.key);
+  bucket.matrices.array[slot * 16 + WILT_ELEMENT] = marks.wilt(bucket, placement.key);
 }
 
-type HeldOf = (bucket: Bucket, key: string) => number;
+// What an instance carries besides where it stands, kept by key apart from the buffers.
+interface Marks {
+  readonly held: (bucket: Bucket, key: string) => number;
+  readonly wilt: (bucket: Bucket, key: string) => number;
+}
 
-function pushInstance(bucket: Bucket, group: Group, placement: Placement, held: number): void {
+function pushInstance(bucket: Bucket, group: Group, placement: Placement, marks: Marks): void {
   const slot = bucket.keys.length;
   const capacity = capacityFor(slot + 1, bucket.matrices.count);
   if (capacity !== bucket.matrices.count) growBucket(bucket, group, capacity);
@@ -457,7 +483,7 @@ function pushInstance(bucket: Bucket, group: Group, placement: Placement, held: 
   bucket.slots.set(placement.key, slot);
   bucket.instances.instanceCount = bucket.keys.length;
   bucket.groundTop = Math.max(bucket.groundTop, placement.y);
-  writeSlot(bucket, slot, placement, held);
+  writeSlot(bucket, slot, placement, marks);
   markDirty(bucket, slot);
   boundSlot(bucket, slot);
 }
@@ -467,7 +493,7 @@ function dropInstance(
   bucket: Bucket,
   key: string,
   live: ReadonlyMap<string, Placement>,
-  heldOf: HeldOf,
+  marks: Marks,
 ): boolean {
   const slot = bucket.slots.get(key);
   if (slot === undefined) return false;
@@ -477,7 +503,7 @@ function dropInstance(
     const moved = live.get(movedKey)!;
     bucket.keys[slot] = movedKey;
     bucket.slots.set(movedKey, slot);
-    writeSlot(bucket, slot, moved, heldOf(bucket, movedKey));
+    writeSlot(bucket, slot, moved, marks);
     markDirty(bucket, slot);
   }
   bucket.keys.length = last;
@@ -579,11 +605,10 @@ export function buildInstancedWorld(
   group.name = 'voxel-world';
 
   const lit = litMaterial(options.lightVolume ?? null);
-  if (options.tint) {
-    // Off, or three multiplies the vertex colours into the colour node a second time.
-    lit.vertexColors = false;
-    lit.colorNode = options.tint(vertexColor().rgb);
-  }
+  const withered = wilting(vertexColor().rgb);
+  // Off, or three multiplies the vertex colours into the colour node a second time.
+  lit.vertexColors = false;
+  lit.colorNode = options.tint ? options.tint(withered) : withered;
   const glow = glowMaterial();
   const poolWater = createPoolWaterMaterial(options.lightVolume ?? null);
   const windows = windowMaterial(options.lightVolume ?? null);
@@ -644,8 +669,12 @@ export function buildInstancedWorld(
   const live = new Map<string, Placement>();
   // Kept apart from the buffers, so a parasol moved to another slot or bucket stays held.
   const held = new Map<string, CanopyHeld>();
-  const heldOf: HeldOf = (bucket, key) =>
-    bucket.part.kind === 'canopy' ? (held.get(key) ?? CANOPY_HELD.clock) : CANOPY_HELD.clock;
+  const wilted = new Map<string, number>();
+  const marks: Marks = {
+    held: (bucket, key) =>
+      bucket.part.kind === 'canopy' ? (held.get(key) ?? CANOPY_HELD.clock) : CANOPY_HELD.clock,
+    wilt: (bucket, key) => (bucket.part.material === lit ? (wilted.get(key) ?? 0) : 0),
+  };
   const typeCounts = new Map<string, number>();
   let drawnTriangleCount = 0;
   let groundTop = 0;
@@ -730,7 +759,7 @@ export function buildInstancedWorld(
           cellOf(layer, placement),
           capacityFor(1),
         );
-        if (bucket) pushInstance(bucket, group, placement, heldOf(bucket, placement.key));
+        if (bucket) pushInstance(bucket, group, placement, marks);
       }
       drawnTriangleCount += part.triangles;
     }
@@ -749,7 +778,7 @@ export function buildInstancedWorld(
       for (const layer of layers) {
         const cell = chunkKey(cellOf(layer, placement));
         const bucket = layer.buckets.get(bucketKey(placement.id, part.kind, cell));
-        if (bucket && dropInstance(bucket, key, live, heldOf)) {
+        if (bucket && dropInstance(bucket, key, live, marks)) {
           closeBucket(layer, placement.id, bucket);
         }
       }
@@ -771,7 +800,7 @@ export function buildInstancedWorld(
         bucket.slots.set(placement.key, bucket.keys.length);
         bucket.keys.push(placement.key);
         bucket.groundTop = Math.max(bucket.groundTop, placement.y);
-        writeSlot(bucket, bucket.keys.length - 1, placement, heldOf(bucket, placement.key));
+        writeSlot(bucket, bucket.keys.length - 1, placement, marks);
       }
       bucket.instances.instanceCount = bucket.keys.length;
       bucket.matrices.needsUpdate = true;
@@ -804,6 +833,26 @@ export function buildInstancedWorld(
       bucket.matrices.array[slot * 16 + HELD_ELEMENT] = state;
       markDirty(bucket, slot);
     }
+  }
+
+  function writeWilt(placement: Placement, wilt: number): void {
+    for (const layer of layers) {
+      const cell = chunkKey(cellOf(layer, placement));
+      const bucket = layer.buckets.get(bucketKey(placement.id, 'lit', cell));
+      const slot = bucket?.slots.get(placement.key);
+      if (!bucket || slot === undefined || bucket.part.material !== lit) continue;
+      bucket.matrices.array[slot * 16 + WILT_ELEMENT] = wilt;
+      markDirty(bucket, slot);
+    }
+  }
+
+  function setWilt(key: string, wilt: number): void {
+    const level = Math.min(1, Math.max(0, wilt));
+    if ((wilted.get(key) ?? 0) === level) return;
+    if (level === 0) wilted.delete(key);
+    else wilted.set(key, level);
+    const placement = live.get(key);
+    if (placement) writeWilt(placement, level);
   }
 
   function holdCanopy(key: string, state: CanopyHeld): void {
@@ -927,6 +976,8 @@ export function buildInstancedWorld(
       canopies.setFurledShare(share);
     },
     holdCanopy,
+    setWilt,
+    idOf: (key) => live.get(key)?.id,
     setWet(wet) {
       canopies.setWet(wet);
     },

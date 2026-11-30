@@ -301,6 +301,8 @@ export const resortSnapshotSchema = z.object({
   litterWashed: uint8.exactOptional(),
   upkeep: upkeepSnapshotSchema,
   breakdowns: breakdownsSnapshotSchema,
+  // Planting key to tidiness; a save from before gardeners loads with every bed tidy.
+  gardens: z.array(z.tuple([z.string(), z.number().min(0).max(1)])).exactOptional(),
   takings: z.array(z.tuple([z.string(), z.number()])),
   // Placement key to venue name; a save from before venues had names draws them on load.
   names: z

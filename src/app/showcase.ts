@@ -4,6 +4,7 @@ import {
   isGateway,
   OBJECT_TYPES,
   objectTypeById,
+  runLabelOf,
   LITTER_MODELS,
   PEOPLE_MODELS,
   ledgesById,
@@ -56,6 +57,15 @@ import {
   type TileSpan,
 } from '../features/land/domain/landRights';
 import { restoreResort } from '../features/sim/domain/resortState';
+import {
+  createGardens,
+  tidinessByKey,
+  UNTIDY_BELOW,
+  untidiestBelow,
+  type Gardens,
+} from '../features/sim/domain/gardens';
+import { spreadScenery } from '../features/resort-sim/domain/gardening';
+import { gardenLookOf, type GardenLook } from '../features/rendering/domain/plantingLook';
 import { type GameSnapshot } from '../features/saves/domain/snapshot';
 import { createResortPreparer } from '../features/resort-prep/adapters/resortPreparer';
 import { armedLand, type BuildTool } from '../features/build/domain/buildTool';
@@ -81,12 +91,18 @@ import { carryBreakdowns, isBroken } from '../features/sim/domain/breakdowns';
 import { litterSummary, pruneLitter, type Litter } from '../features/sim/domain/litter';
 import { loudest } from '../features/sim/domain/thoughts';
 import { recentBookings, type PhotoSpot } from '../features/sim/domain/dayReport';
-import { STAFF_ROLES, unwatched, type StaffingLevel } from '../features/sim/domain/staff';
+import {
+  STAFF_ROLES,
+  unwatched,
+  type StaffingLevel,
+  type StaffRole,
+} from '../features/sim/domain/staff';
 import { canAfford, record, type GameMode, type Ledger } from '../features/sim/domain/ledger';
 import {
   createStaffTask,
   meanCleanliness,
   type OrderRole,
+  type OrderTarget,
   type StaffTask,
 } from '../features/sim/domain/staffRouter';
 import { CHECK_IN_TICK } from '../features/sim/domain/checkIn';
@@ -236,6 +252,7 @@ import {
   refreshedWithin,
   type Advice,
   type ResortFacts,
+  type Untidy,
 } from '../features/sim/domain/advice';
 import { demandFor, type Demand } from '../features/sim/domain/demand';
 import { doorsFor } from '../features/sim/domain/doors';
@@ -348,6 +365,7 @@ import { BEACH_SURFACE, type WalkNetwork } from '../features/crowd/domain/walkNe
 import {
   carryPlaces,
   createCast,
+  heldWorkOf,
   insideAt,
   keepSeats,
   noteShows,
@@ -359,7 +377,7 @@ import {
   type Cast,
   type Casting,
 } from '../features/choreography/domain/casting';
-import { toolOf, type ToolModel } from '../features/choreography/domain/tools';
+import { loadedOf, toolOf, type ToolModel } from '../features/choreography/domain/tools';
 import {
   drinkServed,
   servedLately,
@@ -1274,6 +1292,16 @@ function luggageModelsOf(props: readonly ModelGeometry[], state: SimState): Lugg
 // Shared by every frame: whether a waiter's tray is full is read per waiter per frame.
 const trayTask = createStaffTask();
 
+// Only a waiter's and a gardener's task is read, as this runs per figure per frame.
+function loadedFor(state: SimState, person: number, role: StaffRole): boolean {
+  if (role !== 'waiter' && role !== 'gardener') return false;
+  const task = state.staffRouter.taskOf(person, trayTask);
+  return loadedOf(role, task, tendingOf(state, task.planting));
+}
+
+const tendingOf = (state: Pick<SimState, 'gardens'>, planting: number) =>
+  state.gardens.plantings[planting]?.work ?? null;
+
 // Late-bound to the staff cast an edit replaces: the resort is this same state once assigned,
 // but the field reads it once before that.
 function toolModelsOf(
@@ -1290,9 +1318,7 @@ function toolModelsOf(
       models,
       toolOf: (person, walking) => {
         const role = state.staffPool.role[person]!;
-        const full =
-          role === 'waiter' && state.staffRouter.taskOf(person, trayTask).kind === 'serve';
-        return toolOf(workOf(person), walking, role, full);
+        return toolOf(workOf(person), walking, role, loadedFor(state, person, role));
       },
     },
   };
@@ -1560,6 +1586,7 @@ function buildResort(
     },
   });
   placeChimneys(resort);
+  drawTheGardens(resort);
   recastAll(resort);
   return resort;
 }
@@ -1671,7 +1698,7 @@ function recastAll(resort: Resort): void {
     },
     (worker) => resort.staffPool.role[worker]!,
     resort.staff.crowd,
-    (worker) => isSweeping(staffRouter.taskOf(worker, recastTask)),
+    (worker) => heldWorkFor(resort, staffRouter.taskOf(worker, recastTask)),
   );
 }
 
@@ -1716,7 +1743,29 @@ function performStaff(resort: Resort, clock: number, ticks: number, heard: Heard
   );
 }
 
-const isSweeping = (task: StaffTask): boolean => task.kind === 'sweep' && task.working;
+// Drawing only: a bed wilts in place, and a hedge left too long is drawn as its overgrown piece.
+// The plot keeps the trimmed piece, so an edit or a save never sees the swap.
+function drawTheGardens(resort: Resort): void {
+  const { world } = resort;
+  const look = gardenLookOf(resort.gardens, (key) => world.idOf(key));
+  for (const [key, wilt] of look.wilts) world.setWilt(key, wilt);
+  if (look.swaps.length > 0) swapDrawn(resort, look.swaps);
+}
+
+function swapDrawn(resort: Resort, swaps: GardenLook['swaps']): void {
+  const standing = new Map(
+    [...resort.plot.placements, ...resort.plot.props].map((each) => [each.key, each]),
+  );
+  for (const [key, id] of swaps) {
+    const placement = standing.get(key);
+    if (!placement) continue;
+    resort.world.remove(key);
+    resort.world.add({ ...placement, id });
+  }
+}
+
+const heldWorkFor = (resort: Resort, task: StaffTask): number =>
+  heldWorkOf(task.kind, task.working, tendingOf(resort, task.planting));
 
 // Shared by every frame: a waiter's task is read per waiter per frame.
 const serveTask = createStaffTask();
@@ -2385,6 +2434,14 @@ function hurtCount(resort: Resort): number {
   return count;
 }
 
+function untidyOf(gardens: Gardens): Untidy | null {
+  const worst = untidiestBelow(gardens, UNTIDY_BELOW);
+  const planting = gardens.plantings[worst];
+  if (!planting) return null;
+  const { key, tileX, tileZ } = planting;
+  return { key, label: runLabelOf(planting.id), tileX, tileZ, tidiness: gardens.tidiness[worst]! };
+}
+
 // Once a simulated hour and on an edit, never per frame: it walks the guest list three times.
 // `counted` is the weather of the day the visit counters cover, which each morning is yesterday's.
 function factsNow(
@@ -2416,6 +2473,7 @@ function factsNow(
     bookings: recentBookings(resort.history, resort.today, resort.arrivalsPlanned),
     busiest: busiestOf(resort.venueUse),
     litter: litterSummary(resort.litter, litterWindowOf(resort)),
+    untidy: untidyOf(resort.gardens),
     // By key: advice names a building, and indices change on the next edit.
     cleanliness: new Map(
       resort.venues.map((venue, index) => [venue.key, cleanliness(resort.upkeep, index)]),
@@ -2872,8 +2930,19 @@ function lookAtWorker(handle: SceneHandle, resort: Resort, worker: number | null
 }
 
 function sendToPlace(resort: Resort, role: OrderRole, key: string | null): void {
-  const venue = key === null ? -1 : venueIndexOf(resort, key);
-  if (venue >= 0) resort.staffRouter.order(role, { venue });
+  if (key === null) return;
+  const target = role === 'gardener' ? plantingTarget(resort, key) : venueTarget(resort, key);
+  if (target) resort.staffRouter.order(role, target);
+}
+
+function plantingTarget(resort: Resort, key: string): OrderTarget | null {
+  const planting = resort.gardens.byKey.get(key) ?? -1;
+  return planting >= 0 ? { planting } : null;
+}
+
+function venueTarget(resort: Resort, key: string): OrderTarget | null {
+  const venue = venueIndexOf(resort, key);
+  return venue >= 0 ? { venue } : null;
 }
 
 function sendToTile(resort: Resort, at: { readonly tileX: number; readonly tileZ: number }) {
@@ -2897,6 +2966,8 @@ function staffWhereDrawn(resort: Resort) {
 // and the routers before the crowds they steer.
 function restoreGame(resort: Resort, saved: GameSnapshot, clock: Clock): void {
   restoreResort(resort, saved.resort, dayAt(saved.clock.ticks));
+  spreadScenery(resort);
+  drawTheGardens(resort);
   // The resort was just built off the layout; a save from before venues had names draws them.
   resort.names = assignNames(resort.names, namedPlacesOf(resort.plot.layout.placements));
   relabelVenues(resort);
@@ -2942,6 +3013,10 @@ function rebuildAfterEdit(resort: Resort, ticks: number, handle: SceneHandle): v
   // By key: surviving venues keep their dirt, and new ones start clean.
   resort.upkeep = carryUpkeep(resort.upkeep, wasStanding, resort.venues);
   resort.breakdowns = carryBreakdowns(resort.breakdowns, wasStanding, resort.venues);
+  // Before the staff router's rebuild, which carries a gardener's order by the plantings' keys.
+  resort.gardens = createGardens(facts.plantings, tidinessByKey(resort.gardens));
+  spreadScenery(resort);
+  drawTheGardens(resort);
   carryAgeing(resort);
   // Sand under a building just placed would never be swept.
   pruneLitter(
@@ -3763,6 +3838,7 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
   };
 
   const hourly = (): void => {
+    drawTheGardens(current());
     photoCall();
     tellBookings();
     hud.publish({

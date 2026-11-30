@@ -26,11 +26,22 @@ import { restoreResort, snapshotResort, type ResortState } from './resortState';
 import { earn } from './takings';
 import { createDay, createThoughts, tallyInto, think } from './thoughts';
 import { createUpkeep } from './upkeep';
+import { createGardens, tidinessOf, type Planting } from './gardens';
 
 const HOMES: readonly Home[] = [{ key: 'hotel#0', id: 'hotel', label: 'Hotel', beds: 30 }];
 const VENUES = [{ key: 'bar#0' }, { key: 'pool#0' }];
 const LODGINGS = [{ key: 'hotel#0' }];
 const STAFF = 6;
+const PLANTINGS: readonly Planting[] = ['bed#0', 'hedge#0'].map((key, tileX) => ({
+  key,
+  id: key.split('#')[0]!,
+  tileX,
+  tileZ: 0,
+  tilesX: 1,
+  tilesZ: 1,
+  work: key.startsWith('bed') ? 'water' : 'trim',
+  nodes: [0],
+}));
 
 function stateFor(seed: number): ResortState {
   const guests = createGuests({ count: 40, homes: HOMES, variants: 4, childVariant: 3, seed });
@@ -43,6 +54,7 @@ function stateFor(seed: number): ResortState {
     carrying: createCarrying(40),
     litter: createLitter(6, 5),
     upkeep: createUpkeep(VENUES.length),
+    gardens: createGardens(PLANTINGS),
     breakdowns: createBreakdowns(VENUES.length),
     venues: VENUES,
     lodgings: LODGINGS,
@@ -81,6 +93,7 @@ function played(): ResortState {
   state.carrying.nodes[4] = 5;
   state.litter.level[7] = 0.75;
   state.upkeep.level[1] = 0.4;
+  state.gardens.tidiness[1] = 0.25;
   state.breakdowns.broken[1] = 1;
   state.breakdowns.since[1] = 300;
   state.breakdowns.worn[1] = 40;
@@ -130,6 +143,19 @@ describe('snapshotResort', () => {
     restoreResort(fresh, saved);
     expect(snapshotResort(fresh)).toEqual(saved);
     expect(resortSnapshotSchema.safeParse(saved).success).toBe(true);
+  });
+
+  it('keeps each planting’s tidiness, and a save from before gardeners loads every bed tidy', () => {
+    const saved = snapshotResort(played());
+    const fresh = stateFor(9);
+    restoreResort(fresh, saved);
+    expect(tidinessOf(fresh.gardens, 'hedge#0')).toBe(0.25);
+    expect(fresh.gardens.plantings).toBe(PLANTINGS);
+    const { gardens: _dropped, ...older } = saved;
+    const old = stateFor(9);
+    old.gardens.tidiness[0] = 0.5;
+    restoreResort(old, older);
+    expect([...old.gardens.tidiness]).toEqual([1, 1]);
   });
 
   it('carries the arrivals stream on where it was', () => {

@@ -17,6 +17,15 @@ import { brokenFirst, isBroken, repair, type Breakdowns } from './breakdowns';
 import type { Depot } from './depots';
 import { doorsFor } from './doors';
 import { flowFieldFor, type FlowField } from './flowField';
+import {
+  inGardenHours,
+  NEEDS_TENDING,
+  tendAround,
+  TEND_TICKS,
+  untidiest,
+  type Gardens,
+  type Planting,
+} from './gardens';
 import { openNow } from './hours';
 import type { Lodging } from './lodgings';
 import { litterAt, mostLittered, PIECE, sweep, type Litter } from './litter';
@@ -156,18 +165,21 @@ export const STAFF_TASK_KINDS = [
   'tower',
   'fetch',
   'serve',
+  'tend',
   'home',
 ] as const;
 
 export type StaffTaskKind = (typeof STAFF_TASK_KINDS)[number];
 
 // Mutable so a caller asking every frame can hand the same one back. An index is -1 where the
-// task has none: a venue, a room's lodging, a litter tile, a tower's seat, a depot restocked in.
+// task has none: a venue, a room's lodging, a litter tile, a tower's seat, a depot restocked in,
+// a bed or hedge tended.
 export interface StaffTask {
   kind: StaffTaskKind;
   venue: number;
   lodging: number;
   tile: number;
+  planting: number;
   seat: number;
   depot: number;
   // At it rather than on the way there.
@@ -183,6 +195,7 @@ export const createStaffTask = (): StaffTask => ({
   venue: -1,
   lodging: -1,
   tile: -1,
+  planting: -1,
   seat: -1,
   depot: -1,
   working: false,
@@ -190,16 +203,20 @@ export const createStaffTask = (): StaffTask => ({
   ordered: false,
 });
 
-export type OrderRole = 'mechanic' | 'cleaner';
+export type OrderRole = 'mechanic' | 'cleaner' | 'gardener';
 
-export type OrderTarget = { readonly venue: number } | { readonly tile: number };
+export type OrderTarget =
+  | { readonly venue: number }
+  | { readonly tile: number }
+  | { readonly planting: number };
 
-// A tile is an index into the litter grid, tileZ * tilesX + tileX. Reserved for the nearest
-// free worker until they step, taken once they have claimed the target.
+// A tile is an index into the litter grid, tileZ * tilesX + tileX, and a planting one into the
+// gardens. Reserved for the nearest free worker until they step, taken once they have claimed it.
 export interface Order {
   readonly role: OrderRole;
   readonly venue: number;
   readonly tile: number;
+  readonly planting: number;
   readonly worker: number;
   readonly taken: boolean;
 }
@@ -285,6 +302,8 @@ export function createStaffRouter(parts: {
     readonly thirstyAt: (venue: number) => number;
     readonly serve: (venue: number, bar: number) => void;
   };
+  // Late-bound: an edit and a load replace the gardens. Omitted, nothing ever needs tending.
+  readonly gardens?: () => Gardens;
   // Seeded so a bench run replays the same scene.
   readonly seed: number;
 }): StaffRouter {
@@ -311,6 +330,11 @@ export function createStaffRouter(parts: {
   let state = createStaffRouterState(staff.count, SPELLS_PER_LOAD);
   let workingCount = 0;
   let now = 0;
+  // The list the planting indices in the state and the orders are into, which an edit replaces.
+  // Read on first use: the router is built before the resort that holds the gardens.
+  let plantingsHeld: readonly Planting[] | null = null;
+  const plantingsNow = (): readonly Planting[] =>
+    (plantingsHeld ??= parts.gardens?.().plantings ?? []);
 
   const ticksIn = (range: { readonly min: number; readonly max: number }): number =>
     range.min + Math.round(random() * (range.max - range.min));
@@ -941,11 +965,25 @@ export function createStaffRouter(parts: {
       if (litter && route) moveOnOverSand(worker, litter, tile, route);
       return;
     }
-    if (state.towerOf[worker]! >= 0) {
-      giveUpTower(worker);
-      return;
+    if (!finishInTheOpen(worker)) finishAtVenue(worker);
+  };
+
+  // A watch from a tower or a bed tended is done where it was; false for anything else.
+  const finishInTheOpen = (worker: number): boolean => {
+    if (state.towerOf[worker]! >= 0) giveUpTower(worker);
+    else if (state.plantingOf[worker]! >= 0) tendWhereStood(worker);
+    else return false;
+    return true;
+  };
+
+  const tendWhereStood = (worker: number): void => {
+    const gardens = parts.gardens?.();
+    const heldByOthers = (each: number): boolean =>
+      (claims.plantingBy[each] ?? NOBODY) !== NOBODY && claims.plantingBy[each] !== worker;
+    if (gardens) {
+      tendAround(gardens, state.plantingOf[worker]!, state.doorOf[worker]!, heldByOthers);
     }
-    finishAtVenue(worker);
+    giveUpPlanting(worker);
   };
 
   const finish = (worker: number): void => {
@@ -1045,6 +1083,7 @@ export function createStaffRouter(parts: {
   const dropTasks = (worker: number): void => {
     if (state.towerOf[worker]! >= 0) giveUpTower(worker);
     giveUpService(worker);
+    giveUpPlanting(worker);
     giveUp(worker);
     giveUpTile(worker);
     giveUpRoom(worker);
@@ -1243,11 +1282,159 @@ export function createStaffRouter(parts: {
     else state.round[worker] = ROUND.none;
   };
 
+  // Sized to the gardens on first use, as the tile claims are to the litter.
+  const plantingClaims = (): Int32Array => {
+    if (claims.plantingBy.length !== plantingsNow().length) {
+      claims.plantingBy = new Int32Array(plantingsNow().length).fill(NOBODY);
+    }
+    return claims.plantingBy;
+  };
+
+  const plantingField = (planting: number): FlowField => {
+    let field = caches.plantingFields.get(planting);
+    if (!field) {
+      if (caches.plantingFields.size >= MAX_NODE_FIELDS) caches.plantingFields.clear();
+      field = flowFieldFor(network, plantingsNow()[planting]?.nodes ?? []);
+      caches.plantingFields.set(planting, field);
+    }
+    return field;
+  };
+
+  const claimPlanting = (worker: number, planting: number): void => {
+    plantingClaims()[planting] = worker;
+    state.plantingOf[worker] = planting;
+  };
+
+  const claimReachablePlanting = (worker: number, at: number, planting: number): boolean => {
+    if (planting >= plantingsNow().length || plantingField(planting).next[at]! < 0) return false;
+    claimPlanting(worker, planting);
+    return true;
+  };
+
+  const giveUpPlanting = (worker: number): void => {
+    const planting = state.plantingOf[worker]!;
+    if (planting < 0) return;
+    if (claims.plantingBy[planting] === worker) claims.plantingBy[planting] = NOBODY;
+    state.plantingOf[worker] = NOBODY;
+  };
+
+  const pickPlanting = (worker: number, at: number): number => {
+    const gardens = parts.gardens?.();
+    if (!gardens || gardens.plantings !== plantingsNow()) return NOBODY;
+    const taken = plantingClaims();
+    const node = network.nodes[at];
+    const near = node ? { tileX: node.tileX, tileZ: node.tileZ } : null;
+    const passedOver = new Set<number>();
+    for (let attempt = 0; attempt < MAX_TILE_TRIES; attempt++) {
+      const planting = untidiest(
+        gardens,
+        (each) => taken[each] === NOBODY && !passedOver.has(each),
+        near,
+      );
+      if (planting < 0) return NOBODY;
+      if (claimReachablePlanting(worker, at, planting)) return planting;
+      passedOver.add(planting);
+    }
+    return NOBODY;
+  };
+
+  // Facing the bed or the hedge, from the paving beside it.
+  const setToTend = (worker: number, node: number): void => {
+    const people = parts.crowd();
+    const at = network.nodes[node]!;
+    const planting = plantingsNow()[state.plantingOf[worker]!]!;
+    const dx = (planting.tileX + planting.tilesX / 2) * TILE_VOXELS - at.x;
+    const dz = (planting.tileZ + planting.tilesZ / 2) * TILE_VOXELS - at.z;
+    holdAt(people, worker, at.x, at.y, at.z, Math.atan2(dx, dz));
+    state.doorOf[worker] = node;
+    state.until[worker] = now + TEND_TICKS;
+    state.working[worker] = 1;
+    workingCount++;
+  };
+
+  const towardsPlanting = (worker: number, at: number): number => {
+    const onward = plantingField(state.plantingOf[worker]!).next[at] ?? -1;
+    if (onward < 0) {
+      giveUpPlanting(worker);
+      return -1;
+    }
+    if (onward !== at) return onward;
+    setToTend(worker, at);
+    return -1;
+  };
+
+  // Inside the staff house when there is one, out of the heat; held rather than wandering, for the
+  // reason a waiter is held at the bar.
+  const restInTheShade = (worker: number, at: number): number => {
+    const onward = supplyField()?.next[at] ?? -1;
+    if (onward >= 0 && onward !== at) return onward;
+    const depot = caches.depotAtNode.get(at);
+    if (depot === undefined) standAt(worker, at);
+    else standIn(worker, depots[depot]!, at);
+    state.doorOf[worker] = at;
+    state.until[worker] = now + WAIT_TICKS;
+    state.working[worker] = 1;
+    workingCount++;
+    return -1;
+  };
+
+  const isResting = (worker: number): boolean =>
+    staff.role[worker] === 'gardener' && state.plantingOf[worker]! < 0;
+
+  const orderWaiting = (worker: number): boolean =>
+    orders.some(
+      (order) =>
+        order.role === 'gardener' && !order.taken && (order.worker < 0 || order.worker === worker),
+    );
+
+  // Without asking first, a gardener with nothing to do would step out of the staff house only to
+  // go straight back in, every rest. The planting is not claimed: the step that follows does that.
+  const workWaiting = (worker: number): boolean => {
+    if (orderWaiting(worker)) return true;
+    const gardens = parts.gardens?.();
+    if (!gardens || gardens.plantings !== plantingsNow() || !inGardenHours(tickOfDay())) {
+      return false;
+    }
+    const door = state.doorOf[worker]!;
+    const node = network.nodes[door];
+    if (!node) return true;
+    const taken = plantingClaims();
+    const reachable = (each: number): boolean =>
+      taken[each] === NOBODY && plantingField(each).next[door]! >= 0;
+    return untidiest(gardens, reachable, { tileX: node.tileX, tileZ: node.tileZ }) >= 0;
+  };
+
+  // A rest runs on while there is nothing to come out for.
+  const restsOn = (worker: number): boolean => {
+    if (!isResting(worker) || !isOnDuty(worker) || workWaiting(worker)) return false;
+    state.until[worker] = now + WAIT_TICKS;
+    return true;
+  };
+
+  // Let off duty mid-spell, they finish it: a half-scrubbed venue would keep its claim for ever.
+  const tickAtWork = (worker: number, effect: WeatherEffect): void => {
+    const due = now >= state.until[worker]!;
+    if (due && restsOn(worker)) return;
+    if (due || !isOnDuty(worker) || playingToNobody(worker)) finish(worker);
+    else if (staff.role[worker] === 'lifeguard') mindTheWeather(worker, effect);
+  };
+
+  // An order is seen to whatever the hour: the player asked for it.
+  const gardenerStep = (worker: number, at: number): number => {
+    takeOrder(worker, at);
+    if (state.plantingOf[worker]! >= 0) return towardsPlanting(worker, at);
+    if (inGardenHours(tickOfDay()) && pickPlanting(worker, at) >= 0) {
+      return towardsPlanting(worker, at);
+    }
+    return restInTheShade(worker, at);
+  };
+
   const roleStep = (worker: number, at: number): number => {
     const role = staff.role[worker];
     if (role === 'lifeguard') return lifeguardStep(worker, at);
     if (role === 'animator') return animatorStep(worker, at);
     if (role === 'waiter') return waiterStep(worker, at);
+    if (role === 'gardener') return gardenerStep(worker, at);
     return role === 'mechanic' ? mechanicStep(worker, at) : cleanerStep(worker, at);
   };
 
@@ -1262,8 +1449,16 @@ export function createStaffRouter(parts: {
       if (state.tileOf[worker]! >= 0) claims.tileClaimedBy[state.tileOf[worker]!] = worker;
       if (state.roomOf[worker]! >= 0) claims.roomBy[state.roomOf[worker]!] = worker;
       if (state.servedOf[worker]! >= 0) claims.servedBy[state.servedOf[worker]!] = worker;
+      reclaimPlanting(worker);
     }
     workingCount = state.working.reduce((total, each) => total + each, 0);
+  };
+
+  // A save taken on other gardens: the planting is let go, and tended by whoever comes next.
+  const reclaimPlanting = (worker: number): void => {
+    const planting = state.plantingOf[worker]!;
+    if (planting >= plantingsNow().length) state.plantingOf[worker] = NOBODY;
+    else if (planting >= 0) plantingClaims()[planting] = worker;
   };
 
   // An empty cart with nothing on hand is on its way to fetch more.
@@ -1279,6 +1474,7 @@ export function createStaffRouter(parts: {
     if (state.restocking[worker] === 1) return 'restock';
     if (state.roomOf[worker]! >= 0) return 'room';
     if (state.tileOf[worker]! >= 0) return 'sweep';
+    if (state.plantingOf[worker]! >= 0) return 'tend';
     return state.towerOf[worker]! >= 0 ? 'tower' : unclaimedKind(worker);
   };
 
@@ -1301,6 +1497,7 @@ export function createStaffRouter(parts: {
     role: OrderRole;
     venue: number;
     tile: number;
+    planting: number;
     worker: number;
     taken: boolean;
   }[] = [];
@@ -1311,7 +1508,11 @@ export function createStaffRouter(parts: {
 
   type OpenOrder = (typeof orders)[number];
 
+  const wantsTending = (planting: number): boolean =>
+    (parts.gardens?.().tidiness[planting] ?? 1) < NEEDS_TENDING;
+
   const orderApplies = (order: OpenOrder): boolean => {
+    if (order.planting >= 0) return wantsTending(order.planting);
     if (order.tile >= 0) {
       const litter = parts.litter?.();
       return litter !== undefined && (litter.level[order.tile] ?? 0) > 0;
@@ -1321,12 +1522,12 @@ export function createStaffRouter(parts: {
     return cleanliness(parts.upkeep(), order.venue) < NEEDS_CLEANING;
   };
 
-  // A walk to litter of their own choosing gives way to an order; a venue or a room does not.
+  // A walk to litter or a planting of their own choosing gives way to an order; a venue or a room
+  // does not.
   const isSendable = (worker: number): boolean => {
     const kind = claimedKind(worker);
-    return (
-      kind === 'idle' || (kind === 'sweep' && state.working[worker] === 0 && !orderedTo(worker))
-    );
+    const ownWalk = kind === 'sweep' || kind === 'tend';
+    return kind === 'idle' || (ownWalk && state.working[worker] === 0 && !orderedTo(worker));
   };
 
   const isFree = (worker: number): boolean =>
@@ -1353,9 +1554,14 @@ export function createStaffRouter(parts: {
     return route ? nodeFieldFor(route.gate).hops[at]! + route.waypoints.length : NOBODY;
   };
 
+  const plantingHops = (planting: number, at: number): number =>
+    planting < plantingsNow().length ? (plantingField(planting).hops[at] ?? NOBODY) : NOBODY;
+
   // -1 for a target that cannot be reached from the node.
-  const orderHops = (order: OpenOrder, at: number): number =>
-    order.venue >= 0 ? venueHops(order.venue, at) : tileHops(order.tile, at);
+  const orderHops = (order: OpenOrder, at: number): number => {
+    if (order.planting >= 0) return plantingHops(order.planting, at);
+    return order.venue >= 0 ? venueHops(order.venue, at) : tileHops(order.tile, at);
+  };
 
   // Hops from where the worker is walking to; -1 for anybody off the paving or cut off from it.
   const hopsTo = (order: OpenOrder, worker: number): number => {
@@ -1375,12 +1581,17 @@ export function createStaffRouter(parts: {
   };
 
   const holderOf = (order: OpenOrder): number => {
+    if (order.planting >= 0) return plantingClaims()[order.planting] ?? NOBODY;
     if (order.tile >= 0) return claims.tileClaimedBy[order.tile] ?? NOBODY;
     return (order.role === 'mechanic' ? claims.repairBy : claims.claimedBy)[order.venue] ?? NOBODY;
   };
 
-  const holds = (worker: number, order: OpenOrder): boolean =>
-    order.tile >= 0 ? state.tileOf[worker] === order.tile : state.assigned[worker] === order.venue;
+  const holds = (worker: number, order: OpenOrder): boolean => {
+    if (order.planting >= 0) return state.plantingOf[worker] === order.planting;
+    return order.tile >= 0
+      ? state.tileOf[worker] === order.tile
+      : state.assigned[worker] === order.venue;
+  };
 
   // Somebody already on their way there serves the order; nobody is sent after them.
   const attachOrReserve = (order: OpenOrder): void => {
@@ -1407,9 +1618,11 @@ export function createStaffRouter(parts: {
       return false;
     }
     const claimed =
-      order.tile >= 0
-        ? claimTileOrder(worker, at, order.tile)
-        : claimReachable(worker, order.venue, at);
+      order.planting >= 0
+        ? claimReachablePlanting(worker, at, order.planting)
+        : order.tile >= 0
+          ? claimTileOrder(worker, at, order.tile)
+          : claimReachable(worker, order.venue, at);
     order.worker = claimed ? worker : NOBODY;
     order.taken = claimed;
     publish();
@@ -1429,13 +1642,17 @@ export function createStaffRouter(parts: {
     const mine = orders.find((order) => order.worker === worker && !order.taken);
     const order = mine ?? orders.find((each) => mayTake(worker, at, each));
     if (!order) return;
-    if (!holds(worker, order)) giveUpTile(worker);
+    if (!holds(worker, order)) {
+      giveUpTile(worker);
+      giveUpPlanting(worker);
+    }
     claimOrder(worker, at, order);
   };
 
   const releaseOrder = (order: OpenOrder): void => {
     if (!order.taken || state.working[order.worker] === 1 || !holds(order.worker, order)) return;
-    if (order.tile >= 0) giveUpTile(order.worker);
+    if (order.planting >= 0) giveUpPlanting(order.worker);
+    else if (order.tile >= 0) giveUpTile(order.worker);
     else giveUp(order.worker);
   };
 
@@ -1475,28 +1692,26 @@ export function createStaffRouter(parts: {
     orders.some((order) => order.taken && order.worker === worker);
 
   const placeOrder = (role: OrderRole, target: OrderTarget): boolean => {
-    const venue = 'venue' in target ? target.venue : NOBODY;
-    const tile = 'tile' in target ? target.tile : NOBODY;
-    const order = { role, venue, tile, worker: NOBODY, taken: false };
-    const same = (each: OpenOrder): boolean =>
-      each.role === role && each.venue === venue && each.tile === tile;
+    const order = { role, ...targetOf(target), worker: NOBODY, taken: false };
+    const same = (each: OpenOrder): boolean => each.role === role && sameTarget(each, order);
     if (orders.length >= MAX_ORDERS || orders.some(same) || !orderApplies(order)) return false;
-    if (venue < 0 && tile < 0) return false;
+    if (order.venue < 0 && order.tile < 0 && order.planting < 0) return false;
     attachOrReserve(order);
     orders = [...orders, order];
     publish();
     return true;
   };
 
-  // By key across an edit, which renumbers venues; a tile is a tile of the same grid.
-  const carryOrders = (was: readonly Venue[]): void => {
+  // By key across an edit, which renumbers venues and plantings; a tile is a tile of the same grid.
+  const carryOrders = (was: readonly Venue[], wasPlanted: readonly Planting[]): void => {
     if (orders.length === 0) return;
-    const indexOf = new Map(venues.map((venue, at) => [venue.key, at]));
+    const venueAt = carriedBy(was, venues);
+    const plantingAt = carriedBy(wasPlanted, plantingsNow());
     orders = orders.flatMap((order) => {
-      const venue =
-        order.venue >= 0 ? (indexOf.get(was[order.venue]?.key ?? '') ?? NOBODY) : NOBODY;
-      if (order.venue >= 0 && venue < 0) return [];
-      return [{ ...order, venue, worker: NOBODY, taken: false }];
+      const venue = venueAt(order.venue);
+      const planting = plantingAt(order.planting);
+      if (lost(order.venue, venue) || lost(order.planting, planting)) return [];
+      return [{ ...order, venue, planting, worker: NOBODY, taken: false }];
     });
     publish();
   };
@@ -1550,21 +1765,19 @@ export function createStaffRouter(parts: {
       stretchHostedShows();
       const effect = weatherEffect(weatherNow());
       for (let worker = 0; worker < staff.count; worker++) {
-        if (state.working[worker] !== 1) continue;
-        // Let off duty mid-spell, they finish it: a half-scrubbed venue would keep its claim for ever.
-        if (now >= state.until[worker]! || !isOnDuty(worker) || playingToNobody(worker))
-          finish(worker);
-        else if (staff.role[worker] === 'lifeguard') mindTheWeather(worker, effect);
+        if (state.working[worker] === 1) tickAtWork(worker, effect);
       }
     },
 
     rebuild(nextVenues, nextNetwork, nextLodgings = [], nextDepots = []) {
       const wasStanding = venues;
+      const wasPlanted = plantingsNow();
       const was = state;
       venues = nextVenues;
       lodgings = nextLodgings;
       depots = nextDepots;
       network = nextNetwork;
+      plantingsHeld = parts.gardens?.().plantings ?? [];
       routes = createVenueRoutes(nextNetwork, venues, lodgings);
       // Node and venue indices mean nothing on the new graph, and a stale claim would hold a venue against every cleaner.
       caches = staffCachesFor(venues);
@@ -1575,7 +1788,7 @@ export function createStaffRouter(parts: {
       state.goingHome.set(was.goingHome);
       keepWater(wasStanding, was);
       workingCount = 0;
-      carryOrders(wasStanding);
+      carryOrders(wasStanding, wasPlanted);
       // Nobody is released: the crowd is relocated onto the new graph in the same step.
     },
 
@@ -1602,6 +1815,7 @@ export function createStaffRouter(parts: {
       into.venue = waiterTarget(worker) ?? state.assigned[worker] ?? NOBODY;
       into.lodging = state.roomOf[worker] ?? NOBODY;
       into.tile = state.tileOf[worker] ?? NOBODY;
+      into.planting = state.plantingOf[worker] ?? NOBODY;
       into.seat = state.towerOf[worker] ?? NOBODY;
       into.depot = depotOf(worker);
       into.working = state.working[worker] === 1;
@@ -1652,17 +1866,21 @@ export function createStaffRouter(parts: {
         throw new Error(`The save's staff work at venues this plot does not have`);
       }
       state = restoreStaffState(snapshot);
+      plantingsHeld = parts.gardens?.().plantings ?? [];
       now = snapshot.now;
       random = resumeRandom(snapshot.random);
       reclaim();
       const known = (worker: number): boolean => worker >= 0 && worker < staff.count;
-      orders = (snapshot.orders ?? []).map(({ role, venue, tile, worker, taken }) => ({
-        role,
-        venue,
-        tile,
-        worker: known(worker) ? worker : NOBODY,
-        taken: taken && known(worker),
-      }));
+      orders = (snapshot.orders ?? [])
+        .filter((order) => order.planting < plantingsNow().length)
+        .map(({ role, venue, tile, planting, worker, taken }) => ({
+          role,
+          venue,
+          tile,
+          planting,
+          worker: known(worker) ? worker : NOBODY,
+          taken: taken && known(worker),
+        }));
       publish();
     },
 
@@ -1673,6 +1891,29 @@ export function createStaffRouter(parts: {
     },
   };
 }
+
+type Target = Pick<Order, 'venue' | 'tile' | 'planting'>;
+
+// Every index an order holds, -1 for the ones the target does not name.
+const targetOf = (target: OrderTarget): Target => ({
+  venue: 'venue' in target ? target.venue : NOBODY,
+  tile: 'tile' in target ? target.tile : NOBODY,
+  planting: 'planting' in target ? target.planting : NOBODY,
+});
+
+const sameTarget = (a: Target, b: Target): boolean =>
+  a.venue === b.venue && a.tile === b.tile && a.planting === b.planting;
+
+// An index into the list before an edit, to the same key's index after it, or -1.
+function carriedBy(
+  was: readonly { readonly key: string }[],
+  now: readonly { readonly key: string }[],
+): (index: number) => number {
+  const indexOf = new Map(now.map((each, at) => [each.key, at]));
+  return (index) => (index < 0 ? NOBODY : (indexOf.get(was[index]?.key ?? '') ?? NOBODY));
+}
+
+const lost = (was: number, now: number): boolean => was >= 0 && now < 0;
 
 // Everything here follows from the graph and the venue list, so a rebuild starts it afresh.
 interface StaffCaches {
@@ -1689,6 +1930,8 @@ interface StaffCaches {
   // From a bar's door to what it serves, by bar and venue: the graph decides it, not the hour.
   readonly serviceHops: Map<number, number>;
   readonly depotAtNode: Map<number, number>;
+  // By planting index, MAX_NODE_FIELDS at most, as the gardeners' targets are few at a time.
+  readonly plantingFields: Map<number, FlowField>;
 }
 
 function staffCachesFor(venues: readonly Venue[]): StaffCaches {
@@ -1702,6 +1945,7 @@ function staffCachesFor(venues: readonly Venue[]): StaffCaches {
     beach: undefined,
     beachField: undefined,
     serviceHops: new Map(),
+    plantingFields: new Map(),
   };
 }
 

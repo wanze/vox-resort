@@ -2,7 +2,7 @@ import { isBeach } from './beach';
 import { cheer, type Needs } from './needs';
 import type { Venue } from './venues';
 
-export type StaffRole = 'cleaner' | 'lifeguard' | 'animator' | 'mechanic' | 'waiter';
+export type StaffRole = 'cleaner' | 'lifeguard' | 'animator' | 'mechanic' | 'waiter' | 'gardener';
 
 // Declared here rather than derived from the art so the domain stays pure;
 // `showcase.ts` asserts it matches `STAFF_SOURCES`.
@@ -12,6 +12,7 @@ export const STAFF_ROLES: readonly StaffRole[] = [
   'animator',
   'mechanic',
   'waiter',
+  'gardener',
 ];
 
 // Bodies per role, meshed once per resort; the roster decides how many are on duty. Capped
@@ -22,6 +23,7 @@ export const STAFF_CAPS: { readonly [role in StaffRole]: number } = {
   animator: 8,
   mechanic: 6,
   waiter: 8,
+  gardener: 8,
 };
 
 // Staff are not guests: in the guest registry they would skew every HUD count.
@@ -45,17 +47,20 @@ export interface Workplaces {
   // The beach and the pools with loungers a bar is in reach of; optional, as a plot counted
   // before waiters had nothing to serve.
   readonly served?: number;
+  // Beds and hedges a gardener can reach; optional, as a plot counted before anything wilted.
+  readonly tended?: number;
 }
 
 // A lifeguard sits a whole day where a cleaner comes and goes, an animator is a performer, and a
 // mechanic is a trade. Twice these, the staff a game hall and a playground bring outcost every bed
-// of a twelve-bed start. A waiter earns below a cleaner: the tips make it up.
+// of a twelve-bed start. A waiter (tips) and a gardener (short hours) earn below a cleaner.
 export const WAGES: { readonly [role in StaffRole]: number } = {
   cleaner: 50,
   lifeguard: 60,
   animator: 70,
   mechanic: 65,
   waiter: 45,
+  gardener: 45,
 };
 
 // About what a fun venue gives over a whole visit, so a show roughly doubles a visit's fun and
@@ -81,6 +86,10 @@ const STAGES_PER_ANIMATOR = 3;
 // The reference plot's six unreliable venues break about three times a day between them, and a
 // repair with the walk there is about two hours, so one mechanic keeps up with five.
 const RELIABLE_PER_MECHANIC = 5;
+
+// A visit is twenty minutes and the walk between, about eighteen in a gardener's nine hours, and
+// a bed wants one every day or two before it shows.
+export const PLANTINGS_PER_GARDENER = 30;
 
 // The bodies of the roles before waiters: a role added later is dealt its bodies from a stream of
 // its own, so a resort that hires none plays exactly as it did before there were any.
@@ -112,12 +121,15 @@ export function rosterFor(places: Workplaces): Roster {
   const animators = Math.ceil(Math.max(0, places.stages) / STAGES_PER_ANIMATOR);
   const mechanics = Math.ceil(Math.max(0, places.reliable ?? 0) / RELIABLE_PER_MECHANIC);
   const waiters = Math.max(0, places.served ?? 0);
+  const tended = Math.max(0, places.tended ?? 0);
+  const gardeners = tended > 0 ? Math.max(1, Math.round(tended / PLANTINGS_PER_GARDENER)) : 0;
   return {
     cleaner: Math.min(STAFF_CAPS.cleaner, cleaners),
     lifeguard: Math.min(STAFF_CAPS.lifeguard, lifeguards),
     animator: Math.min(STAFF_CAPS.animator, animators),
     mechanic: Math.min(STAFF_CAPS.mechanic, mechanics),
     waiter: Math.min(STAFF_CAPS.waiter, waiters),
+    gardener: Math.min(STAFF_CAPS.gardener, gardeners),
   };
 }
 
@@ -186,11 +198,13 @@ export function workplacesOf(
   posts: readonly number[],
   lodgings?: readonly { readonly beds: number }[],
   served?: number,
+  tended?: number,
 ): Workplaces {
   const beds = lodgings?.reduce((sum, lodging) => sum + lodging.beds, 0);
   return {
     ...(beds === undefined ? {} : { beds }),
     ...(served === undefined ? {} : { served }),
+    ...(tended === undefined ? {} : { tended }),
     venues: venues.length,
     bathing: venues.filter((venue) => venue.bathing === true).length,
     posts: posts.length,

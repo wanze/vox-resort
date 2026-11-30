@@ -31,6 +31,17 @@ describe('taskWords', () => {
     expect(taskWords(facts({ kind: 'venue', venue: 'Bar' }))).toBe('On the way to the Bar');
   });
 
+  it('words a gardener’s bed or hedge, and the walk there', () => {
+    const gardener = (parts: Partial<TaskFacts>) =>
+      taskWords(facts({ role: 'gardener', kind: 'tend', ...parts }));
+    const bed = { label: 'Flower Bed', work: 'water' } as const;
+    const hedge = { label: 'Hedge', work: 'trim' } as const;
+    expect(gardener({ working: true, planting: bed })).toBe('Watering the flower bed');
+    expect(gardener({ working: true, planting: hedge })).toBe('Trimming the hedge');
+    expect(gardener({ planting: bed })).toBe('On the way to the flower bed');
+    expect(gardener({ planting: hedge, ordered: true })).toBe('Sent to the hedge');
+  });
+
   it('words a waiter’s round, the bar and then the loungers or the beach', () => {
     const waiter = (parts: Partial<TaskFacts>) => taskWords(facts({ role: 'waiter', ...parts }));
     expect(waiter({ kind: 'fetch', venue: 'Bar' })).toBe('Fetching drinks from the Bar');

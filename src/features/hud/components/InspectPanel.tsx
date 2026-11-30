@@ -302,6 +302,7 @@ function Problems({
 const SEND_LABELS: { readonly [role in OrderRole]: string } = {
   mechanic: 'Send a mechanic',
   cleaner: 'Send a cleaner',
+  gardener: 'Send a gardener',
 };
 
 const WHY_NOT: { readonly [state in Exclude<SendState, 'ready'>]: (role: OrderRole) => string } = {
@@ -333,10 +334,10 @@ function SendButton({
   );
 }
 
-const NO_SEND: SendOffers = { mechanic: null, cleaner: null };
+const NO_SEND: SendOffers = { mechanic: null, cleaner: null, gardener: null };
 
-const offersAny = ({ mechanic, cleaner }: SendOffers): boolean =>
-  mechanic !== null || cleaner !== null;
+const offersAny = ({ mechanic, cleaner, gardener }: SendOffers): boolean =>
+  mechanic !== null || cleaner !== null || gardener !== null;
 
 const offersRenovation = ({ condition }: PlaceView): boolean =>
   condition !== null && (condition.cost !== null || condition.works?.kind === 'closing');
@@ -414,6 +415,7 @@ function PlaceActions({
     >
       <SendButton role="mechanic" state={send.mechanic} onSend={onSend} />
       <SendButton role="cleaner" state={send.cleaner} onSend={onSend} />
+      <SendButton role="gardener" state={send.gardener} onSend={onSend} />
       <ProgrammeButton place={place} onOpenProgramme={onOpenProgramme} />
       <PlaceRenovation place={place} renovation={renovation} />
     </VenueActions>
@@ -443,9 +445,21 @@ function PlaceDetails({
     return (
       <>
         <p className="ui-loading">Dressing: nothing here for a guest to do.</p>
+        <Problems
+          problems={adviceAt(advice, { tileX: place.tile.x, tileZ: place.tile.z })}
+          staffUp={staffUp}
+        />
         <dl className="ui-stats">
+          {place.tidiness === undefined ? null : <LevelRow label="Tidy" level={place.tidiness} />}
           <SurroundingsRow setting={place.setting} />
         </dl>
+        <PlaceActions
+          place={place}
+          renovation={renovation}
+          onSend={onSend}
+          onRenameVenue={onRenameVenue}
+          onOpenProgramme={onOpenProgramme}
+        />
       </>
     );
   }

@@ -34,6 +34,7 @@ import {
 import { refreshKeen, runEvents } from './eventSteps';
 import { refreshMoment } from './photoSteps';
 import { keepStaffHours } from './staffing';
+import { growTheGardens } from './gardening';
 import { sendToTheSunrise } from './sunrise';
 import { endSeason, seasonDueToEnd } from './seasonSteps';
 import { batterTheShore, washUpAfterStorm } from './stormSteps';
@@ -129,6 +130,8 @@ export function stepSim(resort: SimState, clock: SimNow, ticks: number, hooks: S
   }
   // After the morning's wipe, so the first hour of a day is heard in that day.
   if (hourTurned(clock.ticks - ticks + 1, clock.ticks)) {
+    // Before the guests hear their surroundings, so the hour's wilting is what they see.
+    growTheGardens(resort, clock.weather);
     hearSurroundings(resort, clock.ticks);
     burnOnTheBeach(resort, clock);
     batterTheShore(resort, clock);

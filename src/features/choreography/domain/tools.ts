@@ -12,7 +12,9 @@ import {
   HAMMER_GRIP_VOXELS,
   TOOLBOX_GRIP_VOXELS,
   TOOLBOX_WIDTH_VOXELS,
+  SHEARS_GRIP_VOXELS,
   TRAY_GRIP_VOXELS,
+  WATERING_CAN_GRIP_VOXELS,
 } from '../../../../voxel-gen/props/tools.ts';
 import { RESTING } from '../../crowd/domain/crowd';
 import {
@@ -23,10 +25,13 @@ import {
   poseWith,
   PUSH_ARM,
   REACH_HOP_VOXELS,
+  shakeArm,
   strikeArm,
   SUITCASE_ARM,
 } from '../../rendering/domain/poses';
+import type { ModelTending } from '../../../../voxel-gen/voxelgen.ts';
 import type { StaffRole } from '../../sim/domain/staff';
+import type { StaffTaskKind } from '../../sim/domain/staffRouter';
 import { WORK } from './casting';
 
 // Kneeling is a standing figure sunk by an adult's legs, so whatever stands beside sits this
@@ -41,22 +46,32 @@ export type Tool =
   | 'toolbox'
   | 'binoculars'
   | 'tray'
-  | 'trayLoaded';
+  | 'trayLoaded'
+  | 'wateringCan'
+  | 'wateringCanCarried'
+  | 'shears';
 
-export type ToolModel = 'broom' | 'hammer' | 'toolbox' | 'binoculars' | 'tray' | 'trayLoaded';
+export type ToolModel =
+  | 'broom'
+  | 'hammer'
+  | 'toolbox'
+  | 'binoculars'
+  | 'tray'
+  | 'trayLoaded'
+  | 'wateringCan'
+  | 'shears';
 
 // An animator's hands are the act, and a lifeguard walks to the water with nothing in them. A
-// waiter carries the drinks out from the bar and the empty tray back to it.
-export function toolOf(
-  work: number,
-  walking: boolean,
-  role: StaffRole,
-  loaded = false,
-): Tool | null {
-  if (role === 'cleaner') return work === WORK.sweep ? 'broom' : walking ? 'broomCarried' : null;
-  if (role === 'mechanic') return work === WORK.mend ? 'hammer' : walking ? 'toolbox' : null;
-  if (role === 'lifeguard' && !walking) return 'binoculars';
-  return role === 'waiter' ? trayOf(work, walking, loaded) : null;
+// waiter carries the drinks out from the bar and the empty tray back to it. `loaded` is a full
+// tray for a waiter, and for a gardener a hedge to trim rather than a bed to water.
+export const toolOf = (work: number, walking: boolean, role: StaffRole, loaded = false) =>
+  KITS[role](work, walking, loaded);
+
+function gardenToolOf(work: number, walking: boolean, trimming: boolean): Tool | null {
+  if (work === WORK.water) return 'wateringCan';
+  if (work === WORK.trim) return 'shears';
+  if (!walking) return null;
+  return trimming ? 'shears' : 'wateringCanCarried';
 }
 
 function trayOf(work: number, walking: boolean, loaded: boolean): Tool | null {
@@ -64,6 +79,27 @@ function trayOf(work: number, walking: boolean, loaded: boolean): Tool | null {
   if (!walking) return null;
   return loaded ? 'trayLoaded' : 'tray';
 }
+
+// A waiter's tray is full on the way out to the guests; a gardener has the shears for a hedge.
+export function loadedOf(
+  role: StaffRole,
+  task: { readonly kind: StaffTaskKind },
+  tending: ModelTending | null,
+): boolean {
+  if (role === 'waiter') return task.kind === 'serve';
+  return role === 'gardener' && tending === 'trim';
+}
+
+type Kit = (work: number, walking: boolean, loaded: boolean) => Tool | null;
+
+const KITS: { readonly [role in StaffRole]: Kit } = {
+  cleaner: (work, walking) => (work === WORK.sweep ? 'broom' : walking ? 'broomCarried' : null),
+  mechanic: (work, walking) => (work === WORK.mend ? 'hammer' : walking ? 'toolbox' : null),
+  lifeguard: (_work, walking) => (walking ? null : 'binoculars'),
+  animator: () => null,
+  waiter: trayOf,
+  gardener: gardenToolOf,
+};
 
 const isTray = (tool: Tool | null): boolean => tool === 'tray' || tool === 'trayLoaded';
 
@@ -73,7 +109,8 @@ export function heldPose(tool: Tool | null, pose: number): number {
   if (code !== RESTING.none) return pose;
   if (tool === 'broomCarried') return poseWith(DRAWN_POSE.shoulder, pose - code);
   if (isTray(tool)) return poseWith(DRAWN_POSE.push, pose - code);
-  return tool === 'toolbox' ? poseWith(DRAWN_POSE.haul, pose - code) : pose;
+  const hauled = tool === 'toolbox' || tool === 'wateringCanCarried';
+  return hauled ? poseWith(DRAWN_POSE.haul, pose - code) : pose;
 }
 
 export interface Figure {
@@ -102,6 +139,8 @@ const BESIDE = ARM_ACROSS + TOOLBOX_WIDTH_VOXELS / 2 + FIGURE_SCALE;
 const CARRIED_ACROSS = CHEST_HALF_WIDTH + TOOLBOX_WIDTH_VOXELS / 2;
 // Half the tray's two and a half voxels past the hands, which hold its near edge.
 const TRAY_AHEAD = 1.25;
+// Radians a watering can is tipped forward from hanging level, the spout down to the soil.
+const POUR_TILT = 0.5;
 
 // The figure's own +x lies at (cos, -sin) of its heading and its front at (sin, cos), as the
 // shader has it.
@@ -163,6 +202,30 @@ function carriedToolbox(height: number, out: Held): void {
   fromGrip(TOOLBOX_GRIP_VOXELS, 0, out);
 }
 
+function carriedCan(height: number, out: Held): void {
+  handAt(ARM_ACROSS, SUITCASE_ARM, height);
+  local.across = CARRIED_ACROSS;
+  fromGrip(WATERING_CAN_GRIP_VOXELS, 0, out);
+}
+
+// Hung from the hand held out low, the spout tipped down over the bed.
+function pouringCan(height: number, progress: number, out: Held): void {
+  handAt(ARM_ACROSS, strikeArm(progress), height);
+  fromGrip(WATERING_CAN_GRIP_VOXELS, -POUR_TILT, out);
+}
+
+// In both hands at the shoulders, the blades out ahead over the hedge; walking, hung closed from
+// the hand.
+function shearsIn(height: number, code: number, progress: number, out: Held): void {
+  if (code === DRAWN_POSE.shake) {
+    handAt(0, shakeArm(progress), height);
+    fromGrip(SHEARS_GRIP_VOXELS, Math.PI / 2, out);
+    return;
+  }
+  handAt(ARM_ACROSS, 0, height);
+  fromGrip(SHEARS_GRIP_VOXELS, 0, out);
+}
+
 // Up at the eyes, or hung on the chest; sat, the chest is a hip's height lower than the feet say.
 function binocularsOn(height: number, code: number, out: Held): void {
   if (code === DRAWN_POSE.binoculars) {
@@ -187,32 +250,50 @@ export function toolAt(
   out: Held,
 ): ToolModel | null {
   const code = Math.floor(pose);
-  const progress = pose - code;
-  let model: ToolModel | null = null;
-  if (tool === 'broom' && code === DRAWN_POSE.sweep) {
-    sweptBroom(at.height, progress, out);
-    model = 'broom';
-  } else if (tool === 'broomCarried' && code === DRAWN_POSE.shoulder) {
-    shoulderedBroom(at.height, out);
-    model = 'broom';
-  } else if (tool === 'hammer') {
-    hammerIn(at.height, code, progress, out);
-    model = 'hammer';
-  } else if (tool === 'toolbox' && code === DRAWN_POSE.haul) {
-    carriedToolbox(at.height, out);
-    model = 'toolbox';
-  } else if (tool === 'binoculars') {
-    binocularsOn(at.height, code, out);
-    model = 'binoculars';
-  } else if (isTray(tool) && trayOn(at.height, code, progress, out)) {
-    model = tool === 'tray' ? 'tray' : 'trayLoaded';
-  }
+  const model = HOLDINGS[tool](at.height, code, pose - code, out);
   if (!model) return null;
   yaw.cos = yawCos;
   yaw.sin = yawSin;
   place(at, local, yaw, out);
   return model;
 }
+
+// Where the tool goes for the pose, written into `local` and `out`; null when it is not drawn.
+type Holding = (height: number, code: number, progress: number, out: Held) => ToolModel | null;
+
+// Drawn only in the one pose, which is the work or the carry the tool is held for.
+const inPose =
+  (pose: number, model: ToolModel, hold: (height: number, progress: number, out: Held) => void) =>
+  (height: number, code: number, progress: number, out: Held): ToolModel | null => {
+    if (code !== pose) return null;
+    hold(height, progress, out);
+    return model;
+  };
+
+const always =
+  (model: ToolModel, hold: (height: number, code: number, progress: number, out: Held) => void) =>
+  (height: number, code: number, progress: number, out: Held): ToolModel => {
+    hold(height, code, progress, out);
+    return model;
+  };
+
+const HOLDINGS: { readonly [tool in Tool]: Holding } = {
+  broom: inPose(DRAWN_POSE.sweep, 'broom', sweptBroom),
+  broomCarried: inPose(DRAWN_POSE.shoulder, 'broom', (height, _, out) =>
+    shoulderedBroom(height, out),
+  ),
+  hammer: always('hammer', hammerIn),
+  toolbox: inPose(DRAWN_POSE.haul, 'toolbox', (height, _, out) => carriedToolbox(height, out)),
+  binoculars: always('binoculars', (height, code, _, out) => binocularsOn(height, code, out)),
+  tray: (height, code, progress, out) => (trayOn(height, code, progress, out) ? 'tray' : null),
+  trayLoaded: (height, code, progress, out) =>
+    trayOn(height, code, progress, out) ? 'trayLoaded' : null,
+  wateringCan: inPose(DRAWN_POSE.strike, 'wateringCan', pouringCan),
+  wateringCanCarried: inPose(DRAWN_POSE.haul, 'wateringCan', (height, _, out) =>
+    carriedCan(height, out),
+  ),
+  shears: always('shears', shearsIn),
+};
 
 // Level on both hands held out, a walk's or a reach's, and a little ahead of them; a reach lifts
 // the whole figure, so the tray with it. Hung at the side it would be a bag, so it is not drawn.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TILE_VOXELS } from '../../../../voxel-gen/voxelgen.ts';
+import { TILE_VOXELS, type ModelTending } from '../../../../voxel-gen/voxelgen.ts';
 import {
   createCrowd,
   isWaiting,
@@ -21,6 +21,7 @@ import type { LevelProvider } from '../../layout/domain/elevation';
 import { shoreFor } from '../../layout/domain/shoreline';
 import { createBreakdowns, isBroken, repair, type Breakdowns } from './breakdowns';
 import type { Depot } from './depots';
+import { createGardens, TEND_TICKS, type Planting } from './gardens';
 import type { Lodging } from './lodgings';
 import {
   BEDS_PER_SPELL,
@@ -1846,5 +1847,126 @@ describe('a waiter', () => {
     expect(twin.router.taskOf(0)).toMatchObject({ kind: 'serve', venue: 1 });
     twin.router.step(1, nodeAt(twin.network, 4));
     expect(twin.router.taskOf(1).kind, 'the restored claim was lost').toBe('idle');
+  });
+});
+
+describe('a gardener', () => {
+  const MORNING = 7 * 60;
+  const MIDDAY = 13 * 60;
+  const gardenersOn = (options: { clock?: () => number } = {}) => {
+    const network = networkOf(street(12));
+    const along = (from: number, to: number): number[] => {
+      const nodes: number[] = [];
+      for (let tileX = from; tileX <= to; tileX++) nodes.push(nodeAt(network, tileX));
+      return nodes;
+    };
+    const planted = (key: string, tileX: number, work: ModelTending): Planting => ({
+      key,
+      id: work === 'water' ? 'flowerbed' : 'hedge',
+      tileX,
+      tileZ: 1,
+      tilesX: 1,
+      tilesZ: 1,
+      work,
+      nodes: along(tileX - 1, tileX + 1),
+    });
+    const gardens = createGardens([
+      planted('flowerbed@2,1', 2, 'water'),
+      planted('hedge@8,1', 8, 'trim'),
+      planted('hedge@9,1', 9, 'trim'),
+      planted('hedge@10,1', 10, 'trim'),
+    ]);
+    let crowd: Crowd | null = null;
+    const router = createStaffRouter({
+      staff: crew(['gardener']),
+      venues: [],
+      network,
+      upkeep: () => createUpkeep(0),
+      crowd: () => crowd!,
+      tickOfDay: options.clock ?? (() => MORNING),
+      gardens: () => gardens,
+      seed: 11,
+    });
+    crowd = createCrowd({
+      network,
+      count: 1,
+      variants: 1,
+      seed: 3,
+      routeOf: (worker, at) => router.step(worker, at),
+    });
+    const walk = (from: number): number => {
+      let at = from;
+      for (let steps = 0; steps < 40; steps++) {
+        const next = router.step(0, at);
+        if (next < 0) return at;
+        at = next;
+      }
+      throw new Error('never stopped');
+    };
+    return { network, router, gardens, walk };
+  };
+
+  it('walks to the untidiest planting near them and puts it right', () => {
+    const { network, router, gardens, walk } = gardenersOn();
+    gardens.tidiness.set([0.875, 0.625, 0.5, 0.75]);
+    const stood = walk(nodeAt(network, 5));
+    expect(router.taskOf(0)).toMatchObject({ kind: 'tend', planting: 2, working: true });
+    expect(network.nodes[stood]!.tileX).toBe(8);
+    for (let tick = 1; tick <= TEND_TICKS; tick++) router.tick(tick);
+    expect(router.taskOf(0).kind).not.toBe('tend');
+    // The whole length in reach of where they stood: tile 8 reaches the hedges on 8 and 9 only.
+    expect([...gardens.tidiness]).toEqual([0.875, 1, 1, 0.75]);
+  });
+
+  it('waters a bed before trimming a hedge about as untidy', () => {
+    const { network, router, gardens, walk } = gardenersOn();
+    gardens.tidiness.set([0.5, 0.5, 1, 1]);
+    walk(nodeAt(network, 5));
+    expect(router.taskOf(0)).toMatchObject({ kind: 'tend', planting: 0 });
+  });
+
+  it('leaves the beds alone through the midday heat, unless sent', () => {
+    const { network, router, gardens, walk } = gardenersOn({ clock: () => MIDDAY });
+    gardens.tidiness.set([0.2, 1, 1, 1]);
+    walk(nodeAt(network, 6));
+    expect(router.taskOf(0)).toMatchObject({ kind: 'idle', planting: -1 });
+    expect(router.order('gardener', { planting: 1 })).toBe(false);
+    expect(router.order('gardener', { planting: 0 })).toBe(true);
+    for (let tick = 1; tick <= 10; tick++) router.tick(tick);
+    walk(nodeAt(network, 6));
+    expect(router.taskOf(0)).toMatchObject({ kind: 'tend', planting: 0, ordered: true });
+    for (let tick = 11; tick <= 11 + TEND_TICKS; tick++) router.tick(tick);
+    expect(gardens.tidiness[0]).toBe(1);
+    expect(router.ordersOf()).toEqual([]);
+  });
+
+  it('rests on while nothing needs tending, and comes out once a bed does', () => {
+    const { network, router, gardens, walk } = gardenersOn();
+    walk(nodeAt(network, 6));
+    for (let tick = 1; tick <= 60; tick++) router.tick(tick);
+    expect(router.taskOf(0)).toMatchObject({ kind: 'idle', working: true });
+    gardens.tidiness[0] = 0.5;
+    for (let tick = 61; tick <= 80; tick++) router.tick(tick);
+    expect(router.taskOf(0).working).toBe(false);
+    walk(nodeAt(network, 6));
+    expect(router.taskOf(0)).toMatchObject({ kind: 'tend', planting: 0, working: true });
+  });
+
+  it('carries an order by the planting’s key across an edit', () => {
+    const { network, router, gardens } = gardenersOn({ clock: () => MIDDAY });
+    gardens.tidiness[3] = 0.1;
+    router.order('gardener', { planting: 3 });
+    router.rebuild([], network);
+    expect(router.ordersOf()).toMatchObject([{ role: 'gardener', planting: 3 }]);
+  });
+
+  it('saves who is tending what, and restores it', () => {
+    const { network, router, gardens, walk } = gardenersOn();
+    gardens.tidiness[0] = 0.3;
+    walk(nodeAt(network, 6));
+    const saved = router.snapshot();
+    const { router: again } = gardenersOn();
+    again.restore(saved);
+    expect(again.taskOf(0)).toMatchObject({ kind: 'tend', planting: 0, working: true });
   });
 });

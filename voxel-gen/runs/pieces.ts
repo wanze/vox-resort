@@ -1,6 +1,7 @@
 import {
   defineModel,
   TILE_VOXELS,
+  type ModelTending,
   type MosaicSide,
   type VoxelBuilder,
   type VoxelModelSource,
@@ -36,6 +37,9 @@ export interface RunStyle {
   readonly label: string;
   readonly cost: number;
   readonly scenery: number;
+  readonly tended?: ModelTending;
+  // Only ever drawn in place of another style, never offered or placed, so every piece hides.
+  readonly hidden?: true;
   // Centred, lo + hi = 15, so an arm turned onto another side still meets its neighbour's.
   readonly span: { readonly lo: number; readonly hi: number };
   readonly paint: (b: VoxelBuilder, footprint: Footprint) => void;
@@ -70,13 +74,19 @@ function footprintsOf(joins: readonly MosaicSide[], lo: number, hi: number): Foo
   return [core, ...arms];
 }
 
+// The ids runSources gives the pieces, in RUN_PIECES order, without building them.
+export const runPieceIds = (style: Pick<RunStyle, 'id'>): string[] =>
+  RUN_PIECES.map((piece, index) => (index === 0 ? style.id : `${style.id}-${piece.name}`));
+
 export function runSources(style: RunStyle): VoxelModelSource[] {
   return RUN_PIECES.map((piece, index) =>
     defineModel({
       ...kitPieceOf(style, piece, index),
+      ...(style.hidden ? { groundDecides: true } : {}),
       onTerrain: true,
       cost: style.cost,
       scenery: style.scenery,
+      ...(style.tended ? { tended: style.tended } : {}),
       run: { style: style.id, joins: piece.joins },
       build: (b) => {
         for (const footprint of footprintsOf(piece.joins, style.span.lo, style.span.hi)) {

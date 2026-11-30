@@ -30,6 +30,7 @@ const ROLE_ICONS: { readonly [role in StaffRole]: IconName } = {
   animator: 'animator',
   mechanic: 'mechanic',
   waiter: 'bar',
+  gardener: 'gardener',
 };
 
 const SHARES = ['working', 'walking', 'idle'] as const;

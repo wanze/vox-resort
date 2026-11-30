@@ -22,6 +22,7 @@ import { staffPool } from '../../sim/domain/staff';
 import { createStaffRouter } from '../../sim/domain/staffRouter';
 import { createDay, createThoughts } from '../../sim/domain/thoughts';
 import { createUpkeep } from '../../sim/domain/upkeep';
+import { createGardens } from '../../sim/domain/gardens';
 import { createPhotos } from '../../sim/domain/photos';
 import { isReadable, listedOf } from './saveSlots';
 import { gameSnapshotSchema, metaOf, SAVE_VERSION, type GameSnapshot } from './snapshot';
@@ -79,6 +80,7 @@ function gameFixture(): GameSnapshot {
     carrying: createCarrying(POPULATION),
     litter: createLitter(4, 3),
     upkeep,
+    gardens: createGardens([]),
     breakdowns: createBreakdowns(0),
     venues: [],
     lodgings: [],

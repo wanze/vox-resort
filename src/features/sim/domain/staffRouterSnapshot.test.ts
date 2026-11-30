@@ -24,6 +24,7 @@ const snapshotOf = (workers: number): StaffRouterSnapshot => ({
   round: new Uint8Array(workers),
   barOf: new Int32Array(workers).fill(-1),
   servedOf: new Int32Array(workers).fill(-1),
+  plantingOf: new Int32Array(workers).fill(-1),
   now: 600,
   random: 12345,
 });
@@ -33,7 +34,7 @@ describe('a staff router snapshot', () => {
     const snapshot = snapshotOf(5);
     expect(staffRouterSnapshotSchema.safeParse(snapshot).success).toBe(true);
     const columns = staffPerWorker(snapshot);
-    expect(columns).toHaveLength(17);
+    expect(columns).toHaveLength(18);
     expect(columns.every((column) => column.length === 5)).toBe(true);
   });
 
@@ -73,9 +74,14 @@ describe('a staff router snapshot', () => {
     expect(staffRouterSnapshotSchema.parse(snapshot).orders).toBeUndefined();
     const ordered = {
       ...snapshot,
-      orders: [{ role: 'mechanic' as const, venue: 3, tile: -1, worker: -1, taken: false }],
+      orders: [
+        { role: 'mechanic' as const, venue: 3, tile: -1, planting: -1, worker: -1, taken: false },
+      ],
     };
     expect(staffRouterSnapshotSchema.safeParse(ordered).success).toBe(true);
+    const { planting: _none, ...older } = ordered.orders[0]!;
+    const parsed = staffRouterSnapshotSchema.parse({ ...snapshot, orders: [older] });
+    expect(parsed.orders?.[0]?.planting).toBe(-1);
     expect(staffVenuesMatch(ordered, 4)).toBe(true);
     expect(staffVenuesMatch(ordered, 3)).toBe(false);
   });

@@ -1,4 +1,5 @@
 import type { Placement } from '../../layout/domain/resortLayout';
+import { tendedScenery } from './gardens';
 
 export interface SceneryItem {
   readonly tileX: number;
@@ -73,13 +74,17 @@ export function sceneryOver(field: SceneryField, footprint: Footprint): number {
   return total / tiles;
 }
 
+// A planting a gardener has not got to counts for less; anything else is as tidy as it gets.
 export function sceneryItemsOf(
   placements: readonly Placement[],
   strengthOf: (id: string) => number,
+  tidinessOf?: (key: string) => number,
 ): SceneryItem[] {
   const items: SceneryItem[] = [];
   for (const placement of placements) {
-    const strength = strengthOf(placement.id);
+    const base = strengthOf(placement.id);
+    const tidiness = tidinessOf && base > 0 ? tidinessOf(placement.key) : 1;
+    const strength = tidiness < 1 ? base * tendedScenery(tidiness) : base;
     if (strength <= 0) continue;
     const { tileX, tileZ, tilesX, tilesZ } = placement;
     items.push({ tileX, tileZ, tilesX, tilesZ, strength });

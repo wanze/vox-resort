@@ -87,11 +87,19 @@ describe('rosterNow', () => {
     const { network } = state.staff.crowd;
     const served = servedPlaces(state.venues, network, pavingIndexOf(network));
     expect(rosterNow(state).recommended).toEqual(
-      rosterFor(workplacesOf(state.venues, network.posts, state.lodgings, served)),
+      rosterFor(
+        workplacesOf(
+          state.venues,
+          network.posts,
+          state.lodgings,
+          served,
+          state.gardens.plantings.length,
+        ),
+      ),
     );
     state.venues = [];
     expect(rosterNow(state).recommended).toEqual(
-      rosterFor(workplacesOf([], network.posts, state.lodgings, 0)),
+      rosterFor(workplacesOf([], network.posts, state.lodgings, 0, state.gardens.plantings.length)),
     );
   });
 });

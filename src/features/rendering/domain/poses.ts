@@ -80,6 +80,14 @@ export const broomArm = (progress: number): number =>
 // is laid from this hand, so the shader and the crowd field must agree on it.
 export const CARRY_SHOULDER_ARM = 0.3 * Math.PI;
 
+// Radians both arms are held up to the shoulders for a shake, and pumped either way about that: a
+// gardener's shears are put at the hands, so the shader and the crowd field must agree on both.
+export const SHAKE_ARM = 0.55 * Math.PI;
+export const SHAKE_PUMP = 0.12 * Math.PI;
+
+export const shakeArm = (progress: number): number =>
+  SHAKE_ARM + SHAKE_PUMP * Math.sin(progress * 2 * Math.PI);
+
 // Voxels a reach lifts the whole figure at its height: a tray is held at the hands this leaves,
 // so the shader and the crowd field must agree on it.
 export const REACH_HOP_VOXELS = 0.8;

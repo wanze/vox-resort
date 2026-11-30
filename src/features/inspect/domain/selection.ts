@@ -115,6 +115,8 @@ export interface PlaceView {
   readonly condition: ConditionView | null;
   // Who the player may send there; set by the showcase, which knows the roster and the orders.
   readonly send?: SendOffers;
+  // Set by the showcase on a bed or a hedge a gardener tends: 1 tidy, 0 overgrown.
+  readonly tidiness?: number;
   // Set by the showcase on a venue, which the player may rename; `label` is then its name.
   readonly naming?: VenueNaming;
   // Set by the showcase on a stage: what is on next there this week, or null for nothing.
@@ -145,13 +147,18 @@ export type SendState = 'ready' | 'nobody' | 'sent';
 export interface SendOffers {
   readonly mechanic: SendState | null;
   readonly cleaner: SendState | null;
+  readonly gardener: SendState | null;
 }
+
+type ByRole<T> = { readonly mechanic: T; readonly cleaner: T; readonly gardener?: T };
 
 export interface SendFacts {
   readonly broken: boolean;
   readonly dirty: boolean;
-  readonly onDuty: { readonly mechanic: number; readonly cleaner: number };
-  readonly sent: { readonly mechanic: boolean; readonly cleaner: boolean };
+  // Absent for anything a gardener does not tend.
+  readonly untidy?: boolean;
+  readonly onDuty: ByRole<number>;
+  readonly sent: ByRole<boolean>;
 }
 
 function sendState(wanted: boolean, onDuty: number, sent: boolean): SendState | null {
@@ -163,6 +170,11 @@ function sendState(wanted: boolean, onDuty: number, sent: boolean): SendState | 
 export const sendOffers = (facts: SendFacts): SendOffers => ({
   mechanic: sendState(facts.broken, facts.onDuty.mechanic, facts.sent.mechanic),
   cleaner: sendState(facts.dirty, facts.onDuty.cleaner, facts.sent.cleaner),
+  gardener: sendState(
+    facts.untidy === true,
+    facts.onDuty.gardener ?? 0,
+    facts.sent.gardener === true,
+  ),
 });
 
 // What the task is, worded, goes to the activity line per frame; this is what holds still.

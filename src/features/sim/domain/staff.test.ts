@@ -6,6 +6,7 @@ import {
   onDuty,
   rosterFor,
   rosterOf,
+  PLANTINGS_PER_GARDENER,
   SEEDED_STAFF,
   shiftChange,
   STAFF_CAPS,
@@ -23,7 +24,7 @@ const NOTHING: Workplaces = { venues: 0, bathing: 0, posts: 0, stages: 0 };
 
 const plot = (places: Partial<Workplaces>): Workplaces => ({ ...NOTHING, ...places });
 
-const NOBODY = { cleaner: 0, lifeguard: 0, animator: 0, mechanic: 0, waiter: 0 };
+const NOBODY = { cleaner: 0, lifeguard: 0, animator: 0, mechanic: 0, waiter: 0, gardener: 0 };
 
 const venueAt = (key: string, flags: Partial<Venue>): Venue => ({
   key,
@@ -53,11 +54,11 @@ describe('staffPool', () => {
     expect(pool.count).toBe(expected.length);
   });
 
-  it('deals the cleaners first, as many as the reference plot ever needs, and 48 in all', () => {
+  it('deals the cleaners first, as many as the reference plot ever needs, and 56 in all', () => {
     const pool = staffPool();
     expect(pool.role.slice(0, STAFF_CAPS.cleaner).every((role) => role === 'cleaner')).toBe(true);
     expect(STAFF_CAPS.cleaner).toBeGreaterThanOrEqual(rosterFor(plot({ venues: 91 })).cleaner);
-    expect(pool.count).toBe(48);
+    expect(pool.count).toBe(56);
   });
 
   it('draws every one of them with a model the art declares', () => {
@@ -88,6 +89,13 @@ describe('rosterFor', () => {
     );
   });
 
+  it('hires a gardener per thirty plantings, and one for a single bed', () => {
+    expect(rosterFor(plot({})).gardener).toBe(0);
+    expect(rosterFor(plot({ tended: 1 })).gardener).toBe(1);
+    expect(rosterFor(plot({ tended: 2 * PLANTINGS_PER_GARDENER })).gardener).toBe(2);
+    expect(rosterFor(plot({ tended: 242 })).gardener).toBe(8);
+  });
+
   it('caps every role so a tiled bench plot does not put a town on screen', () => {
     const town = rosterFor({
       venues: 5000,
@@ -96,6 +104,7 @@ describe('rosterFor', () => {
       stages: 500,
       reliable: 500,
       served: 500,
+      tended: 5000,
     });
     expect(town).toEqual(STAFF_CAPS);
     expect(rosterFor(plot({ venues: 50_000 })).cleaner).toBe(STAFF_CAPS.cleaner);
@@ -306,20 +315,22 @@ describe('mechanics', () => {
     expect(workplacesOf(venues, []).reliable).toBe(2);
   });
 
-  it('keeps the first forty where they were, the waiters dealt after them', () => {
+  it('keeps the first forty where they were, the waiters and then the gardeners dealt after', () => {
     const pool = staffPool();
     expect(SEEDED_STAFF).toBe(40);
-    expect(STAFF_ROLES.at(-1)).toBe('waiter');
+    expect(STAFF_ROLES.slice(-2)).toEqual(['waiter', 'gardener']);
     expect(pool.role.slice(SEEDED_STAFF - STAFF_CAPS.mechanic, SEEDED_STAFF)).toEqual(
       Array.from({ length: STAFF_CAPS.mechanic }, () => 'mechanic'),
     );
-    expect(pool.role.slice(SEEDED_STAFF).every((role) => role === 'waiter')).toBe(true);
-    expect(pool.variant.at(-1)).toBe(STAFF_ROLES.indexOf('waiter'));
+    const waiters = SEEDED_STAFF + STAFF_CAPS.waiter;
+    expect(pool.role.slice(SEEDED_STAFF, waiters).every((role) => role === 'waiter')).toBe(true);
+    expect(pool.role.slice(waiters).every((role) => role === 'gardener')).toBe(true);
+    expect(pool.variant.at(-1)).toBe(STAFF_ROLES.indexOf('gardener'));
   });
 });
 
 describe('staffing level', () => {
-  const wanted = { cleaner: 4, lifeguard: 2, animator: 1, mechanic: 1, waiter: 2 };
+  const wanted = { cleaner: 4, lifeguard: 2, animator: 1, mechanic: 1, waiter: 2, gardener: 3 };
 
   it('staffs a normal resort exactly as the plot recommends', () => {
     expect(rosterOf('normal', wanted)).toEqual(wanted);
@@ -334,6 +345,7 @@ describe('staffing level', () => {
       animator: 1,
       mechanic: 1,
       waiter: 1,
+      gardener: 2,
     });
     expect(rosterOf('lean', { ...wanted, animator: 0 }).animator).toBe(0);
   });
@@ -345,6 +357,7 @@ describe('staffing level', () => {
       animator: 2,
       mechanic: 2,
       waiter: 3,
+      gardener: 4,
     });
     expect(rosterOf('generous', { ...wanted, mechanic: 0 }).mechanic).toBe(0);
     expect(rosterOf('generous', STAFF_CAPS)).toEqual(STAFF_CAPS);

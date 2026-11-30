@@ -17,6 +17,7 @@ describe('staffUpOffer', () => {
     expect(staffUpOffer(advice('broken'), 'lean')).toEqual({ level: 'normal' });
     expect(staffUpOffer(advice('dirty'), 'lean')).toEqual({ level: 'normal' });
     expect(staffUpOffer(advice('unmade'), 'lean')).toEqual({ level: 'normal' });
+    expect(staffUpOffer(advice('untidy'), 'lean')).toEqual({ level: 'normal' });
   });
 
   it('offers nothing where more staff are not the answer', () => {

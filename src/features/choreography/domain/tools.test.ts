@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { ADULT_VOXELS } from '../../../../voxel-gen/people/figure.ts';
 import { RESTING } from '../../crowd/domain/crowd';
 import { DRAWN_POSE, poseWith } from '../../rendering/domain/poses';
-import { WORK } from './casting';
-import { heldPose, KNEEL, toolAt, toolboxBeside, toolOf, type Held } from './tools';
+import { heldWorkOf, WORK } from './casting';
+import { heldPose, KNEEL, loadedOf, toolAt, toolboxBeside, toolOf, type Held } from './tools';
 
 const figure = { x: 10, y: 2, z: -4, height: ADULT_VOXELS };
 const held = (): Held => ({ x: 0, y: 0, z: 0, tilt: 0 });
@@ -115,5 +115,48 @@ describe('toolboxBeside', () => {
     expect(out.y).toBeCloseTo(figure.y + KNEEL);
     expect(out.x).toBeLessThan(figure.x);
     expect(out.z).toBeCloseTo(figure.z);
+  });
+});
+
+describe('a gardener’s tools', () => {
+  const standing = { x: 0, y: 0, z: 0, height: ADULT_VOXELS };
+
+  it('waters with the can and trims with the shears, and carries whichever the next job wants', () => {
+    expect(toolOf(WORK.water, false, 'gardener')).toBe('wateringCan');
+    expect(toolOf(WORK.trim, false, 'gardener')).toBe('shears');
+    expect(toolOf(WORK.none, true, 'gardener', false)).toBe('wateringCanCarried');
+    expect(toolOf(WORK.none, true, 'gardener', true)).toBe('shears');
+    expect(toolOf(WORK.none, false, 'gardener')).toBeNull();
+    expect(heldPose('wateringCanCarried', 0.4)).toBe(poseWith(DRAWN_POSE.haul, 0.4));
+  });
+
+  it('draws the can only while pouring or carried, and the shears always', () => {
+    const pour = poseWith(DRAWN_POSE.strike, 0.12);
+    expect(toolAt('wateringCan', standing, 1, 0, pour, held())).toBe('wateringCan');
+    expect(toolAt('wateringCan', standing, 1, 0, RESTING.standing, held())).toBeNull();
+    const haul = poseWith(DRAWN_POSE.haul, 0.2);
+    expect(toolAt('wateringCanCarried', standing, 1, 0, haul, held())).toBe('wateringCan');
+    const snip = poseWith(DRAWN_POSE.shake, 0.3);
+    const out = held();
+    expect(toolAt('shears', standing, 1, 0, snip, out)).toBe('shears');
+    expect(out.tilt).toBeCloseTo(Math.PI / 2);
+  });
+
+  it('says what is in hand from the task: a full tray, or the shears for a hedge', () => {
+    expect(loadedOf('waiter', { kind: 'serve' }, null)).toBe(true);
+    expect(loadedOf('waiter', { kind: 'fetch' }, null)).toBe(false);
+    expect(loadedOf('gardener', { kind: 'tend' }, 'trim')).toBe(true);
+    expect(loadedOf('gardener', { kind: 'tend' }, 'water')).toBe(false);
+    expect(loadedOf('cleaner', { kind: 'sweep' }, 'trim')).toBe(false);
+  });
+});
+
+describe('heldWorkOf', () => {
+  it('holds a sweeper or a gardener at work where the sim stands them, and nobody else', () => {
+    expect(heldWorkOf('sweep', true, null)).toBe(WORK.sweep);
+    expect(heldWorkOf('tend', true, 'water')).toBe(WORK.water);
+    expect(heldWorkOf('tend', true, 'trim')).toBe(WORK.trim);
+    expect(heldWorkOf('tend', false, 'trim')).toBe(WORK.none);
+    expect(heldWorkOf('venue', true, null)).toBe(WORK.none);
   });
 });

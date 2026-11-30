@@ -1,9 +1,11 @@
-import { objectTypeById } from '../../catalog/domain/objectTypes';
+import type { ModelTending } from '../../../../voxel-gen/voxelgen.ts';
+import { objectTypeById, runLabelOf } from '../../catalog/domain/objectTypes';
 import { levelHeight } from '../../layout/domain/elevation';
 import type { Placement } from '../../layout/domain/resortLayout';
 import type { Terrain } from '../../layout/domain/terrain';
 import type { Plot } from '../../resort-prep/domain/prepareResort';
 import type { Depot } from '../../sim/domain/depots';
+import type { Gardens } from '../../sim/domain/gardens';
 import type { Lodging } from '../../sim/domain/lodgings';
 import type { Staff } from '../../sim/domain/staff';
 import {
@@ -32,6 +34,7 @@ export interface PinnedResort {
   readonly venues: readonly Venue[];
   readonly lodgings: readonly Lodging[];
   readonly depots: readonly Depot[];
+  readonly gardens: Pick<Gardens, 'plantings'>;
   readonly plot: Pick<Plot, 'placements'>;
   readonly terrain: Pick<Terrain, 'levelOf'>;
   readonly staffPool: Pick<Staff, 'count' | 'role'>;
@@ -157,7 +160,17 @@ export function taskFactsOf(resort: PinnedResort, worker: number, task: StaffTas
     lodging: labelOf(resort.lodgings, task.lodging),
     ordered: task.ordered,
     named: venue !== undefined && isNamed(venue),
+    planting: plantingOf(resort, task.planting),
   };
+}
+
+function plantingOf(
+  resort: PinnedResort,
+  index: number,
+): { readonly label: string; readonly work: ModelTending } | null {
+  const planting = resort.gardens.plantings[index];
+  if (!planting) return null;
+  return { label: runLabelOf(planting.id), work: planting.work };
 }
 
 const isAway = (resort: PinnedResort, worker: number): boolean =>

@@ -17,6 +17,7 @@ function simFacts(model: VoxelModel) {
     groundDecides: model.groundDecides,
     scenery: model.scenery,
     binReach: model.binReach,
+    tended: model.tended,
     venue: venue && {
       capacity: venue.capacity,
       dwellSeconds: venue.dwellSeconds,

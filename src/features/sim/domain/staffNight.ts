@@ -30,13 +30,15 @@ export function isStaffNight(tickOfDay: number): boolean {
 export function offForTheNight(role: StaffRole, evening: Evening): boolean {
   if (!isStaffNight(evening.tickOfDay)) return false;
   if (role === 'lifeguard') return evening.swimmers === 0;
+  // Nobody trims a hedge by the light of the club.
+  if (role === 'gardener') return true;
   return !evening.eventOn && !evening.lateOpen;
 }
 
-// A cleaner or a mechanic finishes the spell in hand, and a waiter the round; a show or a watch
-// has no natural end, and the evening being over is what ends it.
+// A cleaner or a mechanic finishes the spell in hand, a waiter the round and a gardener the bed; a
+// show or a watch has no natural end, and the evening being over is what ends it.
 export const finishesFirst = (role: StaffRole): boolean =>
-  role === 'cleaner' || role === 'mechanic' || role === 'waiter';
+  role === 'cleaner' || role === 'mechanic' || role === 'waiter' || role === 'gardener';
 
 export function onShiftOf(duty: Uint8Array, off: Uint8Array): Uint8Array {
   return duty.map((each, worker) => (each === 1 && off[worker] !== 1 ? 1 : 0));

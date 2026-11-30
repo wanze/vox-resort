@@ -10,6 +10,7 @@ import {
   type ModelHire,
   type ModelMosaic,
   type ModelRun,
+  type ModelTending,
   type ModelVenue,
   type SignKind,
   type SoundKind,
@@ -179,6 +180,15 @@ const SCENERY: ReadonlyMap<string, number> = new Map(
 // A map, not a search: paving joins the scenery field, so this is asked once a path tile a rebuild.
 export const sceneryOf = (id: string): number => SCENERY.get(id) ?? 0;
 
+const TENDED: ReadonlyMap<string, ModelTending> = new Map(
+  OBJECT_TYPES.flatMap((type) =>
+    type.model.tended ? [[type.id, type.model.tended] as const] : [],
+  ),
+);
+
+// A map for the reason scenery is one: hedges are placed by the hundred.
+export const tendedOf = (id: string): ModelTending | null => TENDED.get(id) ?? null;
+
 const SHADES: ReadonlySet<string> = new Set(
   OBJECT_TYPES.filter((type) => type.model.shade).map((type) => type.id),
 );
@@ -196,6 +206,9 @@ const RUNS: ReadonlyMap<string, ModelRun | null> = new Map(
 );
 
 export const runOf = (id: string): ModelRun | null => RUNS.get(id) ?? null;
+
+// A piece of a run goes by its style's name: a corner of hedge is a hedge to anybody looking.
+export const runLabelOf = (id: string): string => objectTypeById(runOf(id)?.style ?? id).label;
 
 const SOUNDS: ReadonlyMap<string, SoundKind | null> = new Map(
   OBJECT_TYPES.map((type) => [type.id, type.model.sound]),

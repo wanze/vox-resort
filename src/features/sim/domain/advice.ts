@@ -9,6 +9,7 @@ import { NOISY_NIGHT_FROM, type NoisyNight } from './nightNoise';
 import type { Minded } from './nuisance';
 import type { Crowded } from './pathCrowds';
 import { NEEDS_CLEANING } from './upkeep';
+import { UNTIDY_BELOW } from './gardens';
 import { reliefAt, type Venue } from './venues';
 
 // Declared so advice of equal weight comes out in the same order on every run.
@@ -34,6 +35,7 @@ const KIND_ORDER = [
   'shabby',
   'unwatched',
   'littered',
+  'untidy',
   'far-from-home',
   'no-depot',
   'unvisited',
@@ -131,10 +133,20 @@ export interface ResortFacts {
   // The beach, when two weeks went by with no fireworks and none is booked; absent or null
   // says nothing.
   readonly quietBeach?: Venue | null;
+  // The most overgrown bed or hedge, once it is past untidy; absent or null means none is.
+  readonly untidy?: Untidy | null;
   // Labels of the beds charging less than the stars would let them; absent means none.
   readonly underpriced?: readonly string[];
   // What the player could build today for a need nothing serves; absent names nothing.
   readonly remedies?: (need: GuestNeed) => readonly string[];
+}
+
+export interface Untidy {
+  readonly key: string;
+  readonly label: string;
+  readonly tileX: number;
+  readonly tileZ: number;
+  readonly tidiness: number;
 }
 
 const clamp = (value: number): number => (value < 0 ? 0 : value > 1 ? 1 : value);
@@ -425,6 +437,26 @@ export function adviceLittered(facts: ResortFacts): Advice | null {
   };
 }
 
+// A tired bed is a blemish, not an emergency: it sits below a dirty bar however far it has gone.
+const UNTIDY_FLOOR = 0.15;
+const UNTIDY_RISE = 0.25;
+
+// Only the worst, as with the shabby: every bed wilts a little between visits.
+export function adviceUntidy(facts: ResortFacts): Advice | null {
+  const { untidy } = facts;
+  if (!untidy) return null;
+  return {
+    kind: 'untidy',
+    weight: UNTIDY_FLOOR + UNTIDY_RISE * clamp(1 - untidy.tidiness / UNTIDY_BELOW),
+    subject: untidy.label,
+    key: untidy.key,
+    // The percentage the inspector shows, so the two panels agree.
+    count: Math.round(untidy.tidiness * 100),
+    at: tileOf(untidy),
+    need: null,
+  };
+}
+
 // A stranded lodging's count is its beds, which check-in leaves empty until a path reaches it.
 export function adviceUnreachable(facts: ResortFacts): readonly Advice[] {
   const places = [
@@ -703,6 +735,7 @@ export function adviceFor(facts: ResortFacts): readonly Advice[] {
     adviceShabby(facts),
     ...adviceUnwatched(facts),
     adviceLittered(facts),
+    adviceUntidy(facts),
     adviceFarFromHome(facts),
     adviceNoDepot(facts),
     ...adviceUnvisited(facts),

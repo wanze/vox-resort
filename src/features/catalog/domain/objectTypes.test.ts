@@ -12,6 +12,8 @@ import {
   familyOf,
   OBJECT_TYPES,
   objectTypeById,
+  runLabelOf,
+  tendedOf,
   objectTypeGroups,
   objectTypeTop,
   ORIGINAL_TYPES,
@@ -161,6 +163,8 @@ describe('the models kept apart from the catalogue', () => {
       'binoculars',
       'tray',
       'tray-loaded',
+      'watering-can',
+      'shears',
       'beach-rake',
       'beach-attendant',
       'linen-trolley-0',
@@ -214,8 +218,8 @@ describe('the models kept apart from the catalogue', () => {
 
 describe('OBJECT_TYPES', () => {
   it('covers every hand-authored model', () => {
-    expect(ORIGINAL_TYPES.length).toBe(123);
-    expect(OBJECT_TYPES.length).toBe(123 + VARIANTS.length);
+    expect(ORIGINAL_TYPES.length).toBe(129);
+    expect(OBJECT_TYPES.length).toBe(129 + VARIANTS.length);
   });
 
   it('keeps the drafts out of the catalogue, so nothing offers or places them', () => {
@@ -457,5 +461,20 @@ describe('families', () => {
     const ids = offered();
     for (const { source } of VARIANTS) expect(ids).not.toContain(source.id);
     expect(ids).toHaveLength(ORIGINAL_TYPES.filter((type) => !type.model.groundDecides).length);
+  });
+});
+
+describe('runLabelOf and tendedOf', () => {
+  it('names a piece of a run by its style, and anything else by its own label', () => {
+    expect(runLabelOf('hedge-corner')).toBe(objectTypeById('hedge').label);
+    expect(runLabelOf('flowerbed-b')).toBe(objectTypeById('flowerbed-b').label);
+  });
+
+  it('says what a planting needs, from the art', () => {
+    expect(tendedOf('flowerbed')).toBe('water');
+    expect(tendedOf('flowerbed-b')).toBe('water');
+    expect(tendedOf('hedge-tee')).toBe('trim');
+    expect(tendedOf('hedge-overgrown')).toBeNull();
+    expect(tendedOf('stone-wall')).toBeNull();
   });
 });

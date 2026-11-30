@@ -1,3 +1,4 @@
+import type { ModelTending } from '../../../../voxel-gen/voxelgen.ts';
 import type { StaffRole } from '../../sim/domain/staff';
 import type { StaffTaskKind } from '../../sim/domain/staffRouter';
 
@@ -7,6 +8,7 @@ const ROLE_TITLES: { readonly [role in StaffRole]: string } = {
   animator: 'Animator',
   mechanic: 'Mechanic',
   waiter: 'Waiter',
+  gardener: 'Gardener',
 };
 
 export const roleTitle = (role: StaffRole): string => ROLE_TITLES[role];
@@ -30,6 +32,8 @@ export interface TaskFacts {
   readonly named?: boolean;
   // Sent by an order, which the player wants to see being followed.
   readonly ordered?: boolean;
+  // The bed or hedge a gardener tends, by its label and what it needs.
+  readonly planting?: { readonly label: string; readonly work: ModelTending } | null;
 }
 
 // Each takes the place as it is referred to: "the Bar", or "The Anchor".
@@ -39,6 +43,7 @@ const AT_A_VENUE: { readonly [role in StaffRole]: (place: string) => string } = 
   animator: (place) => `Putting on a show at ${place}`,
   mechanic: (place) => `Mending ${place}`,
   waiter: (place) => `Serving at ${place}`,
+  gardener: (place) => `Tending ${place}`,
 };
 
 const theOf = (label: string | null): string | null => (label ? `the ${label}` : null);
@@ -69,7 +74,19 @@ const WORDS: { readonly [kind in StaffTaskKind]: (facts: TaskFacts) => string } 
   fetch: (facts) => fetchWords(facts),
   serve: (facts) => serveWords(facts),
   tower: (facts) => (facts.working ? 'Watching the beach' : 'On the way to the tower'),
+  tend: (facts) => tendWords(facts),
 };
+
+const TENDING: { readonly [work in ModelTending]: string } = {
+  water: 'Watering',
+  trim: 'Trimming',
+};
+
+function tendWords(facts: TaskFacts): string {
+  const place = theOf(facts.planting?.label.toLowerCase() ?? null) ?? 'the garden';
+  if (!facts.working) return facts.ordered ? sentTo(place) : toThe(place);
+  return `${TENDING[facts.planting?.work ?? 'water']} ${place}`;
+}
 
 export const taskWords = (facts: TaskFacts): string => WORDS[facts.kind](facts);
 

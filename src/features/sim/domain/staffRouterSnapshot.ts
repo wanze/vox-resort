@@ -2,11 +2,13 @@ import { z } from 'zod';
 import { int32, uint8 } from './resortSnapshot';
 import { sandRoutesSchema } from './routerSnapshot';
 
-// -1 for the index the order does not name: a venue order has no tile, and the other way round.
+// -1 for the indices the order does not name: a venue order has no tile or planting, and so on.
 const orderSchema = z.object({
-  role: z.enum(['mechanic', 'cleaner']),
+  role: z.enum(['mechanic', 'cleaner', 'gardener']),
   venue: z.number().int(),
   tile: z.number().int(),
+  // Optional, so a save from before gardeners loads its orders as naming no planting.
+  planting: z.number().int().optional().default(-1),
   worker: z.number().int(),
   taken: z.boolean(),
 });
@@ -31,6 +33,7 @@ export const STAFF_COLUMNS = [
   'round',
   'barOf',
   'servedOf',
+  'plantingOf',
 ] as const;
 
 export type StaffColumn = (typeof STAFF_COLUMNS)[number];
@@ -54,6 +57,8 @@ export const staffRouterSnapshotSchema = z.object({
   round: uint8,
   barOf: int32,
   servedOf: int32,
+  // A gardener's planting, an index into the gardens the save was taken with.
+  plantingOf: int32,
   now: z.number(),
   random: z.number().int(),
   // Optional, so a save from before orders loads with none open.

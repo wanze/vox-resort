@@ -3,6 +3,7 @@ import { namesOf, objectTypeById } from '../features/catalog/domain/objectTypes'
 import { buildTicks } from '../features/construction/domain/construction';
 import type { Placement } from '../features/layout/domain/resortLayout';
 import { cleanliness, NEEDS_CLEANING } from '../features/sim/domain/upkeep';
+import { NEEDS_TENDING } from '../features/sim/domain/gardens';
 import { isBroken } from '../features/sim/domain/breakdowns';
 import { latestOf } from '../features/sim/domain/thoughts';
 import { factorOf } from '../features/sim/domain/pricing';
@@ -87,9 +88,25 @@ const withProgramme = (resort: Resort, view: PlaceView, venue: number, now: numb
     ? { ...view, programme: { next: nextAt(resort.events.programme, view.key, now) } }
     : view;
 
-// Only a venue can be sent to; a fixture or a lodging has nothing for a mechanic or a cleaner.
-const withSends = (resort: Resort, view: PlaceView, venue: number): PlaceView =>
-  venue < 0 ? view : { ...view, send: sendOffers(sendFactsOf(resort, venue)) };
+// A venue can be sent a mechanic or a cleaner, and a bed or a hedge a gardener; a lodging or the
+// rest of the dressing has nothing for anybody.
+function withSends(resort: Resort, view: PlaceView, venue: number): PlaceView {
+  if (venue >= 0) return { ...view, send: sendOffers(sendFactsOf(resort, venue)) };
+  const planting = resort.gardens.byKey.get(view.key) ?? -1;
+  if (planting < 0) return view;
+  const tidiness = resort.gardens.tidiness[planting]!;
+  const sent = resort.staffRouter
+    .ordersOf()
+    .some((order) => order.role === 'gardener' && order.planting === planting);
+  const send = sendOffers({
+    broken: false,
+    dirty: false,
+    untidy: tidiness < NEEDS_TENDING,
+    onDuty: { mechanic: 0, cleaner: 0, gardener: onDutyAs(resort, 'gardener') },
+    sent: { mechanic: false, cleaner: false, gardener: sent },
+  });
+  return { ...view, tidiness, send };
+}
 
 const onDutyAs = (resort: Resort, role: StaffRole): number =>
   resort.staffPool.role.filter((each, worker) => each === role && resort.duty[worker] === 1).length;
@@ -105,11 +122,11 @@ function sendFactsOf(resort: Resort, venue: number): SendFacts {
   };
 }
 
-// Where advice and markers name it: a venue by its origin tile.
+// Where advice and markers name it: a venue or a planting by its origin tile.
 function orderSpotsOf(resort: Resort, orders: readonly Order[]): readonly OrderSpot[] {
   const { tilesX } = resort.litter;
   return orders.flatMap((order) => {
-    const venue = resort.venues[order.venue];
+    const venue = resort.venues[order.venue] ?? resort.gardens.plantings[order.planting];
     if (venue) return [{ role: order.role, tileX: venue.tileX, tileZ: venue.tileZ }];
     if (order.tile < 0) return [];
     return [

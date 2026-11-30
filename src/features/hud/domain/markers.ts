@@ -1,4 +1,5 @@
 import type { Advice, AdviceKind } from '../../sim/domain/advice';
+import type { OrderRole } from '../../sim/domain/staffRouter';
 import { adviceKey } from './news';
 
 export type MarkerIcon =
@@ -9,7 +10,8 @@ export type MarkerIcon =
   | 'dirty'
   | 'shabby'
   | 'lifeguard'
-  | 'litter';
+  | 'litter'
+  | 'gardener';
 
 export interface Marker {
   // adviceKey of the loudest advice on that tile.
@@ -21,7 +23,7 @@ export interface Marker {
 
 // Where an order sends somebody, on the tile its marker would stand on.
 export interface OrderSpot {
-  readonly role: 'mechanic' | 'cleaner';
+  readonly role: OrderRole;
   readonly tileX: number;
   readonly tileZ: number;
 }
@@ -50,6 +52,7 @@ const ICONS: Partial<Record<AdviceKind, MarkerIcon>> = {
   shabby: 'shabby',
   unwatched: 'lifeguard',
   littered: 'litter',
+  untidy: 'gardener',
 };
 
 export const markerIconOf = (kind: AdviceKind): MarkerIcon | null => ICONS[kind] ?? null;

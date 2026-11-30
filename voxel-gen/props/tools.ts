@@ -118,6 +118,53 @@ const trayOf = (id: string, label: string, loaded: boolean) =>
     },
   });
 
+// A body, a handle arched over it and a spout ahead, with a stub behind to balance the spout,
+// so the handle over the middle is the middle of the model.
+const CAN_TOP = 2;
+const CAN_HANDLE = CAN_TOP + 2;
+
+// World voxels from its foot to the middle of the handle.
+export const WATERING_CAN_GRIP_VOXELS = (CAN_HANDLE + 0.5) * FIGURE_SCALE;
+
+const wateringCan = defineModel({
+  id: 'watering-can',
+  label: 'Watering Can',
+  category: 'props',
+  tiles: { x: 1, z: 1 },
+  scale: FIGURE_SCALE,
+  build: (b: VoxelBuilder) => {
+    const { metal, verdigris } = PALETTE;
+    b.box(0, 2, 0, CAN_TOP, 1, 3, verdigris.base);
+    b.box(0, 2, CAN_TOP, CAN_TOP, 1, 3, verdigris.light);
+    b.box(1, 1, 0, 1, 0, 0, verdigris.shade);
+    for (const z of [1, 3]) b.set(1, CAN_TOP + 1, z, metal.base);
+    b.box(1, 1, CAN_HANDLE, CAN_HANDLE, 1, 3, metal.base);
+    b.set(1, 1, 4, verdigris.shade);
+    b.set(1, 2, 4, verdigris.shade);
+  },
+});
+
+// Two handles side by side under the pivot, the blades closed above it.
+const SHEARS_PIVOT = 2;
+const SHEARS_TOP = 6;
+
+// World voxels from the handles' foot to the fists round them.
+export const SHEARS_GRIP_VOXELS = FIGURE_SCALE;
+
+const shears = defineModel({
+  id: 'shears',
+  label: 'Shears',
+  category: 'props',
+  tiles: { x: 1, z: 1 },
+  scale: FIGURE_SCALE,
+  build: (b: VoxelBuilder) => {
+    const { bloom, metal } = PALETTE;
+    for (const x of [0, 2]) b.box(x, x, 0, SHEARS_PIVOT - 1, 0, 0, bloom.base);
+    b.box(0, 2, SHEARS_PIVOT, SHEARS_PIVOT, 0, 0, metal.deep);
+    b.box(1, 1, SHEARS_PIVOT + 1, SHEARS_TOP, 0, 0, metal.light);
+  },
+});
+
 const tray = trayOf('tray', 'Tray', false);
 const trayLoaded = trayOf('tray-loaded', 'Tray of Drinks', true);
 
@@ -128,6 +175,8 @@ export const TOOL_SOURCES: readonly VoxelModelSource[] = [
   binoculars,
   tray,
   trayLoaded,
+  wateringCan,
+  shears,
 ];
 
 export const TOOL_IDS = {
@@ -137,4 +186,6 @@ export const TOOL_IDS = {
   binoculars: binoculars.id,
   tray: tray.id,
   trayLoaded: trayLoaded.id,
+  wateringCan: wateringCan.id,
+  shears: shears.id,
 } as const;

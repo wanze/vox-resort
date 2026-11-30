@@ -47,6 +47,14 @@ describe('offForTheNight', () => {
     }
   });
 
+  it('sends a gardener home at night even while the club is open', () => {
+    expect(offForTheNight('gardener', { ...quiet(23 * HOUR), lateOpen: true, eventOn: true })).toBe(
+      true,
+    );
+    expect(offForTheNight('gardener', quiet(20 * HOUR))).toBe(false);
+    expect(finishesFirst('gardener')).toBe(true);
+  });
+
   it('keeps the crew while the club is open or an event is on or due', () => {
     const club = { ...quiet(HOUR), lateOpen: true };
     const show = { ...quiet(22 * HOUR), eventOn: true };

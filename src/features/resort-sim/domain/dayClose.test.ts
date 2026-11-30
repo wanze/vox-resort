@@ -26,7 +26,7 @@ const [lodging] = lodgingsOn(world.placements);
 const placed = world.placements.filter((placement) => placement.key === lodging!.key);
 const venues = venuesOn(world.placements).slice(0, 4);
 const home = { key: lodging!.key, id: lodging!.id, label: lodging!.label, beds: 4 };
-const ROSTER = { cleaner: 2, lifeguard: 1, animator: 1, mechanic: 0, waiter: 0 };
+const ROSTER = { cleaner: 2, lifeguard: 1, animator: 1, mechanic: 0, waiter: 0, gardener: 0 };
 
 // The whole plot at full scenery, so a standing lodging is priced above its bare rate.
 const fullScenery = { tilesX: 256, tilesZ: 256, value: new Float32Array(256 * 256).fill(1) };

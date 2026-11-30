@@ -3578,26 +3578,27 @@ describe('on the reference resort', () => {
     `);
     expect(shapeOf(a.staff)).toMatchInlineSnapshot(`
       {
-        "assigned": "Int32Array(48)",
-        "barOf": "Int32Array(48)",
-        "doorOf": "Int32Array(48)",
-        "goingHome": "Uint8Array(48)",
-        "lastStage": "Int32Array(48)",
-        "legOf": "Int32Array(48)",
-        "legRoute": "Array(48)",
-        "load": "Uint8Array(48)",
+        "assigned": "Int32Array(56)",
+        "barOf": "Int32Array(56)",
+        "doorOf": "Int32Array(56)",
+        "goingHome": "Uint8Array(56)",
+        "lastStage": "Int32Array(56)",
+        "legOf": "Int32Array(56)",
+        "legRoute": "Array(56)",
+        "load": "Uint8Array(56)",
         "now": "number",
         "orders": "Array(0)",
+        "plantingOf": "Int32Array(56)",
         "random": "number",
-        "restocking": "Uint8Array(48)",
-        "roomOf": "Int32Array(48)",
-        "round": "Uint8Array(48)",
-        "servedOf": "Int32Array(48)",
-        "sheltering": "Uint8Array(48)",
-        "tileOf": "Int32Array(48)",
-        "towerOf": "Int32Array(48)",
-        "until": "Int32Array(48)",
-        "working": "Uint8Array(48)",
+        "restocking": "Uint8Array(56)",
+        "roomOf": "Int32Array(56)",
+        "round": "Uint8Array(56)",
+        "servedOf": "Int32Array(56)",
+        "sheltering": "Uint8Array(56)",
+        "tileOf": "Int32Array(56)",
+        "towerOf": "Int32Array(56)",
+        "until": "Int32Array(56)",
+        "working": "Uint8Array(56)",
       }
     `);
     expect(shapeOf(b.router)).toMatchInlineSnapshot(`
@@ -3646,32 +3647,33 @@ describe('on the reference resort', () => {
     `);
     expect(shapeOf(b.staff)).toMatchInlineSnapshot(`
       {
-        "assigned": "Int32Array(48)",
-        "barOf": "Int32Array(48)",
-        "doorOf": "Int32Array(48)",
-        "goingHome": "Uint8Array(48)",
-        "lastStage": "Int32Array(48)",
-        "legOf": "Int32Array(48)",
-        "legRoute": "Array(48)",
-        "load": "Uint8Array(48)",
+        "assigned": "Int32Array(56)",
+        "barOf": "Int32Array(56)",
+        "doorOf": "Int32Array(56)",
+        "goingHome": "Uint8Array(56)",
+        "lastStage": "Int32Array(56)",
+        "legOf": "Int32Array(56)",
+        "legRoute": "Array(56)",
+        "load": "Uint8Array(56)",
         "now": "number",
         "orders": "Array(0)",
+        "plantingOf": "Int32Array(56)",
         "random": "number",
-        "restocking": "Uint8Array(48)",
-        "roomOf": "Int32Array(48)",
-        "round": "Uint8Array(48)",
-        "servedOf": "Int32Array(48)",
-        "sheltering": "Uint8Array(48)",
-        "tileOf": "Int32Array(48)",
-        "towerOf": "Int32Array(48)",
-        "until": "Int32Array(48)",
-        "working": "Uint8Array(48)",
+        "restocking": "Uint8Array(56)",
+        "roomOf": "Int32Array(56)",
+        "round": "Uint8Array(56)",
+        "servedOf": "Int32Array(56)",
+        "sheltering": "Uint8Array(56)",
+        "tileOf": "Int32Array(56)",
+        "towerOf": "Int32Array(56)",
+        "until": "Int32Array(56)",
+        "working": "Uint8Array(56)",
       }
     `);
     expect(digestOf(a.router)).toMatchInlineSnapshot(`"bee9a1785d03f619"`);
-    expect(digestOf(a.staff)).toMatchInlineSnapshot(`"25d3997436c4e338"`);
+    expect(digestOf(a.staff)).toMatchInlineSnapshot(`"1f96f230265de41f"`);
     expect(digestOf(b.router)).toMatchInlineSnapshot(`"680748a36ea48409"`);
-    expect(digestOf(b.staff)).toMatchInlineSnapshot(`"707f2efee8accf8d"`);
+    expect(digestOf(b.staff)).toMatchInlineSnapshot(`"9bb761f5d81470c4"`);
   });
 
   it('holds nothing across a rebuild that a snapshot does not carry', () => {

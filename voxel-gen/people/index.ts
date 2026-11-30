@@ -11,6 +11,7 @@ import guest_c from './guest-c.ts';
 import lifeguard from './lifeguard.ts';
 import mechanic from './mechanic.ts';
 import waiter from './waiter.ts';
+import gardener from './gardener.ts';
 
 export const PEOPLE_SOURCES: readonly VoxelModelSource[] = [guest_a, guest_b, guest_c, child];
 
@@ -23,4 +24,5 @@ export const STAFF_SOURCES: readonly VoxelModelSource[] = [
   animator,
   mechanic,
   waiter,
+  gardener,
 ];

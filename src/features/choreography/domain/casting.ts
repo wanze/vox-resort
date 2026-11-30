@@ -1,6 +1,8 @@
 import { SANDCASTLE_IDS } from '../../../../voxel-gen/props/sandcastle.ts';
 import { RESTING } from '../../crowd/domain/crowd';
+import type { ModelTending } from '../../../../voxel-gen/voxelgen.ts';
 import type { StaffRole } from '../../sim/domain/staff';
+import type { StaffTaskKind } from '../../sim/domain/staffRouter';
 import { isMoving } from './acts';
 import { createCourtGame, type CourtGame, type DrawnBall } from './courts';
 import { createGolfPlay, type GolfPlay } from './golf';
@@ -13,7 +15,16 @@ import type { SeaShore, SwimTrip } from './seaSwim';
 export const SHOWN = { asCrowd: 0, placed: 1, hidden: 2 } as const;
 
 // What somebody at work is drawn doing, by role.
-export const WORK = { none: 0, show: 1, watch: 2, sweep: 3, mend: 4, serve: 5 } as const;
+export const WORK = {
+  none: 0,
+  show: 1,
+  watch: 2,
+  sweep: 3,
+  mend: 4,
+  serve: 5,
+  water: 6,
+  trim: 7,
+} as const;
 
 const WORK_OF: Readonly<Record<StaffRole, number>> = {
   animator: WORK.show,
@@ -21,6 +32,8 @@ const WORK_OF: Readonly<Record<StaffRole, number>> = {
   cleaner: WORK.sweep,
   mechanic: WORK.mend,
   waiter: WORK.serve,
+  // Never at a venue: a bed is watered or a hedge trimmed where the sim holds them, as a sweep is.
+  gardener: WORK.water,
 };
 
 // What the crowd field draws instead of the crowd: 0 as the crowd has them, 1 placed, 2 not drawn.
@@ -639,8 +652,21 @@ const rangeFor = (ranges: VenueRanges, work: number): Range => {
   return work === WORK.watch ? ranges.lifeguards : ranges.staff;
 };
 
-// Sweeping a path is no venue's work, so it stands apart from every venue index.
-const SWEEPING = -3;
+// The work the sim holds somebody at away from any venue: a path swept, a bed watered or a hedge
+// cut. `tending` is what the planting they hold needs, null for none.
+export function heldWorkOf(
+  kind: StaffTaskKind,
+  working: boolean,
+  tending: ModelTending | null,
+): number {
+  if (!working) return WORK.none;
+  if (kind === 'sweep') return WORK.sweep;
+  if (kind !== 'tend') return WORK.none;
+  return tending === 'trim' ? WORK.trim : WORK.water;
+}
+
+// Sweeping a path or tending a bed is no venue's work, so it stands apart from every venue index.
+const HELD = -3;
 
 function castAtVenue(cast: Cast, worker: number, venue: number, work: number, at?: StaffAt) {
   const ranges = venue >= 0 ? cast.venues[venue] : undefined;
@@ -653,28 +679,28 @@ function castAtVenue(cast: Cast, worker: number, venue: number, work: number, at
   startWork(cast, worker, work);
 }
 
-// Everybody at a venue's work, on its place for their role, and a cleaner sweeping a path where
-// the sim holds them on it. A room being made up or a store restocked is no venue's, so whoever
-// does it stays where the sim hides them.
+// Everybody at a venue's work, on its place for their role, and a cleaner sweeping a path or a
+// gardener at a bed where the sim holds them, `heldAt` saying which work that is. A room being
+// made up or a store restocked is no venue's, so whoever does it stays where the sim hides them.
 export function recastStaff(
   cast: Cast,
   atWork: (worker: number) => number,
   roleOf: (worker: number) => StaffRole,
   at?: StaffAt,
-  sweeping?: (worker: number) => boolean,
+  heldAt?: (worker: number) => number,
 ): void {
   for (let worker = 0; worker < cast.shown.length; worker++) {
-    const swept = sweeping?.(worker) === true;
-    const venue = swept ? SWEEPING : atWork(worker);
+    const held = heldAt?.(worker) ?? WORK.none;
+    const venue = held !== WORK.none ? HELD : atWork(worker);
     if (venue !== cast.lastVenue[worker]) {
       release(cast, worker);
       cast.lastVenue[worker] = venue;
     }
     if (cast.work[worker] !== WORK.none) continue;
-    if (!swept) castAtVenue(cast, worker, venue, WORK_OF[roleOf(worker)], at);
+    if (held === WORK.none) castAtVenue(cast, worker, venue, WORK_OF[roleOf(worker)], at);
     else if (at) {
       workWhereHeld(cast, worker, at);
-      startWork(cast, worker, WORK.sweep);
+      startWork(cast, worker, held);
     }
   }
 }

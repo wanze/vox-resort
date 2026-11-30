@@ -54,6 +54,8 @@ const SAYS: { readonly [kind in AdviceKind]: (advice: Advice) => string } = {
   shabby: ({ subject }) => `${subject} has seen better days`,
   unwatched: ({ subject }) => `Nobody is watching ${subject}`,
   littered: ({ count }) => `Litter is piling up on ${count} tiles`,
+  untidy: ({ subject }) =>
+    `The ${subject.toLowerCase()} is overgrown and no gardener has got to it`,
   'far-from-home': ({ subject, count, need }) =>
     `${subject} guests walk ${count} tiles for ${NEED_ERRANDS[need ?? ''] ?? 'something they need'}`,
   'no-depot': ({ count }) =>
@@ -91,6 +93,7 @@ const LABELS: { readonly [kind in AdviceKind]: string } = {
   shabby: 'Upkeep',
   unwatched: 'Lifeguard',
   littered: 'Litter',
+  untidy: 'Gardens',
   'far-from-home': 'Distance',
   'no-depot': 'Staff house',
   unvisited: 'Quiet',

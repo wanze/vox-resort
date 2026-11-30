@@ -28,6 +28,8 @@ import {
   DRAWN_POSE,
   PUSH_ARM,
   REACH_HOP_VOXELS,
+  SHAKE_ARM,
+  SHAKE_PUMP,
   STANDING,
   STRIKE_REACH,
   SUITCASE_ARM,
@@ -61,10 +63,6 @@ const SIP_SHARE = 0.25;
 const SIP_SEEDS = 10_000;
 // On top of SIT_ARMS, brings a 3-voxel arm's hand level with the mouth.
 const SIP_LIFT = 1.1;
-
-// Radians both arms are held up to a shaker at the shoulders, and pumped either way about that.
-const SHAKE_ARM = 0.55 * Math.PI;
-const SHAKE_PUMP = 0.12 * Math.PI;
 
 // A slot that holds no sip holds a gesture by this chance, for a sitter with somebody to talk to.
 const GESTURE_CHANCE = 0.5;

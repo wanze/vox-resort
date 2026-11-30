@@ -870,6 +870,16 @@ export const ICONS = {
     '.wwwwww.',
     '.DD..DD.',
   ],
+  gardener: [
+    '.LLLLLL.',
+    'LLLLLLLL',
+    '..pppp..',
+    '..pppp..',
+    '.llllll.',
+    'pllllllp',
+    '.llllll.',
+    '.nn..nn.',
+  ],
   guard: [
     '..rrrr..',
     '.rrrrrr.',

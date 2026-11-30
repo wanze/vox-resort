@@ -9,6 +9,7 @@ import { venuesOn } from '../../sim/domain/venues';
 import { perform } from './acts';
 import { createCast, recast, recastStaff, SHOWN, WORK, type Cast, type StaffAt } from './casting';
 import { placesFor } from './places';
+import { KNEEL } from './tools';
 import { performWork } from './work';
 import { whistlesFor, WHISTLE_FOR } from './whistle';
 
@@ -176,7 +177,7 @@ describe('the staff at work', () => {
         () => -1,
         () => 'cleaner',
         HELD,
-        (worker) => sweeping[worker]!,
+        (worker) => (sweeping[worker]! ? WORK.sweep : WORK.none),
       );
     recastNow();
     expect([...cast.work]).toEqual([WORK.sweep, WORK.none]);
@@ -192,6 +193,23 @@ describe('the staff at work', () => {
     expect(cast.shown[0]).toBe(SHOWN.asCrowd);
   });
 
+  it('draws a gardener kneeling to water a bed and standing to trim a hedge', () => {
+    const cast = createCast(2, places);
+    recastStaff(
+      cast,
+      () => -1,
+      () => 'gardener',
+      HELD,
+      (worker) => (worker === 0 ? WORK.water : WORK.trim),
+    );
+    performWork(cast, null, 2);
+    expect([...cast.work]).toEqual([WORK.water, WORK.trim]);
+    expect(cast.y[0]).toBe(HELD.y[0]! - KNEEL);
+    expect(Math.floor(cast.pose[0]!)).toBe(DRAWN_POSE.strike);
+    expect(cast.y[1]).toBe(HELD.y[1]);
+    expect(Math.floor(cast.pose[1]!)).toBe(DRAWN_POSE.shake);
+  });
+
   it('leaves a cleaner on the way to a littered tile walking as the crowd has them', () => {
     const cast = createCast(1, places);
     recastStaff(
@@ -199,7 +217,7 @@ describe('the staff at work', () => {
       () => -1,
       () => 'cleaner',
       HELD,
-      () => false,
+      () => WORK.none,
     );
     performWork(cast, null, 2);
     expect(cast.shown[0]).toBe(SHOWN.asCrowd);

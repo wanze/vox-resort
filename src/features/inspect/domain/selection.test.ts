@@ -1126,10 +1126,11 @@ describe('sendOffers', () => {
         onDuty: { mechanic: 1, cleaner: 0 },
         sent: neither,
       }),
-    ).toEqual({ mechanic: 'ready', cleaner: null });
+    ).toEqual({ mechanic: 'ready', cleaner: null, gardener: null });
     expect(sendOffers({ broken: true, dirty: true, onDuty: none, sent: neither })).toEqual({
       mechanic: 'nobody',
       cleaner: 'nobody',
+      gardener: null,
     });
     expect(
       sendOffers({
@@ -1138,6 +1139,21 @@ describe('sendOffers', () => {
         onDuty: { mechanic: 0, cleaner: 2 },
         sent: { mechanic: false, cleaner: true },
       }),
-    ).toEqual({ mechanic: null, cleaner: 'sent' });
+    ).toEqual({ mechanic: null, cleaner: 'sent', gardener: null });
+  });
+
+  it('offers a gardener to a bed that wants tending', () => {
+    const facts = { broken: false, dirty: false, untidy: true };
+    expect(sendOffers({ ...facts, onDuty: { ...none, gardener: 1 }, sent: neither }).gardener).toBe(
+      'ready',
+    );
+    expect(sendOffers({ ...facts, onDuty: none, sent: neither }).gardener).toBe('nobody');
+    expect(
+      sendOffers({
+        ...facts,
+        onDuty: { ...none, gardener: 1 },
+        sent: { ...neither, gardener: true },
+      }).gardener,
+    ).toBe('sent');
   });
 });

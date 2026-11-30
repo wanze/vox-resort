@@ -8,7 +8,9 @@ import { DRAWN_POSE } from '../../rendering/domain/poses';
 import { flowFieldFor } from '../../sim/domain/flowField';
 import { EXTRA_PROP, standing } from './extras';
 import {
+  arrivingBy,
   EXTRA_VOXELS_PER_HOUR,
+  hoursAlong,
   nearestGate,
   pavedWay,
   placeOnRoute,
@@ -121,5 +123,21 @@ describe('nearestGate', () => {
     expect(nearestGate(network, 0, 0)).toBe(network.gates[0]);
     const bare = walkNetworkFor({ paved: [], levelOf: FLAT, shore, tilesX: 20 });
     expect(nearestGate(bare, 0, 0)).toBe(-1);
+  });
+});
+
+describe('arrivingBy', () => {
+  it('sets out early enough to reach the end of the way by the hour', () => {
+    const way = [
+      { x: 0, y: 0, z: 0 },
+      { x: EXTRA_VOXELS_PER_HOUR / 4, y: 0, z: 0 },
+      { x: EXTRA_VOXELS_PER_HOUR / 4, y: 0, z: EXTRA_VOXELS_PER_HOUR / 4 },
+    ];
+    expect(hoursAlong(way)).toBeCloseTo(0.5);
+    const route = arrivingBy(way, 7, EXTRA_PROP.rake);
+    expect(route.hour).toBeCloseTo(7);
+    const built = route.build();
+    expect(built.hour[0]).toBeCloseTo(6.5);
+    expect(built.prop[0]).toBe(EXTRA_PROP.rake);
   });
 });

@@ -139,6 +139,27 @@ export interface CrowdFieldOptions {
   readonly luggage?: LuggageModels;
   // Left out, nobody has a tool in hand.
   readonly tools?: ToolModels;
+  // Left out, nobody pushes anything but a party's luggage cart.
+  readonly pushes?: PushedModels;
+}
+
+// Pushed as a luggage cart is, by its bar at both hands, and nobody pushing one has a hand free
+// for a tool: a cleaner's trolley, an extra's rake or hand truck.
+export interface PushedModels {
+  readonly models: readonly ModelGeometry[];
+  // Read on every write: an index into `models`, or -1 for somebody pushing nothing.
+  readonly of: (person: number) => number;
+  // Read on every write: what is stood where its pusher left it.
+  readonly parked?: () => readonly ParkedPush[];
+}
+
+export interface ParkedPush {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  // The way its pusher faced, as a cart is parked.
+  readonly heading: number;
+  readonly model: number;
 }
 
 export interface ToolModels {
@@ -320,6 +341,40 @@ function buildTools(
 
 const toolFields = (tools: Tools | null): readonly PutField[] =>
   tools ? Object.values(tools.fields) : [];
+
+interface Pushes {
+  readonly fields: readonly PutField[];
+  readonly of: (person: number) => number;
+  readonly parked: () => readonly ParkedPush[];
+}
+
+// Room for everybody in each: somebody either pushes theirs or has left it parked, never both.
+function buildPushes(
+  models: PushedModels | undefined,
+  capacity: number,
+  lightVolume: BakedLightVolume | null,
+): Pushes | null {
+  if (!models || models.models.length === 0) return null;
+  return {
+    fields: models.models.map((model) =>
+      buildPutField({ name: model.id, model, capacity, lightVolume }),
+    ),
+    of: models.of,
+    parked: models.parked ?? (() => []),
+  };
+}
+
+function putParkedPushes(pushes: Pushes | null): void {
+  if (!pushes) return;
+  for (const each of pushes.parked()) {
+    const field = pushes.fields[each.model];
+    if (!field) continue;
+    const cos = Math.cos(each.heading);
+    const sin = Math.sin(each.heading);
+    pushedAt(each, cos, sin, parkedAt);
+    field.put(parkedAt.x, parkedAt.y, parkedAt.z, cos, sin);
+  }
+}
 
 interface PersonMesh {
   readonly mesh: InstancedMesh;
@@ -753,6 +808,27 @@ function putHeld(field: PutField): void {
   field.putTurned(held.x, held.y, held.z, tipMatrix);
 }
 
+const pushing = (pushes: Pushes | null, person: number): boolean =>
+  pushes !== null && pushes.of(person) >= 0;
+
+// In front on a walk and stood there otherwise, as a luggage cart is. Null for somebody pushing
+// nothing, or when the field is full, and they are drawn as if they were not.
+function putPushed(
+  pushes: Pushes | null,
+  pose: number,
+  person: number,
+  chair: boolean,
+): number | null {
+  const model = pushes && !chair ? pushes.of(person) : -1;
+  const field = model >= 0 ? pushes?.fields[model] : undefined;
+  if (!field) return null;
+  const { cos, sin } = figure;
+  pushedAt(figure, cos, sin, bag);
+  if (!field.put(bag.x, bag.y, bag.z, cos, sin)) return null;
+  const code = Math.floor(pose);
+  return code === RESTING.none ? poseWith(DRAWN_POSE.push, pose - code) : pose;
+}
+
 // After the bags, which staff never carry. Answers the pose, a walk turned into a carry.
 function putTool(tools: Tools | null, pose: number, person: number): number {
   const tool = tools?.toolOf(person, Math.floor(pose) === RESTING.none) ?? null;
@@ -767,12 +843,22 @@ function putTool(tools: Tools | null, pose: number, person: number): number {
   return drawn;
 }
 
+// The umbrella, then the bags, then what is pushed or else held. Answers the pose drawn.
+function putCarried(carried: Carried, plain: number, person: number, seated: boolean): number {
+  const hauls = handsFull(carried.luggage, person, seated) || pushing(carried.pushes, person);
+  const wet = rainPose(carried.rain, plain, person, seated, hauls);
+  const bagged = putBag(carried.luggage, wet, person, seated);
+  const pushed = putPushed(carried.pushes, bagged, person, seated);
+  return pushed ?? putTool(carried.tools, bagged, person);
+}
+
 // What a frame draws besides the people, each null when it draws nothing.
 interface Carried {
   readonly chairs: ChairField | null;
   readonly rain: Rain | null;
   readonly luggage: Luggage | null;
   readonly tools: Tools | null;
+  readonly pushes: Pushes | null;
 }
 
 // Column-major, and the figure faces +z, so the yaw matches crowd.ts's atan2(dx, dz).
@@ -817,10 +903,7 @@ function writeInstances(
     pose[packed + POSE_SIN] = yawSin;
     pose[packed + POSE_COS] = yawCos;
     const plain = packedPose(drawnPose(resting, seated), talk, person);
-    const hauls = handsFull(carried.luggage, person, seated);
-    const wet = rainPose(carried.rain, plain, person, seated, hauls);
-    const bagged = putBag(carried.luggage, wet, person, seated);
-    pose[packed + POSE_RESTING] = putTool(carried.tools, bagged, person);
+    pose[packed + POSE_RESTING] = putCarried(carried, plain, person, seated);
     // The person's own, placed or not, so the walk cycle does not jump when they are let go.
     pose[packed + POSE_PHASE] = crowd.phase[person]!;
     gazing = writeGaze(gaze, slot, talk, person) || gazing;
@@ -872,12 +955,15 @@ export function buildCrowdField(options: CrowdFieldOptions): CrowdField {
   const tools = buildTools(options.tools, crowd.capacity, lightVolume);
   const kit = toolFields(tools);
   for (const field of kit) group.add(field.group);
+  const pushes = buildPushes(options.pushes, crowd.capacity, lightVolume);
+  const pushed = pushes?.fields ?? [];
+  for (const field of pushed) group.add(field.group);
   // Filled every frame, rain or shine; the umbrellas until a dry frame has emptied them.
-  const always: readonly ChairField[] = [...(chairs ? [chairs] : []), ...bags, ...kit];
+  const always: readonly ChairField[] = [...(chairs ? [chairs] : []), ...bags, ...kit, ...pushed];
   const withUmbrellas: readonly ChairField[] = [...always, ...rain.umbrellas];
   const putFields = withUmbrellas;
-  const dry: Carried = { chairs, rain: null, luggage, tools };
-  const wet: Carried = { chairs, rain, luggage, tools };
+  const dry: Carried = { chairs, rain: null, luggage, tools, pushes };
+  const wet: Carried = { chairs, rain, luggage, tools, pushes };
 
   const triangles = parts.reduce((total, part) => total + part.triangles * part.people.length, 0);
   let clock = 0;
@@ -899,6 +985,7 @@ export function buildCrowdField(options: CrowdFieldOptions): CrowdField {
       drawnCount += writeInstances(part, crowd, view, drawnAs, carried, hidden, talk);
     }
     putParked(luggage);
+    putParkedPushes(pushes);
     for (const field of filled) field.end();
     rain.wet = wears;
   };
@@ -981,6 +1068,7 @@ export function buildCrowdField(options: CrowdFieldOptions): CrowdField {
       for (const field of rain.umbrellas) field.dispose();
       for (const field of bags) field.dispose();
       for (const field of kit) field.dispose();
+      for (const field of pushed) field.dispose();
       group.clear();
       walk.material.dispose();
     },

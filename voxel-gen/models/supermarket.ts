@@ -38,6 +38,7 @@ export default defineModel({
   lights: [{ x: 26, y: 12, z: 38, color: SIGN, intensity: 90, distance: 50 }],
   venue: {
     role: 'food',
+    deliveries: true,
     sign: 'shop',
     names: [
       'Mercato Marina',

@@ -408,6 +408,9 @@ export interface ModelVenue {
   // A receiving venue only: how many a welcome drink holds when no stage welcomes, beside the
   // desk's own capacity. Read from the original.
   readonly lobby?: number;
+  // A courier wheels its supplies in before breakfast. Read from the original, as a variant only
+  // looks different.
+  readonly deliveries?: true;
   // Music plays whenever it is open: its visitors dance and cheer with or without an animator.
   readonly dj?: true;
   // Guests go in the water here, so somebody should be watching.

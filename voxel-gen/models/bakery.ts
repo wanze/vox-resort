@@ -50,6 +50,7 @@ export default defineModel({
   ]),
   venue: {
     role: 'food',
+    deliveries: true,
     sign: 'bakery',
     names: [
       'Forno Antico',

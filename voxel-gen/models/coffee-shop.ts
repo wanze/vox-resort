@@ -47,6 +47,7 @@ export default defineModel({
   ),
   venue: {
     role: 'drink',
+    deliveries: true,
     sign: 'coffee',
     names: [
       'Bean & Breeze',

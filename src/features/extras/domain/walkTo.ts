@@ -112,6 +112,21 @@ export function routeFrom(startHour: number, prop: number = EXTRA_PROP.none): Ro
   };
 }
 
+export function hoursAlong(way: readonly Waypoint[]): number {
+  let length = 0;
+  for (let point = 1; point < way.length; point++) {
+    length += Math.hypot(way[point]!.x - way[point - 1]!.x, way[point]!.z - way[point - 1]!.z);
+  }
+  return length / EXTRA_VOXELS_PER_HOUR;
+}
+
+// Set out early enough to reach the end of `way` by `hour`, however long it is.
+export function arrivingBy(way: readonly Waypoint[], hour: number, prop: number): RouteBuilder {
+  const route = routeFrom(hour - hoursAlong(way), prop);
+  for (const point of way) route.walkTo(point);
+  return route;
+}
+
 export const routeEnd = (route: TimedRoute): number => route.hour[route.count - 1] ?? Number.NaN;
 
 // False, and `out` left alone, before the first point's hour and from the last one's on.

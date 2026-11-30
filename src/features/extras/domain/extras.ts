@@ -1,7 +1,7 @@
 import { RESTING } from '../../crowd/domain/crowd';
 
-// What an extra has in hand, drawn by the crowd field: the rake in the luggage cart's place.
-export const EXTRA_PROP = { none: 0, rake: 1 } as const;
+// What an extra pushes, drawn by the crowd field as a luggage cart is.
+export const EXTRA_PROP = { none: 0, rake: 1, handTruck: 2, handTruckEmpty: 3 } as const;
 
 export const NO_JOB = -1;
 

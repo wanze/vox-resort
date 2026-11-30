@@ -61,6 +61,8 @@ describe('model lights', () => {
   });
 });
 
+const EXTRAS: ReadonlySet<string> = new Set(['beach-attendant', 'courier']);
+
 describe('the models kept apart from the catalogue', () => {
   it('keeps the balloons out of the catalogue, which is what they are apart from', () => {
     const catalogue = new Set(OBJECT_TYPES.map((type) => type.id));
@@ -81,7 +83,7 @@ describe('the models kept apart from the catalogue', () => {
     }
   });
 
-  it('keeps the balls, the wheelchair, the sand castles, the umbrellas, the bags, the cart, the birds, the dogs, the cats, the staff’s tools and the beach attendant with their rake out of the catalogue, which is what they are apart from', () => {
+  it('keeps the balls, the wheelchair, the sand castles, the umbrellas, the bags, the cart, the birds, the dogs, the cats, the staff’s tools, the beach attendant with their rake, the linen trolleys and the courier with their hand truck out of the catalogue, which is what they are apart from', () => {
     const catalogue = new Set(OBJECT_TYPES.map((type) => type.id));
     expect(PROP_MODELS.map((prop) => prop.id)).toEqual([
       'ball-tennis',
@@ -159,11 +161,19 @@ describe('the models kept apart from the catalogue', () => {
       'binoculars',
       'beach-rake',
       'beach-attendant',
+      'linen-trolley-0',
+      'linen-trolley-1',
+      'linen-trolley-2',
+      'linen-trolley-3',
+      'linen-trolley-4',
+      'hand-truck-loaded',
+      'hand-truck-empty',
+      'courier',
     ]);
     for (const prop of PROP_MODELS) {
       expect(catalogue.has(prop.id), `${prop.id} is in the catalogue too`).toBe(false);
       // An extra is a figure, meshed with the props only to stay out of the guests' and staff's lists.
-      expect(prop.category).toBe(prop.id === 'beach-attendant' ? 'people' : 'props');
+      expect(prop.category).toBe(EXTRAS.has(prop.id) ? 'people' : 'props');
     }
   });
 

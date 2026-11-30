@@ -4,7 +4,11 @@
 import type { Group } from 'three/webgpu';
 import type { BakedLightVolume } from '../../lighting/adapters/bakedLightVolume';
 import { SHOWN, type DrawnAs } from '../../choreography/domain/casting';
-import { buildCrowdField, type CrowdField } from '../../crowd/adapters/crowdField';
+import {
+  buildCrowdField,
+  type CrowdField,
+  type PushedModels,
+} from '../../crowd/adapters/crowdField';
 import { createCrowd, holdAt } from '../../crowd/domain/crowd';
 import { walkNetworkFor } from '../../crowd/domain/walkNetwork';
 import type { DetailView } from '../../rendering/domain/levelOfDetail';
@@ -29,6 +33,8 @@ export interface ExtrasFieldOptions {
   readonly lightVolume?: BakedLightVolume | null;
   // Left out, nobody is drawn pushing a rake.
   readonly rake?: ModelGeometry;
+  // By EXTRA_PROP: what is drawn for an extra pushing it. Left out, nothing is.
+  readonly pushes?: ReadonlyMap<number, ModelGeometry>;
 }
 
 // Two paving tiles, so the crowd has an edge and counts its bodies on the plot: nothing reads
@@ -60,6 +66,16 @@ function drawnAsOf(extras: Extras): DrawnAs {
   };
 }
 
+function pushesOf(extras: Extras, options: ExtrasFieldOptions): PushedModels {
+  const byProp = new Map(options.pushes ?? []);
+  if (options.rake) byProp.set(EXTRA_PROP.rake, options.rake);
+  const props = [...byProp.keys()];
+  // Indexed by the prop's code, which is a byte.
+  const modelOf = new Int8Array(256).fill(-1);
+  for (const [model, prop] of props.entries()) modelOf[prop] = model;
+  return { models: [...byProp.values()], of: (extra) => modelOf[extras.prop[extra]!] ?? -1 };
+}
+
 export function buildExtrasField(options: ExtrasFieldOptions): ExtrasField {
   const { extras, models } = options;
   const crowd = createCrowd({
@@ -79,16 +95,7 @@ export function buildExtrasField(options: ExtrasFieldOptions): ExtrasField {
     lightVolume: options.lightVolume ?? null,
     drawnAs,
     joinsIn: false,
-    ...(options.rake
-      ? {
-          luggage: {
-            suitcases: [],
-            backpacks: [],
-            cart: options.rake,
-            carries: (extra) => (extras.prop[extra] === EXTRA_PROP.rake ? 'cart' : null),
-          },
-        }
-      : {}),
+    pushes: pushesOf(extras, options),
   });
   // Answers whether anybody is shown.
   const show = (): boolean => {

@@ -276,6 +276,23 @@ import { chimneysOf, feedChimneys, type Chimneys } from '../features/smoke/domai
 import { windOf } from '../features/smoke/domain/plume';
 import type { BeachDayField, BeachDayWorld } from '../features/beach-traces/adapters/beachDayField';
 import { BEACH_DAY_IDS, beachDayPlanOf, buildBeachDay, canopiedOf, hourOfTicks } from './beachDay';
+import type {
+  DeliveriesField,
+  DeliveriesWorld,
+} from '../features/housekeeping/adapters/deliveriesField';
+import {
+  createTrolleys,
+  type TrolleyDoors,
+  type Trolleys,
+} from '../features/housekeeping/domain/trolley';
+import {
+  buildDeliveries,
+  deliveryStopsOf,
+  HOUSEKEEPING_IDS,
+  readTrolleys,
+  trolleyDoorsOf,
+  trolleyModelsOf,
+} from './housekeeping';
 import type { Depot } from '../features/sim/domain/depots';
 import type { LightGridSpec } from '../features/lighting/domain/lightGrid';
 import { cellCount, gridByteSize } from '../features/lighting/domain/lightGrid';
@@ -771,6 +788,7 @@ const CARRIED_IDS: ReadonlySet<string> = new Set([
   ...BACKPACK_IDS,
   ...Object.values(TOOL_IDS),
   ...BEACH_DAY_IDS,
+  ...HOUSEKEEPING_IDS,
 ]);
 
 // In the wildlife field's order: each species' glide, flap and stand.
@@ -1011,6 +1029,12 @@ export interface Resort extends SimState {
   readonly beachDay: BeachDayField;
   // The models meshed with a canopy: the parasols the beach attendants see to.
   readonly canopied: ReadonlySet<string>;
+  // Drawn only: who pushes which stack of linen, read from the staff router every frame.
+  readonly trolleys: Trolleys;
+  // Replaced by an edit, which can move a door.
+  trolleyDoors: TrolleyDoors;
+  // Drawn only, by the clock: the couriers wheeling the shops' supplies in before breakfast.
+  readonly deliveries: DeliveriesField;
   // Replaced by an edit, which can add or pull down a chimney.
   chimneys: Chimneys;
   // Replaced when an edit adds or pulls down a hut that hires craft out.
@@ -1330,6 +1354,7 @@ function buildResort(
     luggage,
   });
   const staffCast = createCast(staffPool.count, places);
+  const trolleys = createTrolleys(state.staff.crowd.capacity);
   const staff = buildCrowdField({
     crowd: state.staff.crowd,
     models: parts.staff,
@@ -1337,6 +1362,7 @@ function buildResort(
     drawnAs: staffCast,
     joinsIn: false,
     ...toolModelsOf(parts.props, state, staffCast),
+    ...trolleyModelsOf(parts.props, () => trolleys),
   });
   const balloons = balloonsFor({
     shore,
@@ -1395,6 +1421,11 @@ function buildResort(
   const canopied = canopiedOf(parts.geometries);
   const beachDay = buildBeachDay(
     beachDayPartsOf({ ...facts, shore, plan, plot, occupancy, terrain, canopied, router }),
+    parts.props,
+    lighting.volume,
+  );
+  const deliveries = buildDeliveries(
+    deliveryStopsOf(venues, facts.gateways, network),
     parts.props,
     lighting.volume,
   );
@@ -1459,6 +1490,9 @@ function buildResort(
     smoke,
     beachDay,
     canopied,
+    trolleys,
+    trolleyDoors: trolleyDoorsOf(facts.lodgings, facts.depots, network),
+    deliveries,
     chimneys: chimneysOf([], [], []),
     sea,
     terrain,
@@ -1483,6 +1517,7 @@ function buildResort(
       flames.dispose();
       smoke.dispose();
       beachDay.dispose();
+      deliveries.dispose();
       overlay.dispose();
       resort.sea.dispose();
       lighting.volume?.dispose();
@@ -1708,6 +1743,7 @@ function createResortSlot(parts: ResortArt & { readonly prepared: PreparedResort
       scene?.scene.remove(previous.flames.group);
       scene?.scene.remove(previous.smoke.group);
       scene?.scene.remove(previous.beachDay.group);
+      scene?.scene.remove(previous.deliveries.group);
       scene?.scene.remove(previous.overlay.group);
       scene?.scene.remove(previous.sea.group);
       scene?.scene.add(resort.world.group);
@@ -1724,6 +1760,7 @@ function createResortSlot(parts: ResortArt & { readonly prepared: PreparedResort
       scene?.scene.add(resort.flames.group);
       scene?.scene.add(resort.smoke.group);
       scene?.scene.add(resort.beachDay.group);
+      scene?.scene.add(resort.deliveries.group);
       scene?.scene.add(resort.overlay.group);
       scene?.scene.add(resort.sea.group);
       scene?.reframe(
@@ -1776,7 +1813,8 @@ function sceneStats(parts: {
   const { handle, catalogue, rain, flags, fireworks, highlights } = parts;
   const { plot, world, shadows, construction, crowd, staff, balloons, litterField, overlay } =
     parts.resort;
-  const { sea, lighting, ballField, flames, smoke, wildlife, dogs, beachDay } = parts.resort;
+  const { sea, lighting, ballField, flames, smoke, wildlife, dogs, beachDay, deliveries } =
+    parts.resort;
   const totals = plotTotals(plot);
   return {
     backend: handle.backend,
@@ -1800,6 +1838,7 @@ function sceneStats(parts: {
       flames.drawCalls +
       smoke.drawCalls +
       beachDay.drawCalls +
+      deliveries.drawCalls +
       overlay.drawCalls +
       sea.drawCalls +
       rain.drawCalls +
@@ -1823,6 +1862,7 @@ function sceneStats(parts: {
       flames.triangleCount +
       smoke.triangleCount +
       beachDay.triangleCount +
+      deliveries.triangleCount +
       overlay.triangleCount +
       sea.triangleCount +
       rain.triangleCount +
@@ -2795,6 +2835,8 @@ function rebuildAfterEdit(resort: Resort, ticks: number, handle: SceneHandle): v
     hourOfTicks(ticks),
     (key, held) => resort.world.holdCanopy(key, held),
   );
+  resort.trolleyDoors = trolleyDoorsOf(resort.lodgings, resort.depots, network);
+  resort.deliveries.replan(deliveryStopsOf(resort.venues, resort.gateways, network));
 }
 
 const secondsNow = (): number => performance.now() / 1000;
@@ -2887,6 +2929,7 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
   handle.scene.add(current().flames.group);
   handle.scene.add(current().smoke.group);
   handle.scene.add(current().beachDay.group);
+  handle.scene.add(current().deliveries.group);
   handle.scene.add(current().overlay.group);
   handle.scene.add(current().sea.group);
   // Not per resort: rain falls over the camera, not the plot.
@@ -3037,6 +3080,18 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
     },
     people: () => birdsSee.people(),
     holdCanopy: (key, held) => current().world.holdCanopy(key, held),
+  };
+
+  const deliveriesSee: DeliveriesWorld = {
+    get hour() {
+      return clock.exactTime * 24;
+    },
+    get day() {
+      return clock.day;
+    },
+    get closed() {
+      return look.blend > 0;
+    },
   };
 
   // One object for the resort's lifetime, as the birds' is: an edit or a load swaps what it reads.
@@ -3763,6 +3818,7 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
     current().world.updateDetail(view);
     current().crowd.setView(view);
     current().beachDay.setView(view);
+    current().deliveries.setView(view);
   };
   // Skipped, not left to fail: three warns when a renderer built without timers is asked.
   const timeGpu = (): void => {
@@ -3847,10 +3903,19 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
     current().crowd.watch(spectacles);
     current().staff.watch(spectacles);
     current().crowd.advance(walked, crowdScale);
+    const trolleysStarted = timer.start();
+    readTrolleys(
+      current().trolleys,
+      current().staffRouter,
+      current().staffPool.role,
+      current().trolleyDoors,
+    );
+    timer.end('vox:frame:trolleys', trolleysStarted);
     current().staff.advance(walked, crowdScale);
     const beachStarted = timer.start();
     current().beachDay.advance(walked, crowdScale, step, beachSees);
     timer.end('vox:frame:beach', beachStarted);
+    current().deliveries.advance(walked, crowdScale, deliveriesSee);
     current().dogs.advance(walked * crowdScale, current().crowd.drawn, current().guests, dogsSee);
     timer.end('vox:frame:crowd', crowdStarted);
     current().balloons.advance(step, lanternsOf(current(), clock));

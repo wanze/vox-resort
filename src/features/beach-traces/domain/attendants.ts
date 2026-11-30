@@ -3,7 +3,7 @@ import { blockedAt, clearLine, type SandGrid } from '../../crowd/domain/sandGrid
 import { BEACH_SURFACE, type WalkNetwork } from '../../crowd/domain/walkNetwork';
 import { EXTRA_PROP, type Standing } from '../../extras/domain/extras';
 import {
-  EXTRA_VOXELS_PER_HOUR,
+  arrivingBy,
   nearestGate,
   pavedWay,
   pavingBackFrom,
@@ -235,21 +235,6 @@ function wayInTo(walk: Walk, towards: SandPoint): Waypoint[] {
   return pavedWay(walk.network, walk.toGates, start);
 }
 
-function hoursAlong(way: readonly Waypoint[]): number {
-  let length = 0;
-  for (let point = 1; point < way.length; point++) {
-    length += Math.hypot(way[point]!.x - way[point - 1]!.x, way[point]!.z - way[point - 1]!.z);
-  }
-  return length / EXTRA_VOXELS_PER_HOUR;
-}
-
-// Set out early enough to be at the gate by `hour`, however far home is.
-function setOut(way: readonly Waypoint[], hour: number, prop: number): RouteBuilder {
-  const route = routeFrom(hour - hoursAlong(way), prop);
-  for (const point of way) route.walkTo(point);
-  return route;
-}
-
 function goHome(walk: Walk, route: RouteBuilder): void {
   const at = route.at;
   if (at) for (const point of wayInTo(walk, at).toReversed()) route.walkTo(point);
@@ -306,7 +291,7 @@ function rakeAll(
   const gate = nearestGate(walk.network, ends[0]!.x, ends[0]!.z);
   const gateX = gate >= 0 ? walk.network.nodes[gate]!.x : ends[0]!.x;
   let eastwards = Math.abs(ends[0]!.x - gateX) <= Math.abs(ends[1]!.x - gateX);
-  const route = setOut(wayInTo(walk, ends[eastwards ? 0 : 1]!), RAKE_FROM, EXTRA_PROP.rake);
+  const route = arrivingBy(wayInTo(walk, ends[eastwards ? 0 : 1]!), RAKE_FROM, EXTRA_PROP.rake);
   for (const lane of lanes) {
     const order = eastwards ? lane.tiles : lane.tiles.toReversed();
     for (const tile of order) {
@@ -340,7 +325,7 @@ function morningTrips(
 function roundTrip(walk: Walk, hour: number, round: Round): TimedRoute {
   const first = round.order[0];
   if (first === undefined) return routeFrom(hour).build();
-  const route = setOut(wayInTo(walk, round.parasols[first]!), hour, EXTRA_PROP.none);
+  const route = arrivingBy(wayInTo(walk, round.parasols[first]!), hour, EXTRA_PROP.none);
   visitAll(walk, route, round);
   goHome(walk, route);
   return route.build();

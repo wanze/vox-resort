@@ -767,7 +767,7 @@ function layDetail(
 
 // In voxels. The kerb's top stays under a plate and a path slab, so neither shows it, and a
 // hair over the grass, so it reads as the stone edge of the drop.
-const WET_BAND = 3;
+export const WET_BAND = 3;
 const KERB_WIDTH = 2;
 const KERB_HEIGHT = 1.5;
 

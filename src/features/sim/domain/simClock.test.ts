@@ -8,6 +8,7 @@ import {
   timeLabel,
   createSimClock,
   dayOf,
+  exactTimeOf,
   followTime,
   hourOf,
   stampOf,
@@ -26,6 +27,17 @@ describe('createSimClock', () => {
     expect(clock.speed).toBe('paused');
     expect(dayOf(clock)).toBe(0);
     expect(Math.abs(timeOf(clock) - 0.62)).toBeLessThanOrEqual(1 / TICKS_PER_DAY);
+  });
+});
+
+describe('exactTimeOf', () => {
+  it('runs on through a tick where timeOf steps', () => {
+    const start = { ticks: 10, speed: 'normal', carry: 0 } as const;
+    const partWay = advanceClock(start, 0.1).clock;
+    expect(timeOf(partWay)).toBe(timeOf(start));
+    expect(exactTimeOf(partWay)).toBeGreaterThan(exactTimeOf(start));
+    expect(exactTimeOf(partWay)).toBeLessThan(timeOf(atTick(11)));
+    expect(exactTimeOf(start)).toBe(timeOf(start));
   });
 });
 

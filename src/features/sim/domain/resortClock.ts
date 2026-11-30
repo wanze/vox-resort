@@ -9,6 +9,7 @@ import {
   followTime,
   TICKS_PER_DAY,
   timeLabel,
+  exactTimeOf,
   timeOf,
   withSpeed,
   withTime,
@@ -19,6 +20,8 @@ import { weatherOn, type Weather, type WeatherBands } from './weather';
 
 export interface ResortClock {
   readonly time: number;
+  // For drawing only: the sim reads time, which steps a tick at a time.
+  readonly exactTime: number;
   readonly day: number;
   readonly weather: Weather;
   readonly forcedWeather: Weather | null;
@@ -61,6 +64,9 @@ export function createResortClock(
   return {
     get time() {
       return timeOf(clock);
+    },
+    get exactTime() {
+      return exactTimeOf(clock);
     },
     get day() {
       return dayOf(clock);

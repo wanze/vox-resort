@@ -67,6 +67,12 @@ export function timeOf(clock: SimClock): number {
   return (clock.ticks % TICKS_PER_DAY) / TICKS_PER_DAY;
 }
 
+// With the part of a tick already run: drawn things moved by the time of day glide through a
+// tick rather than jumping a minute at a time.
+export function exactTimeOf(clock: SimClock): number {
+  return ((clock.ticks % TICKS_PER_DAY) + clock.carry / TICK_SIM_SECONDS) / TICKS_PER_DAY;
+}
+
 export function hourOf(clock: SimClock): number {
   return stampOf(clock.ticks).hour;
 }

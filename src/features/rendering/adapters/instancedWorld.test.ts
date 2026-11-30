@@ -9,6 +9,7 @@ import {
   type Mesh,
 } from 'three/webgpu';
 import type { Placement } from '../../layout/domain/resortLayout';
+import { CANOPY_HELD } from '../domain/canopyFurl';
 import { orthographicLens, perspectiveLens } from '../domain/levelOfDetail';
 import { buildInstancedWorld, instancesByType } from './instancedWorld';
 import type { ModelGeometry } from './voxelMeshBuilder';
@@ -83,6 +84,10 @@ function wetModel(id: string, triangles: number): ModelGeometry {
     triangleCount: triangles + 2,
     unmergedTriangleCount: (triangles + 2) * 2,
   };
+}
+
+function parasolModel(id: string): ModelGeometry {
+  return { ...model(id, 2), canopy: geometryOf(1), triangleCount: 3 };
 }
 
 const CHUNK = 100;
@@ -284,6 +289,24 @@ describe('buildInstancedWorld', () => {
   it('says so when there was nothing to remove', () => {
     const world = build([model('hut', 2)], []);
     expect(world.remove('nobody')).toBe(false);
+    world.dispose();
+  });
+
+  it('holds one parasol by hand in its canopy alone, through a move to another slot', () => {
+    const world = build([parasolModel('parasol')], [at('a', 'parasol', 0), at('b', 'parasol', 10)]);
+    const canopy = (): Mesh =>
+      world.group.children.filter((child) => (child as Mesh).name === 'parasol@0,0')[1] as Mesh;
+    const heldAt = (mesh: Mesh, slot: number): number => matrixAt(mesh, slot).elements[3]!;
+    const radius = canopy().geometry.boundingSphere!.radius;
+    world.holdCanopy('b', CANOPY_HELD.furled);
+    expect([heldAt(canopy(), 0), heldAt(canopy(), 1)]).toEqual([0, CANOPY_HELD.furled]);
+    const lit = meshNamed(world, 'parasol@0,0')!;
+    expect(heldAt(lit, 1)).toBe(0);
+    world.remove('a');
+    expect(heldAt(canopy(), 0)).toBe(CANOPY_HELD.furled);
+    expect(canopy().geometry.boundingSphere!.radius).toBeLessThanOrEqual(radius);
+    world.holdCanopy('b', CANOPY_HELD.clock);
+    expect(heldAt(canopy(), 0)).toBe(0);
     world.dispose();
   });
 

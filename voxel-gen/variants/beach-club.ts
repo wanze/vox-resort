@@ -93,6 +93,8 @@ export default defineModel({
         facing: 0,
         for: 'animator',
       },
+      { x: STOOLS[1], y: TERRACE_TOP, z: COUNTER - 2, facing: 0, for: 'crew', act: 'shake' },
+      { x: STOOLS[5], y: TERRACE_TOP, z: COUNTER - 2, facing: 0, for: 'crew', act: 'serve' },
     ],
     floor: FLOOR,
     doors: [

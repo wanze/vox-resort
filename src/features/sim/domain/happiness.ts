@@ -77,6 +77,12 @@ export function remember(happiness: Happiness, person: number, amount: number): 
   happiness.stay[person] = clamp(happiness.stay[person]! + amount);
 }
 
+// A small kindness lifts the mood and is not remembered: the stay is built on the needs met.
+export function please(happiness: Happiness, person: number, amount: number): void {
+  if (person < 0 || person >= happiness.count) return;
+  happiness.level[person] = clamp(happiness.level[person]! + amount);
+}
+
 // A fifth of a setback outlasts the mood it dents, which drifts back up within the hour.
 const UPSET_REMEMBERED = 0.2;
 

@@ -5,6 +5,7 @@ const ROLE_NAMES: { readonly [role in StaffRole]: readonly [string, string] } = 
   lifeguard: ['lifeguard', 'lifeguards'],
   animator: ['animator', 'animators'],
   mechanic: ['mechanic', 'mechanics'],
+  waiter: ['waiter', 'waiters'],
 };
 
 export const roleWord = (role: StaffRole, count: number): string =>

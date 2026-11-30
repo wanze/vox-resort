@@ -162,8 +162,9 @@ export interface ParkedPush {
   readonly model: number;
 }
 
+// A model left out is not drawn: an extra's field carries only the tray.
 export interface ToolModels {
-  readonly models: { readonly [model in ToolModel]: ModelGeometry };
+  readonly models: { readonly [model in ToolModel]?: ModelGeometry };
   // Read on every write: what somebody has with them follows their work, which the cast holds.
   readonly toolOf: (person: number, walking: boolean) => Tool | null;
 }
@@ -314,7 +315,7 @@ const luggageFields = (luggage: Luggage | null): readonly PutField[] =>
     : [];
 
 interface Tools {
-  readonly fields: { readonly [model in ToolModel]: PutField };
+  readonly fields: { readonly [model in ToolModel]?: PutField };
   readonly toolOf: (person: number, walking: boolean) => Tool | null;
 }
 
@@ -325,22 +326,15 @@ function buildTools(
   lightVolume: BakedLightVolume | null,
 ): Tools | null {
   if (!models) return null;
-  const field = (model: ModelGeometry): PutField =>
-    buildPutField({ name: model.id, model, capacity, lightVolume });
-  const { broom, hammer, toolbox, binoculars } = models.models;
-  return {
-    fields: {
-      broom: field(broom),
-      hammer: field(hammer),
-      toolbox: field(toolbox),
-      binoculars: field(binoculars),
-    },
-    toolOf: models.toolOf,
-  };
+  const fields: { [model in ToolModel]?: PutField } = {};
+  for (const [name, model] of Object.entries(models.models) as [ToolModel, ModelGeometry][]) {
+    fields[name] = buildPutField({ name: model.id, model, capacity, lightVolume });
+  }
+  return { fields, toolOf: models.toolOf };
 }
 
 const toolFields = (tools: Tools | null): readonly PutField[] =>
-  tools ? Object.values(tools.fields) : [];
+  tools ? Object.values(tools.fields).filter((field) => field !== undefined) : [];
 
 interface Pushes {
   readonly fields: readonly PutField[];
@@ -835,8 +829,9 @@ function putTool(tools: Tools | null, pose: number, person: number): number {
   if (!tools || tool === null) return pose;
   const drawn = heldPose(tool, pose);
   const model = toolAt(tool, figure, figure.cos, figure.sin, drawn, held);
-  if (model) putHeld(tools.fields[model]);
-  if (tool === 'hammer') {
+  const field = model ? tools.fields[model] : undefined;
+  if (field) putHeld(field);
+  if (tool === 'hammer' && tools.fields.toolbox) {
     toolboxBeside(figure, figure.cos, figure.sin, held);
     putHeld(tools.fields.toolbox);
   }

@@ -2,11 +2,17 @@ import { isBeach } from './beach';
 import { cheer, type Needs } from './needs';
 import type { Venue } from './venues';
 
-export type StaffRole = 'cleaner' | 'lifeguard' | 'animator' | 'mechanic';
+export type StaffRole = 'cleaner' | 'lifeguard' | 'animator' | 'mechanic' | 'waiter';
 
 // Declared here rather than derived from the art so the domain stays pure;
 // `showcase.ts` asserts it matches `STAFF_SOURCES`.
-export const STAFF_ROLES: readonly StaffRole[] = ['cleaner', 'lifeguard', 'animator', 'mechanic'];
+export const STAFF_ROLES: readonly StaffRole[] = [
+  'cleaner',
+  'lifeguard',
+  'animator',
+  'mechanic',
+  'waiter',
+];
 
 // Bodies per role, meshed once per resort; the roster decides how many are on duty. Capped
 // because a ninefold benchmark plot would otherwise make staff the most expensive thing drawn.
@@ -15,6 +21,7 @@ export const STAFF_CAPS: { readonly [role in StaffRole]: number } = {
   lifeguard: 8,
   animator: 8,
   mechanic: 6,
+  waiter: 8,
 };
 
 // Staff are not guests: in the guest registry they would skew every HUD count.
@@ -35,16 +42,20 @@ export interface Workplaces {
   readonly reliable?: number;
   // Optional for the same reason: a plot counted before rooms were made up.
   readonly beds?: number;
+  // The beach and the pools with loungers a bar is in reach of; optional, as a plot counted
+  // before waiters had nothing to serve.
+  readonly served?: number;
 }
 
 // A lifeguard sits a whole day where a cleaner comes and goes, an animator is a performer, and a
 // mechanic is a trade. Twice these, the staff a game hall and a playground bring outcost every bed
-// of a twelve-bed start.
+// of a twelve-bed start. A waiter earns below a cleaner: the tips make it up.
 export const WAGES: { readonly [role in StaffRole]: number } = {
   cleaner: 50,
   lifeguard: 60,
   animator: 70,
   mechanic: 65,
+  waiter: 45,
 };
 
 // About what a fun venue gives over a whole visit, so a show roughly doubles a visit's fun and
@@ -71,6 +82,13 @@ const STAGES_PER_ANIMATOR = 3;
 // repair with the walk there is about two hours, so one mechanic keeps up with five.
 const RELIABLE_PER_MECHANIC = 5;
 
+// The bodies of the roles before waiters: a role added later is dealt its bodies from a stream of
+// its own, so a resort that hires none plays exactly as it did before there were any.
+export const SEEDED_STAFF = STAFF_ROLES.slice(0, STAFF_ROLES.indexOf('waiter')).reduce(
+  (sum, role) => sum + STAFF_CAPS[role],
+  0,
+);
+
 // Roles in STAFF_ROLES order, so a body's index says its role for the life of the resort.
 export function staffPool(): Staff {
   const role: StaffRole[] = STAFF_ROLES.flatMap((each) =>
@@ -81,7 +99,8 @@ export function staffPool(): Staff {
 }
 
 // At least one wherever anything stands, or a small plot degrades with no visible reason.
-// One lifeguard per pool and per tower: water nobody watches is the gap a lifeguard fills.
+// One lifeguard per pool and per tower: water nobody watches is the gap a lifeguard fills. One
+// waiter per lounger venue a bar reaches.
 export function rosterFor(places: Workplaces): Roster {
   const venues = Math.max(0, places.venues);
   const beds = Math.max(0, places.beds ?? 0);
@@ -92,11 +111,13 @@ export function rosterFor(places: Workplaces): Roster {
   const lifeguards = Math.max(0, places.bathing) + Math.max(0, places.posts);
   const animators = Math.ceil(Math.max(0, places.stages) / STAGES_PER_ANIMATOR);
   const mechanics = Math.ceil(Math.max(0, places.reliable ?? 0) / RELIABLE_PER_MECHANIC);
+  const waiters = Math.max(0, places.served ?? 0);
   return {
     cleaner: Math.min(STAFF_CAPS.cleaner, cleaners),
     lifeguard: Math.min(STAFF_CAPS.lifeguard, lifeguards),
     animator: Math.min(STAFF_CAPS.animator, animators),
     mechanic: Math.min(STAFF_CAPS.mechanic, mechanics),
+    waiter: Math.min(STAFF_CAPS.waiter, waiters),
   };
 }
 
@@ -164,10 +185,12 @@ export function workplacesOf(
   venues: readonly Venue[],
   posts: readonly number[],
   lodgings?: readonly { readonly beds: number }[],
+  served?: number,
 ): Workplaces {
   const beds = lodgings?.reduce((sum, lodging) => sum + lodging.beds, 0);
   return {
     ...(beds === undefined ? {} : { beds }),
+    ...(served === undefined ? {} : { served }),
     venues: venues.length,
     bathing: venues.filter((venue) => venue.bathing === true).length,
     posts: posts.length,

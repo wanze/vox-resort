@@ -21,6 +21,9 @@ const snapshotOf = (workers: number): StaffRouterSnapshot => ({
   load: new Uint8Array(workers).fill(4),
   restocking: new Uint8Array(workers),
   goingHome: new Uint8Array(workers),
+  round: new Uint8Array(workers),
+  barOf: new Int32Array(workers).fill(-1),
+  servedOf: new Int32Array(workers).fill(-1),
   now: 600,
   random: 12345,
 });
@@ -30,7 +33,7 @@ describe('a staff router snapshot', () => {
     const snapshot = snapshotOf(5);
     expect(staffRouterSnapshotSchema.safeParse(snapshot).success).toBe(true);
     const columns = staffPerWorker(snapshot);
-    expect(columns).toHaveLength(14);
+    expect(columns).toHaveLength(17);
     expect(columns.every((column) => column.length === 5)).toBe(true);
   });
 
@@ -45,6 +48,16 @@ describe('a staff router snapshot', () => {
     snapshot.lastStage[2] = 2;
     expect(staffVenuesMatch(snapshot, 5)).toBe(true);
     expect(staffVenuesMatch(snapshot, 4)).toBe(false);
+  });
+
+  it('matches a venue list only if every bar is on it, and the beach just past it', () => {
+    const snapshot = snapshotOf(2);
+    snapshot.barOf[0] = 3;
+    snapshot.servedOf[1] = 5;
+    expect(staffVenuesMatch(snapshot, 5)).toBe(true);
+    expect(staffVenuesMatch(snapshot, 4)).toBe(false);
+    snapshot.servedOf[1] = 6;
+    expect(staffVenuesMatch(snapshot, 5)).toBe(false);
   });
 
   it('matches a lodging list only if every room being made up is on it', () => {

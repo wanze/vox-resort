@@ -55,6 +55,7 @@ const SAYS: { readonly [kind in ThoughtKind]: (subject: string | null) => string
     subject ? `They promised us ${subject}` : 'They promised us more than this',
   wedding: () => 'What a wedding!',
   'heavy-bags': () => 'We dragged our bags all the way across the resort',
+  served: () => 'Drinks brought to my lounger',
 };
 
 export const THOUGHT_LABELS: { readonly [kind in ThoughtKind]: string } = {
@@ -88,6 +89,7 @@ export const THOUGHT_LABELS: { readonly [kind in ThoughtKind]: string } = {
   promised: 'Promises',
   wedding: 'Wedding',
   'heavy-bags': 'Luggage',
+  served: 'Service',
 };
 
 export function thoughtLine(kind: ThoughtKind, subject: string | null): string {

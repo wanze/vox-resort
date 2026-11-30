@@ -6,6 +6,7 @@ import {
   onDuty,
   rosterFor,
   rosterOf,
+  SEEDED_STAFF,
   shiftChange,
   STAFF_CAPS,
   STAFF_ROLES,
@@ -22,7 +23,7 @@ const NOTHING: Workplaces = { venues: 0, bathing: 0, posts: 0, stages: 0 };
 
 const plot = (places: Partial<Workplaces>): Workplaces => ({ ...NOTHING, ...places });
 
-const NOBODY = { cleaner: 0, lifeguard: 0, animator: 0, mechanic: 0 };
+const NOBODY = { cleaner: 0, lifeguard: 0, animator: 0, mechanic: 0, waiter: 0 };
 
 const venueAt = (key: string, flags: Partial<Venue>): Venue => ({
   key,
@@ -52,11 +53,11 @@ describe('staffPool', () => {
     expect(pool.count).toBe(expected.length);
   });
 
-  it('deals the cleaners first, as many as the reference plot ever needs, and forty in all', () => {
+  it('deals the cleaners first, as many as the reference plot ever needs, and 48 in all', () => {
     const pool = staffPool();
     expect(pool.role.slice(0, STAFF_CAPS.cleaner).every((role) => role === 'cleaner')).toBe(true);
     expect(STAFF_CAPS.cleaner).toBeGreaterThanOrEqual(rosterFor(plot({ venues: 91 })).cleaner);
-    expect(pool.count).toBe(40);
+    expect(pool.count).toBe(48);
   });
 
   it('draws every one of them with a model the art declares', () => {
@@ -94,9 +95,15 @@ describe('rosterFor', () => {
       posts: 500,
       stages: 500,
       reliable: 500,
+      served: 500,
     });
     expect(town).toEqual(STAFF_CAPS);
     expect(rosterFor(plot({ venues: 50_000 })).cleaner).toBe(STAFF_CAPS.cleaner);
+  });
+
+  it('sends one waiter to every lounger venue a bar reaches, and none without', () => {
+    expect(rosterFor(plot({ served: 2 })).waiter).toBe(2);
+    expect(rosterFor(plot({ venues: 12, bathing: 2 })).waiter).toBe(0);
   });
 
   it('puts a lifeguard at every pool and every tower', () => {
@@ -127,7 +134,7 @@ describe('rosterFor', () => {
 describe('onDuty', () => {
   it('puts the first bodies of each role on duty and nobody else', () => {
     const pool = staffPool();
-    const duty = onDuty(pool, { cleaner: 3, lifeguard: 2, animator: 1, mechanic: 0 });
+    const duty = onDuty(pool, { ...NOBODY, cleaner: 3, lifeguard: 2, animator: 1 });
     expect(Array.from(duty.slice(0, 4))).toEqual([1, 1, 1, 0]);
     const lifeguards = STAFF_CAPS.cleaner;
     expect(Array.from(duty.slice(lifeguards, lifeguards + 3))).toEqual([1, 1, 0]);
@@ -163,8 +170,9 @@ describe('wagesFor', () => {
   });
 
   it('pays one of each role the three rows summed, a lifeguard above a cleaner', () => {
-    const one = { cleaner: 1, lifeguard: 1, animator: 1, mechanic: 0 };
+    const one = { ...NOBODY, cleaner: 1, lifeguard: 1, animator: 1 };
     expect(wagesFor(one)).toBe(WAGES.cleaner + WAGES.lifeguard + WAGES.animator);
+    expect(WAGES.waiter).toBeLessThan(WAGES.cleaner);
     expect(WAGES.lifeguard).toBeGreaterThan(WAGES.cleaner);
     expect(WAGES.animator).toBeGreaterThan(WAGES.lifeguard);
   });
@@ -298,17 +306,20 @@ describe('mechanics', () => {
     expect(workplacesOf(venues, []).reliable).toBe(2);
   });
 
-  it('keeps the pool at forty, the mechanics last', () => {
+  it('keeps the first forty where they were, the waiters dealt after them', () => {
     const pool = staffPool();
-    expect(pool.count).toBe(40);
-    expect(STAFF_ROLES.at(-1)).toBe('mechanic');
-    expect(pool.role.slice(-STAFF_CAPS.mechanic).every((role) => role === 'mechanic')).toBe(true);
-    expect(pool.variant.at(-1)).toBe(STAFF_ROLES.indexOf('mechanic'));
+    expect(SEEDED_STAFF).toBe(40);
+    expect(STAFF_ROLES.at(-1)).toBe('waiter');
+    expect(pool.role.slice(SEEDED_STAFF - STAFF_CAPS.mechanic, SEEDED_STAFF)).toEqual(
+      Array.from({ length: STAFF_CAPS.mechanic }, () => 'mechanic'),
+    );
+    expect(pool.role.slice(SEEDED_STAFF).every((role) => role === 'waiter')).toBe(true);
+    expect(pool.variant.at(-1)).toBe(STAFF_ROLES.indexOf('waiter'));
   });
 });
 
 describe('staffing level', () => {
-  const wanted = { cleaner: 4, lifeguard: 2, animator: 1, mechanic: 1 };
+  const wanted = { cleaner: 4, lifeguard: 2, animator: 1, mechanic: 1, waiter: 2 };
 
   it('staffs a normal resort exactly as the plot recommends', () => {
     expect(rosterOf('normal', wanted)).toEqual(wanted);
@@ -322,6 +333,7 @@ describe('staffing level', () => {
       lifeguard: 1,
       animator: 1,
       mechanic: 1,
+      waiter: 1,
     });
     expect(rosterOf('lean', { ...wanted, animator: 0 }).animator).toBe(0);
   });
@@ -332,6 +344,7 @@ describe('staffing level', () => {
       lifeguard: 3,
       animator: 2,
       mechanic: 2,
+      waiter: 3,
     });
     expect(rosterOf('generous', { ...wanted, mechanic: 0 }).mechanic).toBe(0);
     expect(rosterOf('generous', STAFF_CAPS)).toEqual(STAFF_CAPS);

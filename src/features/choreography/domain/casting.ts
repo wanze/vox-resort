@@ -13,13 +13,14 @@ import type { SeaShore, SwimTrip } from './seaSwim';
 export const SHOWN = { asCrowd: 0, placed: 1, hidden: 2 } as const;
 
 // What somebody at work is drawn doing, by role.
-export const WORK = { none: 0, show: 1, watch: 2, sweep: 3, mend: 4 } as const;
+export const WORK = { none: 0, show: 1, watch: 2, sweep: 3, mend: 4, serve: 5 } as const;
 
 const WORK_OF: Readonly<Record<StaffRole, number>> = {
   animator: WORK.show,
   lifeguard: WORK.watch,
   cleaner: WORK.sweep,
   mechanic: WORK.mend,
+  waiter: WORK.serve,
 };
 
 // What the crowd field draws instead of the crowd: 0 as the crowd has them, 1 placed, 2 not drawn.

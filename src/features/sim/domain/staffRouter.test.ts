@@ -32,6 +32,7 @@ import {
   type StaffRouter,
 } from './staffRouter';
 import { createLitter, litterAt, PIECE, type Litter } from './litter';
+import { FETCH_TICKS, SERVE_TICKS } from './service';
 import { rosterFor, STAFF_ROLES, unwatched, type Staff, type StaffRole } from './staff';
 import { cleanliness, createUpkeep, NEEDS_CLEANING, type Upkeep } from './upkeep';
 import type { Venue } from './venues';
@@ -1715,5 +1716,135 @@ describe('orders', () => {
     expect(router.order('cleaner', { tile: 6 })).toBe(true);
     expect(router.step(0, nodeAt(network, 3))).toBe(nodeAt(network, 4));
     expect(router.taskOf(0)).toMatchObject({ kind: 'sweep', tile: 6, ordered: true });
+  });
+});
+
+const waiters = (count: number): Staff => ({
+  count,
+  role: Array.from({ length: count }, () => 'waiter'),
+  variant: new Int32Array(count),
+});
+
+describe('a waiter', () => {
+  const bar = (key: string, tileX: number, flags: Partial<Venue> = {}): Venue => ({
+    ...shop(key, tileX),
+    role: 'drink',
+    satisfies: [{ need: 'thirst', amount: 1 }],
+    ...flags,
+  });
+  const poolAt = (tileX: number): Venue => ({
+    ...shop('swimming-pool#0', tileX),
+    id: 'swimming-pool',
+    role: 'activity',
+    bathing: true,
+    shelter: 'open',
+  });
+  const waitersOn = (
+    venues: readonly Venue[],
+    options: { weather?: Weather; count?: number } = {},
+  ) => {
+    const network = networkOf(street(12));
+    const count = options.count ?? 1;
+    const duty = new Uint8Array(count).fill(1);
+    const served: [number, number][] = [];
+    let crowd: Crowd | null = null;
+    const router = createStaffRouter({
+      staff: waiters(count),
+      duty: () => duty,
+      supplyNode: () => nodeAt(network, 11),
+      venues,
+      network,
+      upkeep: () => createUpkeep(venues.length),
+      crowd: () => crowd!,
+      weather: () => options.weather ?? 'clear',
+      serving: {
+        thirstyAt: (venue) => (venues[venue]?.bathing === true ? 3 : 0),
+        serve: (venue, from) => served.push([venue, from]),
+      },
+      seed: 11,
+    });
+    crowd = createCrowd({
+      network,
+      count,
+      variants: 1,
+      seed: 3,
+      routeOf: (worker, at) => router.step(worker, at),
+    });
+    // Steps the worker along until held, and answers where they stopped.
+    const walk = (worker: number, from: number): number => {
+      let at = from;
+      for (let steps = 0; steps < 40; steps++) {
+        const next = router.step(worker, at);
+        if (next < 0) return at;
+        at = next;
+      }
+      throw new Error('never stopped');
+    };
+    // Somewhere on the doorstep: a venue's doors are the paving either side of its tile.
+    const tileOf = (node: number): number => network.nodes[node]!.tileX;
+    return { network, router, served, walk, tileOf, duty };
+  };
+
+  it('fetches a tray at the bar, then serves it at the pool, and is free again after', () => {
+    const venues = [bar('resort-bar#0', 1), poolAt(7)];
+    const { network, router, served, walk, tileOf } = waitersOn(venues);
+    const atBar = walk(0, nodeAt(network, 4));
+    expect(Math.abs(tileOf(atBar) - 1)).toBeLessThanOrEqual(1);
+    expect(router.taskOf(0)).toMatchObject({ kind: 'fetch', venue: 0, working: true });
+    expect(served).toEqual([]);
+    for (let tick = 1; tick <= FETCH_TICKS; tick++) router.tick(tick);
+    expect(router.taskOf(0)).toMatchObject({ kind: 'serve', venue: 1, working: false });
+    expect(Math.abs(tileOf(walk(0, atBar)) - 7)).toBeLessThanOrEqual(1);
+    expect(router.taskOf(0)).toMatchObject({ kind: 'serve', working: true });
+    expect(served).toEqual([[1, 0]]);
+    for (let tick = FETCH_TICKS + 1; tick <= FETCH_TICKS + SERVE_TICKS; tick++) router.tick(tick);
+    expect(router.taskOf(0).kind).toBe('idle');
+  });
+
+  it('skips a shut bar for an open one further off', () => {
+    const shut = { hours: { opens: 0, closes: 1 } };
+    const venues = [bar('resort-bar#0', 5, shut), bar('poolside-bar#0', 1), poolAt(7)];
+    const { network, router, walk, tileOf } = waitersOn(venues);
+    expect(tileOf(walk(0, nodeAt(network, 6)))).toBeLessThanOrEqual(2);
+    expect(router.taskOf(0)).toMatchObject({ kind: 'fetch', venue: 1 });
+  });
+
+  it('waits at the bar while the rain shuts the pool, and serves nobody', () => {
+    const venues = [bar('resort-bar#0', 1), poolAt(7)];
+    const { network, router, served, walk, tileOf } = waitersOn(venues, { weather: 'rain' });
+    expect(tileOf(walk(0, nodeAt(network, 6)))).toBeLessThanOrEqual(2);
+    expect(router.taskOf(0)).toMatchObject({ kind: 'idle', working: true });
+    for (let tick = 1; tick <= 30; tick++) router.tick(tick);
+    expect(served).toEqual([]);
+  });
+
+  it('leaves no pool claimed when sent home mid-round', () => {
+    const venues = [bar('resort-bar#0', 1), poolAt(7)];
+    const { network, router, walk, duty } = waitersOn(venues, { count: 2 });
+    router.step(0, nodeAt(network, 4));
+    expect(router.taskOf(0).kind).toBe('fetch');
+    router.step(1, nodeAt(network, 4));
+    expect(router.taskOf(1).kind, 'two waiters at one pool').toBe('idle');
+    duty[0] = 0;
+    router.clockOff(0);
+    router.step(0, nodeAt(network, 3));
+    expect(router.taskOf(0).kind).toBe('home');
+    walk(1, nodeAt(network, 1));
+    expect(router.taskOf(1).kind).toBe('fetch');
+  });
+
+  it('carries a round through a save: the tray, the bar and the pool it is for', () => {
+    const venues = [bar('resort-bar#0', 1), poolAt(7)];
+    const live = waitersOn(venues, { count: 2 });
+    live.walk(0, live.network.nodes.length - 1);
+    for (let tick = 1; tick <= FETCH_TICKS; tick++) live.router.tick(tick);
+    const saved = live.router.snapshot();
+    const twin = waitersOn(venues, { count: 2 });
+    twin.router.restore(saved);
+    expect(twin.router.snapshot()).toEqual(saved);
+    expect(twin.router.taskOf(0)).toEqual(live.router.taskOf(0));
+    expect(twin.router.taskOf(0)).toMatchObject({ kind: 'serve', venue: 1 });
+    twin.router.step(1, nodeAt(twin.network, 4));
+    expect(twin.router.taskOf(1).kind, 'the restored claim was lost').toBe('idle');
   });
 });

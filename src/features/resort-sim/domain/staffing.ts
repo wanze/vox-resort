@@ -24,6 +24,7 @@ import {
   offForTheNight,
   onShiftOf,
 } from '../../sim/domain/staffNight';
+import { servedPlaces } from '../../sim/domain/service';
 import { createStaffTask } from '../../sim/domain/staffRouter';
 import { weatherEffect } from '../../sim/domain/weather';
 import type { PlotFacts } from './plotFacts';
@@ -117,8 +118,10 @@ export function rosterNow(resort: SimState): {
   readonly duty: Uint8Array;
   readonly onShift: Uint8Array;
 } {
+  const { network } = resort.staff.crowd;
+  const served = servedPlaces(resort.venues, network, pavingIndexOf(network));
   const recommended = rosterFor(
-    workplacesOf(resort.venues, resort.staff.crowd.network.posts, resort.lodgings),
+    workplacesOf(resort.venues, network.posts, resort.lodgings, served),
   );
   const roster = rosterOf(resort.staffing, recommended);
   const duty = onDuty(resort.staffPool, roster);

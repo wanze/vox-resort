@@ -94,6 +94,21 @@ export default defineModel({
     capacity: 32,
     dwellSeconds: { min: 1800, max: 3600 },
     price: 8,
+    spots: [
+      { x: COVERS[2] - 4, y: GROUND, z: HALL.z + 3, facing: 2, for: 'crew', act: 'cook' },
+      {
+        x: FLIGHT.x + FLIGHT.w / 2 - 1,
+        y: GROUND,
+        z: TERRACE.z,
+        facing: 0,
+        for: 'crew',
+        act: 'tables',
+        stops: [OUTDOORS[1], OUTDOORS[0], OUTDOORS[2], OUTDOORS[3]].map((x) => ({
+          x: x + 1,
+          z: TERRACE.z + 4,
+        })),
+      },
+    ],
     doors: [{ x: FLIGHT.x + FLIGHT.w / 2 - 1, z: APRON.z, facing: 0 }],
   },
   build: (b: VoxelBuilder) => {

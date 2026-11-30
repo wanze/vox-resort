@@ -27,9 +27,12 @@ import {
   hearSurroundings,
   judgeTheNight,
   nuisanceNow,
+  serveAt,
+  thirstyAt,
   visitMade,
   walkingNode,
 } from './visits';
+import { SERVED_BELOW, TRAY } from '../../sim/domain/service';
 
 const world = referenceWorldOf(referenceJson);
 const plan = planOfWorld(world);
@@ -352,5 +355,47 @@ describe('a crowded path', () => {
     hearSurroundings(state, 0);
     expect(heardBy('dark')).toBe(1);
     expect(heardBy('crowded')).toBe(0);
+  });
+});
+
+describe('serveAt', () => {
+  const bar = facts.venues.find((venue) => venue.role === 'drink')!;
+  const pool = facts.venues.find((venue) => venue.bathing === true)!;
+
+  // Six in the pool, all but one thirsty, and one more thirsty in its line.
+  const servedState = () => {
+    const state = freshState();
+    const inside = [0, 1, 2, 3, 4, 5];
+    vi.spyOn(state.router, 'venueIndexOf').mockImplementation((person) =>
+      person <= 6 ? indexOf(pool) : -1,
+    );
+    vi.spyOn(state.router, 'isWaitingAt').mockImplementation((person) => person === 6);
+    for (let person = 0; person <= 6; person++) {
+      state.guests.present[person] = 1;
+      state.needs.level.thirst[person] = person === 5 ? 0.9 : 0.1;
+    }
+    return { state, inside };
+  };
+
+  it('counts the thirsty settled in, not the content nor the line', () => {
+    expect(thirstyAt(servedState().state, indexOf(pool))).toBe(5);
+  });
+
+  it('serves a tray of the thirsty, relieving their thirst and charging the bar', () => {
+    const { state } = servedState();
+    const before = state.ledger;
+    const takings = state.takings.get(bar.key) ?? 0;
+    serveAt(state, indexOf(pool), indexOf(bar), 600);
+    const served = [0, 1, 2, 3, 4].filter((person) => state.servedAt[person] === 600);
+    expect(served).toHaveLength(TRAY);
+    for (const person of served) {
+      expect(state.needs.level.thirst[person]).toBeGreaterThan(SERVED_BELOW);
+      expect(stayCount(state.thoughts, person, 'served')).toBe(1);
+    }
+    expect(state.servedAt[5]).toBe(-1);
+    expect(state.servedAt[6]).toBe(-1);
+    const earned = TRAY * chargeOf(bar.id, 1);
+    expect(state.ledger.today.visit - before.today.visit).toBe(earned);
+    expect((state.takings.get(bar.key) ?? 0) - takings).toBe(earned);
   });
 });

@@ -86,6 +86,8 @@ const PAUSE_SECONDS = 1.5;
 const SEAT_CLEAR = 8;
 const GATE_CLEAR = TILE_VOXELS / 2 + 2;
 
+const GROWN_SALT = 0x6a09_e667;
+
 // The order is load-bearing: `figureField.ts` separates the poses with min/max
 // arithmetic, so walking must be the only one below 1 and lying the only one above 2.
 export const RESTING = { none: 0, standing: 1, sitting: 2, lying: 3 } as const;
@@ -146,6 +148,9 @@ export interface CrowdOptions {
   readonly count: number;
   readonly variants: number;
   readonly seed: number;
+  // Bodies from this one on are dealt from a stream of their own, so a pool grown at its end
+  // replays the scene it always did. Left out, every body is.
+  readonly seededCount?: number;
   readonly variantOf?: (index: number) => number;
   readonly routeOf?: (person: number, at: number) => number;
   // Needed besides routeOf: routeOf is only asked at nodes, and the sand has none.
@@ -168,6 +173,7 @@ export function createCrowd(options: CrowdOptions): Crowd {
   const capacity = Math.max(0, Math.floor(options.count));
   const empty = network.edges.length === 0;
   const random = createRandom(seed);
+  const streamOf = bodyStreams(random, seed, options.seededCount);
 
   const crowd: Crowd = {
     network,
@@ -217,7 +223,8 @@ export function createCrowd(options: CrowdOptions): Crowd {
       : 0;
 
   for (let i = 0; i < capacity; i++) {
-    drawBody(crowd, i, variants, options.variantOf);
+    const stream = streamOf(i);
+    drawBody(crowd, i, variants, options.variantOf, stream);
 
     if (empty) {
       crowd.offPlot[i] = 1;
@@ -238,7 +245,7 @@ export function createCrowd(options: CrowdOptions): Crowd {
       continue;
     }
 
-    const edge = network.edges[Math.floor(random() * network.edges.length)]!;
+    const edge = network.edges[Math.floor(stream() * network.edges.length)]!;
     const from = network.nodes[edge.from]!;
     crowd.fromX[i] = from.x;
     crowd.fromY[i] = from.y;
@@ -246,11 +253,22 @@ export function createCrowd(options: CrowdOptions): Crowd {
     crowd.cameFrom[i] = edge.from;
     aim(crowd, i, edge.to);
     // Spread along their edges, or everybody sets off in formation.
-    crowd.t[i] = random();
+    crowd.t[i] = stream();
     place(crowd, i);
   }
 
   return crowd;
+}
+
+// The crowd's own stream up to `seeded`, a second one after it.
+function bodyStreams(
+  random: () => number,
+  seed: number,
+  seeded: number | undefined,
+): (body: number) => () => number {
+  if (seeded === undefined) return () => random;
+  const grown = createRandom(seed ^ GROWN_SALT);
+  return (body) => (body < seeded ? random : grown);
 }
 
 // Drawn in the same order for a body on the plot and one waiting off it, so the draws that
@@ -260,8 +278,8 @@ function drawBody(
   i: number,
   variants: number,
   variantOf: ((index: number) => number) | undefined,
+  random: () => number = crowd.random,
 ): void {
-  const { random } = crowd;
   // Drawn even when discarded, so the seeded sequence and the benchmark stay the same.
   const drawn = Math.min(variants - 1, Math.floor(random() * variants));
   crowd.variant[i] = variantOf

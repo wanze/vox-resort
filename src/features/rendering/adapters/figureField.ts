@@ -27,6 +27,7 @@ import {
   CARRY_SHOULDER_ARM,
   DRAWN_POSE,
   PUSH_ARM,
+  REACH_HOP_VOXELS,
   STANDING,
   STRIKE_REACH,
   SUITCASE_ARM,
@@ -60,6 +61,10 @@ const SIP_SHARE = 0.25;
 const SIP_SEEDS = 10_000;
 // On top of SIT_ARMS, brings a 3-voxel arm's hand level with the mouth.
 const SIP_LIFT = 1.1;
+
+// Radians both arms are held up to a shaker at the shoulders, and pumped either way about that.
+const SHAKE_ARM = 0.55 * Math.PI;
+const SHAKE_PUMP = 0.12 * Math.PI;
 
 // A slot that holds no sip holds a gesture by this chance, for a sitter with somebody to talk to.
 const GESTURE_CHANCE = 0.5;
@@ -170,8 +175,6 @@ const SELFIE_REACH = 2.4;
 
 // Both arms forward, a little above level: a phone held out at eye height, as the arm has no elbow.
 const PHOTO_ARMS = 0.55 * Math.PI;
-
-const REACH_HOP_VOXELS = 0.8;
 
 // Both arms a little short of level, and the hands swung in to meet before the chest, twice a cycle.
 const CLAP_REACH = 0.45 * Math.PI;
@@ -357,12 +360,14 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
   const reaching = is(DRAWN_POSE.reach);
   const selfie = is(DRAWN_POSE.selfie);
   const photographing = is(DRAWN_POSE.photo);
-  const sittingFlat = is(DRAWN_POSE.sitFlat);
+  const servedSip = is(DRAWN_POSE.sip);
+  const sittingFlat = is(DRAWN_POSE.sitFlat).add(servedSip);
   const clapping = is(DRAWN_POSE.clap);
   const petting = is(DRAWN_POSE.pet);
   const waving = is(DRAWN_POSE.wave);
   const binoculars = is(DRAWN_POSE.binoculars);
   const sweeping = is(DRAWN_POSE.sweep);
+  const shaking = is(DRAWN_POSE.shake);
 
   const phase = pose.w;
   const cycle = (rate: number) => clock.mul(rate).add(phase);
@@ -520,6 +525,19 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
     .add(seated.add(sittingFlat).mul(SIT_ARMS))
     .add(sip.mul(side.max(0)).mul(SIP_LIFT))
     .add(
+      servedSip
+        .mul(side.max(0))
+        .mul(sin(progress.mul(PI)))
+        .mul(SIP_LIFT),
+    )
+    .add(
+      shaking.mul(
+        sin(progress.mul(2 * Math.PI))
+          .mul(SHAKE_PUMP)
+          .add(SHAKE_ARM),
+      ),
+    )
+    .add(
       gesture
         .mul(side.negate().max(0))
         .mul(
@@ -560,8 +578,9 @@ export function figureMaterial(volume: BakedLightVolume | null): FigureMaterial 
     .mul(onArm)
     .mul(sin(cycle(CLAP_RATE)).abs())
     .mul(CLAP_IN);
-  // A broom's handle and a pair of binoculars take both hands together, where a clap meets.
-  const bothHands = binoculars.add(sweeping).mul(onArm).mul(CLAP_IN);
+  // A broom's handle, a pair of binoculars and a shaker take both hands together, where a clap
+  // meets.
+  const bothHands = binoculars.add(sweeping).add(shaking).mul(onArm).mul(CLAP_IN);
   const drawnIn = clapIn
     .add(bothHands)
     .add(shielding.mul(farArm).mul(SHIELD_IN))

@@ -92,6 +92,28 @@ export default defineModel({
     capacity: 32,
     dwellSeconds: { min: 1800, max: 3600 },
     price: 8,
+    spots: [
+      {
+        x: (PATH.x0 + PATH.x1 + 1) / 2,
+        y: GROUND,
+        z: KITCHEN_FRONT,
+        facing: 0,
+        for: 'crew',
+        act: 'cook',
+      },
+      {
+        x: PATH.x0 + 2,
+        y: GROUND,
+        z: LOGGIA.z1 + 2,
+        facing: 0,
+        for: 'crew',
+        act: 'tables',
+        stops: [OUTDOORS[1], OUTDOORS[0], OUTDOORS[2], OUTDOORS[3]].map((x) => ({
+          x: x + 1,
+          z: TABLE_Z - 3,
+        })),
+      },
+    ],
     doors: [{ x: (PATH.x0 + PATH.x1 + 1) / 2, z: LOGGIA.z1, facing: 0 }],
   },
   build: (b: VoxelBuilder) => {

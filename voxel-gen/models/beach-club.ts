@@ -105,7 +105,11 @@ export default defineModel({
     dwellSeconds: { min: 1800, max: 5400 },
     noise: 0.7,
     price: 4,
-    spots: [{ ...ANIMATOR, y: TOP_LAYER, facing: 0, for: 'animator' }],
+    spots: [
+      { ...ANIMATOR, y: TOP_LAYER, facing: 0, for: 'animator' },
+      { x: STOOLS[2], y: TOP_LAYER, z: COUNTER - 2, facing: 0, for: 'crew', act: 'shake' },
+      { x: STOOLS[5], y: TOP_LAYER, z: COUNTER - 2, facing: 0, for: 'crew', act: 'serve' },
+    ],
     floor: FLOOR,
     doors: FLIGHTS.map((x) => ({ x: x + FLIGHT_W / 2, z: BRINK + 4, facing: 0 as const })),
   },

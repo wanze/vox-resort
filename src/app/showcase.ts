@@ -336,7 +336,8 @@ import {
   buildConstructionField,
   type ConstructionField,
 } from '../features/construction/adapters/constructionField';
-import { restoreCrowd, WALK_SPEED } from '../features/crowd/domain/crowd';
+import { restingOn, restoreCrowd, WALK_SPEED } from '../features/crowd/domain/crowd';
+import { TRAY } from '../features/sim/domain/service';
 import {
   crowdOverrideFrom,
   crowdSizeFor,
@@ -353,11 +354,25 @@ import {
   recast,
   recastStaff,
   whereDrawn,
+  SHOWN,
   WORK,
   type Cast,
   type Casting,
 } from '../features/choreography/domain/casting';
 import { toolOf, type ToolModel } from '../features/choreography/domain/tools';
+import {
+  drinkServed,
+  servedLately,
+  serveInTurn,
+  servingNow,
+  stopServing,
+} from '../features/choreography/domain/serving';
+import {
+  buildCrewField,
+  type CrewField,
+  type CrewWorld,
+} from '../features/venue-crew/adapters/crewField';
+import { CREW_IDS } from '../../voxel-gen/people/crew.ts';
 import {
   gatherLifeguards,
   heedWhistles,
@@ -789,6 +804,7 @@ const CARRIED_IDS: ReadonlySet<string> = new Set([
   ...Object.values(TOOL_IDS),
   ...BEACH_DAY_IDS,
   ...HOUSEKEEPING_IDS,
+  ...CREW_IDS,
 ]);
 
 // In the wildlife field's order: each species' glide, flap and stand.
@@ -1035,6 +1051,10 @@ export interface Resort extends SimState {
   trolleyDoors: TrolleyDoors;
   // Drawn only, by the clock: the couriers wheeling the shops' supplies in before breakfast.
   readonly deliveries: DeliveriesField;
+  // Drawn only: the bartenders and cooks of every venue open now, at their crew places.
+  readonly crew: CrewField;
+  // Per guest, whether the cast is drawing them sipping a drink a waiter brought.
+  readonly drinking: Uint8Array;
   // Replaced by an edit, which can add or pull down a chimney.
   chimneys: Chimneys;
   // Replaced when an edit adds or pulls down a hut that hires craft out.
@@ -1251,6 +1271,9 @@ function luggageModelsOf(props: readonly ModelGeometry[], state: SimState): Lugg
   };
 }
 
+// Shared by every frame: whether a waiter's tray is full is read per waiter per frame.
+const trayTask = createStaffTask();
+
 // Late-bound to the staff cast an edit replaces: the resort is this same state once assigned,
 // but the field reads it once before that.
 function toolModelsOf(
@@ -1265,7 +1288,12 @@ function toolModelsOf(
   return {
     tools: {
       models,
-      toolOf: (person, walking) => toolOf(workOf(person), walking, state.staffPool.role[person]!),
+      toolOf: (person, walking) => {
+        const role = state.staffPool.role[person]!;
+        const full =
+          role === 'waiter' && state.staffRouter.taskOf(person, trayTask).kind === 'serve';
+        return toolOf(workOf(person), walking, role, full);
+      },
     },
   };
 }
@@ -1429,6 +1457,11 @@ function buildResort(
     parts.props,
     lighting.volume,
   );
+  const crew = buildCrewField(places, {
+    models: CREW_IDS.flatMap((id) => parts.props.filter((model) => model.id === id)),
+    lightVolume: lighting.volume,
+    ...trayOf(parts.props),
+  });
 
   // The same object, not a copy: the routers' callbacks write the state they were built with.
   const resort: Resort = Object.assign(state, {
@@ -1493,6 +1526,8 @@ function buildResort(
     trolleys,
     trolleyDoors: trolleyDoorsOf(facts.lodgings, facts.depots, network),
     deliveries,
+    crew,
+    drinking: new Uint8Array(state.guests.count),
     chimneys: chimneysOf([], [], []),
     sea,
     terrain,
@@ -1518,6 +1553,7 @@ function buildResort(
       smoke.dispose();
       beachDay.dispose();
       deliveries.dispose();
+      crew.dispose();
       overlay.dispose();
       resort.sea.dispose();
       lighting.volume?.dispose();
@@ -1648,7 +1684,7 @@ function onTower(resort: Resort, worker: number): boolean {
 }
 
 // Every frame, after the guests are performed: the whistles first, as work raises them.
-function performStaff(resort: Resort, clock: number, heard: HeardWhistle[]): void {
+function performStaff(resort: Resort, clock: number, ticks: number, heard: HeardWhistle[]): void {
   const { staffCast, staffPool, staff, lifeguards, whistles } = resort;
   gatherLifeguards(
     staffCast,
@@ -1662,9 +1698,106 @@ function performStaff(resort: Resort, clock: number, heard: HeardWhistle[]): voi
   for (const { x, z } of calls) if (heard.length < MAX_HEARD_WHISTLES) heard.push({ x, z });
   performWork(staffCast, resort.cast, clock, whistles);
   standToBlow(staffCast, whistles, staff.crowd, clock);
+  serveTheLoungers(resort, clock, ticks);
+  const people = resort.crowd.crowd;
+  drinkServed(
+    resort.cast,
+    resort.servedAt,
+    ticks,
+    clock,
+    {
+      x: people.x,
+      y: people.y,
+      z: people.z,
+      heading: people.heading,
+      restingOn: (person) => restingOn(people, person),
+    },
+    resort.drinking,
+  );
 }
 
 const isSweeping = (task: StaffTask): boolean => task.kind === 'sweep' && task.working;
+
+// Shared by every frame: a waiter's task is read per waiter per frame.
+const serveTask = createStaffTask();
+
+// Where a guest is drawn now: on their place, or where the crowd has them.
+function drawnGuest(resort: Resort, person: number) {
+  const { cast } = resort;
+  const from = cast.shown[person] === SHOWN.placed ? cast : resort.crowd.crowd;
+  return { x: from.x[person]!, y: from.y[person]!, z: from.z[person]! };
+}
+
+// A waiter at work stands by the guests the round served in turn; the sim holds them at the door,
+// which is the side they came from.
+// The guests this round served at the venue, where they are drawn now.
+function servedBy(resort: Resort, venue: number, ticks: number) {
+  const { servedAt, guests, router } = resort;
+  const tray = [];
+  for (let person = 0; person < guests.count; person++) {
+    if (servedLately(servedAt, person, ticks) && router.venueIndexOf(person) === venue) {
+      tray.push(drawnGuest(resort, person));
+    }
+  }
+  return tray.slice(0, TRAY);
+}
+
+function serveTheLoungers(resort: Resort, clock: number, ticks: number): void {
+  const { staffCast, staffPool, staffRouter } = resort;
+  const workers = resort.staff.crowd;
+  for (let worker = 0; worker < staffPool.count; worker++) {
+    if (staffPool.role[worker] !== 'waiter') continue;
+    const task = staffRouter.taskOf(worker, serveTask);
+    if (!servingNow(task)) {
+      stopServing(staffCast, worker);
+      continue;
+    }
+    const tray = servedBy(resort, task.venue, ticks);
+    const from = { x: workers.x[worker]!, y: workers.y[worker]!, z: workers.z[worker]! };
+    serveInTurn(staffCast, worker, tray, from, clock);
+  }
+}
+
+// Shut by the hours or the weather, broken, or under the builders: no crew behind the counter.
+function venueOpen(
+  resort: Resort,
+  venue: number,
+  clock: { readonly weather: Weather; readonly tickOfDay: number; readonly ticks: number },
+): boolean {
+  const place = resort.venues[venue];
+  if (!place || isBroken(resort.breakdowns, venue) || underWorks(resort, place, clock.ticks)) {
+    return false;
+  }
+  return openNow(place, weatherEffect(clock.weather), clock.tickOfDay);
+}
+
+const underWorks = (resort: Resort, place: Venue, ticks: number): boolean =>
+  Math.max(resort.renovating.get(place.key) ?? -1, resort.constructing.get(place.key) ?? -1) >
+  ticks;
+
+// One object for the resort's lifetime: the venues and the weather are read through it, and
+// nobody works a resort shut for the season.
+function crewWorldOf(
+  current: () => Resort,
+  clock: { readonly weather: Weather; readonly tickOfDay: number; readonly ticks: number },
+  acts: () => number,
+  shutForTheSeason: () => boolean,
+): CrewWorld {
+  return {
+    get clock() {
+      return acts();
+    },
+    get ticks() {
+      return clock.ticks;
+    },
+    open: (venue) => !shutForTheSeason() && venueOpen(current(), venue, clock),
+  };
+}
+
+const trayOf = (props: readonly ModelGeometry[]): { tray?: ModelGeometry } => {
+  const tray = props.find((model) => model.id === TOOL_IDS.trayLoaded);
+  return tray ? { tray } : {};
+};
 
 const hutsKey = (rentals: readonly RentalHut[]): string =>
   rentals.map((hut) => `${hut.key}@${hut.x},${hut.z}`).join();
@@ -1701,6 +1834,7 @@ function recastAfterEdit(
     (venue) => resort.venueIndex.get(wasStanding[venue]?.key ?? '') ?? -1,
   );
   resort.staffCast = createCast(resort.staffPool.count, resort.places);
+  resort.crew.replan(resort.places);
   recastAll(resort);
   resort.crowd.drawAs(resort.cast);
   resort.staff.drawAs(resort.staffCast);
@@ -1744,6 +1878,7 @@ function createResortSlot(parts: ResortArt & { readonly prepared: PreparedResort
       scene?.scene.remove(previous.smoke.group);
       scene?.scene.remove(previous.beachDay.group);
       scene?.scene.remove(previous.deliveries.group);
+      scene?.scene.remove(previous.crew.group);
       scene?.scene.remove(previous.overlay.group);
       scene?.scene.remove(previous.sea.group);
       scene?.scene.add(resort.world.group);
@@ -1761,6 +1896,7 @@ function createResortSlot(parts: ResortArt & { readonly prepared: PreparedResort
       scene?.scene.add(resort.smoke.group);
       scene?.scene.add(resort.beachDay.group);
       scene?.scene.add(resort.deliveries.group);
+      scene?.scene.add(resort.crew.group);
       scene?.scene.add(resort.overlay.group);
       scene?.scene.add(resort.sea.group);
       scene?.reframe(
@@ -1839,6 +1975,7 @@ function sceneStats(parts: {
       smoke.drawCalls +
       beachDay.drawCalls +
       deliveries.drawCalls +
+      parts.resort.crew.drawCalls +
       overlay.drawCalls +
       sea.drawCalls +
       rain.drawCalls +
@@ -1863,6 +2000,7 @@ function sceneStats(parts: {
       smoke.triangleCount +
       beachDay.triangleCount +
       deliveries.triangleCount +
+      parts.resort.crew.triangleCount +
       overlay.triangleCount +
       sea.triangleCount +
       rain.triangleCount +
@@ -2930,6 +3068,7 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
   handle.scene.add(current().smoke.group);
   handle.scene.add(current().beachDay.group);
   handle.scene.add(current().deliveries.group);
+  handle.scene.add(current().crew.group);
   handle.scene.add(current().overlay.group);
   handle.scene.add(current().sea.group);
   // Not per resort: rain falls over the camera, not the plot.
@@ -3081,6 +3220,13 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
     people: () => birdsSee.people(),
     holdCanopy: (key, held) => current().world.holdCanopy(key, held),
   };
+
+  const crewSee = crewWorldOf(
+    current,
+    clock,
+    () => actSeconds,
+    () => look.blend > 0,
+  );
 
   const deliveriesSee: DeliveriesWorld = {
     get hour() {
@@ -3819,6 +3965,7 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
     current().crowd.setView(view);
     current().beachDay.setView(view);
     current().deliveries.setView(view);
+    current().crew.setView(view);
   };
   // Skipped, not left to fail: three warns when a renderer built without timers is asked.
   const timeGpu = (): void => {
@@ -3895,7 +4042,7 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
     perform(current().cast, actSeconds);
     performAtSea(current().cast, actSeconds, clock.ticks);
     performOnSand(current().cast, actSeconds, clock.ticks);
-    performStaff(current(), actSeconds, heardWhistles);
+    performStaff(current(), actSeconds, clock.ticks, heardWhistles);
     photo.hold();
     current().ballField.write(current().cast.played);
     const crowdStarted = timer.start();
@@ -3916,6 +4063,9 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
     current().beachDay.advance(walked, crowdScale, step, beachSees);
     timer.end('vox:frame:beach', beachStarted);
     current().deliveries.advance(walked, crowdScale, deliveriesSee);
+    const crewStarted = timer.start();
+    current().crew.advance(walked, crowdScale, crewSee);
+    timer.end('vox:frame:crew', crewStarted);
     current().dogs.advance(walked * crowdScale, current().crowd.drawn, current().guests, dogsSee);
     timer.end('vox:frame:crowd', crowdStarted);
     current().balloons.advance(step, lanternsOf(current(), clock));

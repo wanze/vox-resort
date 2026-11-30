@@ -12,6 +12,7 @@ import {
   HAMMER_GRIP_VOXELS,
   TOOLBOX_GRIP_VOXELS,
   TOOLBOX_WIDTH_VOXELS,
+  TRAY_GRIP_VOXELS,
 } from '../../../../voxel-gen/props/tools.ts';
 import { RESTING } from '../../crowd/domain/crowd';
 import {
@@ -20,6 +21,8 @@ import {
   CARRY_SHOULDER_ARM,
   DRAWN_POSE,
   poseWith,
+  PUSH_ARM,
+  REACH_HOP_VOXELS,
   strikeArm,
   SUITCASE_ARM,
 } from '../../rendering/domain/poses';
@@ -31,23 +34,45 @@ import { WORK } from './casting';
 export const KNEEL = 1.5;
 
 // What a staff member has with them: at work, or between jobs, which `toolOf` tells apart.
-export type Tool = 'broom' | 'broomCarried' | 'hammer' | 'toolbox' | 'binoculars';
+export type Tool =
+  | 'broom'
+  | 'broomCarried'
+  | 'hammer'
+  | 'toolbox'
+  | 'binoculars'
+  | 'tray'
+  | 'trayLoaded';
 
-export type ToolModel = 'broom' | 'hammer' | 'toolbox' | 'binoculars';
+export type ToolModel = 'broom' | 'hammer' | 'toolbox' | 'binoculars' | 'tray' | 'trayLoaded';
 
-// An animator's hands are the act, and a lifeguard walks to the water with nothing in them.
-export function toolOf(work: number, walking: boolean, role: StaffRole): Tool | null {
+// An animator's hands are the act, and a lifeguard walks to the water with nothing in them. A
+// waiter carries the drinks out from the bar and the empty tray back to it.
+export function toolOf(
+  work: number,
+  walking: boolean,
+  role: StaffRole,
+  loaded = false,
+): Tool | null {
   if (role === 'cleaner') return work === WORK.sweep ? 'broom' : walking ? 'broomCarried' : null;
   if (role === 'mechanic') return work === WORK.mend ? 'hammer' : walking ? 'toolbox' : null;
   if (role === 'lifeguard' && !walking) return 'binoculars';
-  return null;
+  return role === 'waiter' ? trayOf(work, walking, loaded) : null;
 }
+
+function trayOf(work: number, walking: boolean, loaded: boolean): Tool | null {
+  if (work === WORK.serve) return 'trayLoaded';
+  if (!walking) return null;
+  return loaded ? 'trayLoaded' : 'tray';
+}
+
+const isTray = (tool: Tool | null): boolean => tool === 'tray' || tool === 'trayLoaded';
 
 // The pose a figure is drawn in with the tool: a walk becomes a carry, anything else stays.
 export function heldPose(tool: Tool | null, pose: number): number {
   const code = Math.floor(pose);
   if (code !== RESTING.none) return pose;
   if (tool === 'broomCarried') return poseWith(DRAWN_POSE.shoulder, pose - code);
+  if (isTray(tool)) return poseWith(DRAWN_POSE.push, pose - code);
   return tool === 'toolbox' ? poseWith(DRAWN_POSE.haul, pose - code) : pose;
 }
 
@@ -75,6 +100,8 @@ const CHEST_FRONT = CHEST_HALF_WIDTH;
 const BINOCULARS_BELOW_SHOULDER = 1;
 const BESIDE = ARM_ACROSS + TOOLBOX_WIDTH_VOXELS / 2 + FIGURE_SCALE;
 const CARRIED_ACROSS = CHEST_HALF_WIDTH + TOOLBOX_WIDTH_VOXELS / 2;
+// Half the tray's two and a half voxels past the hands, which hold its near edge.
+const TRAY_AHEAD = 1.25;
 
 // The figure's own +x lies at (cos, -sin) of its heading and its front at (sin, cos), as the
 // shader has it.
@@ -177,12 +204,26 @@ export function toolAt(
   } else if (tool === 'binoculars') {
     binocularsOn(at.height, code, out);
     model = 'binoculars';
+  } else if (isTray(tool) && trayOn(at.height, code, progress, out)) {
+    model = tool === 'tray' ? 'tray' : 'trayLoaded';
   }
   if (!model) return null;
   yaw.cos = yawCos;
   yaw.sin = yawSin;
   place(at, local, yaw, out);
   return model;
+}
+
+// Level on both hands held out, a walk's or a reach's, and a little ahead of them; a reach lifts
+// the whole figure, so the tray with it. Hung at the side it would be a bag, so it is not drawn.
+function trayOn(height: number, code: number, progress: number, out: Held): boolean {
+  if (code !== DRAWN_POSE.push && code !== DRAWN_POSE.reach) return false;
+  const reach = code === DRAWN_POSE.reach;
+  handAt(0, reach ? progress * Math.PI : PUSH_ARM, height);
+  local.along += TRAY_AHEAD;
+  if (reach) local.up += Math.sin(progress * Math.PI) * REACH_HOP_VOXELS;
+  fromGrip(TRAY_GRIP_VOXELS, 0, out);
+  return true;
 }
 
 // A mechanic at work has the box open on the ground by the free hand.

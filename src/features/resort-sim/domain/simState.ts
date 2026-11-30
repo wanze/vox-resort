@@ -73,6 +73,7 @@ import {
   onDuty,
   rosterFor,
   rosterOf,
+  SEEDED_STAFF,
   staffPool,
   workplacesOf,
 } from '../../sim/domain/staff';
@@ -96,8 +97,17 @@ import { catPause } from './catSteps';
 import type { CatLookup } from '../../wildlife/domain/petting';
 import { NO_MOMENT, photoPause } from './photoSteps';
 import type { PlotFacts } from './plotFacts';
-import { litterWindowOf } from './staffing';
-import { hear, nuisanceNow, reviewOfParty, stepLitterAt, visitMade } from './visits';
+import { litterWindowOf, pavingIndexOf } from './staffing';
+import { servedPlaces } from '../../sim/domain/service';
+import {
+  hear,
+  nuisanceNow,
+  reviewOfParty,
+  serveAt,
+  stepLitterAt,
+  thirstyAt,
+  visitMade,
+} from './visits';
 import { isOutTonight, nightEarsOf, type NightEars } from './nights';
 import { dawnStayOf } from './sunrise';
 
@@ -131,6 +141,8 @@ export interface SimState {
   readonly guests: Guests;
   readonly needs: Needs;
   readonly happiness: Happiness;
+  // Per guest, the tick a waiter last brought them a drink, or -1: only drawn, so never saved.
+  readonly servedAt: Int32Array;
   // Replaced by a load; an edit keeps it, dropping the bookings of a stage pulled down.
   events: EventsState;
   // Group bookings from tour operators; saved beside the events, never drawn from the arrivals.
@@ -399,7 +411,8 @@ function guestsOf(parts: SimParts) {
 function staffOf(venues: readonly Venue[], network: WalkNetwork, lodgings: readonly Lodging[]) {
   // The pool is meshed once per resort; the roster follows the plot, putting bodies on and off it.
   const employed = staffPool();
-  const recommended = rosterFor(workplacesOf(venues, network.posts, lodgings));
+  const served = servedPlaces(venues, network, pavingIndexOf(network));
+  const recommended = rosterFor(workplacesOf(venues, network.posts, lodgings, served));
   const roster = rosterOf('normal', recommended);
   return { employed, recommended, roster, duty: onDuty(employed, roster) };
 }
@@ -582,6 +595,10 @@ export function createSimState(parts: SimParts): SimState {
     booked: (venue) => resort.eventBooked[venue] === 1,
     hosting: () => resort.hosted,
     shut: ageing ? (venue) => ageing.shut(venue) || unbuilt(venue) : unbuilt,
+    serving: {
+      thirstyAt: (venue) => thirstyAt(resort, venue),
+      serve: (venue, bar) => serveAt(resort, venue, bar, clock.ticks()),
+    },
     seed: STAFF_SEED,
   });
   const workers = createCrowd({
@@ -592,6 +609,7 @@ export function createSimState(parts: SimParts): SimState {
     routeOf: (worker, at) => staffRouter.step(worker, at),
     roamsBeach: false,
     seed: STAFF_SEED,
+    seededCount: SEEDED_STAFF,
   });
   for (let worker = 0; worker < employed.count; worker++) {
     if (duty[worker] === 1) continue;
@@ -619,6 +637,7 @@ export function createSimState(parts: SimParts): SimState {
     guests,
     needs,
     happiness,
+    servedAt: new Int32Array(population).fill(-1),
     events: eventsOf(population, venues),
     bookings: createBookings(),
     eventBooked: new Uint8Array(venues.length),

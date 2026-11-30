@@ -365,6 +365,34 @@ describe('the places a venue draws its visitors in', () => {
     }
   });
 
+  it('stands the crew on the floor behind the counter, with nothing in the way up to the head', () => {
+    for (const model of models) {
+      const painted = paintedOf(model);
+      for (const spot of (model.venue!.spots ?? []).filter((each) => each.for === 'crew')) {
+        const at = `${model.id} crew at ${spot.x},${spot.y},${spot.z}`;
+        expect(spot.act, `${at} has no act`).toBeDefined();
+        for (const stop of [spot, ...(spot.stops ?? [])]) {
+          const on = `${at} at ${stop.x},${stop.z}`;
+          expect(painted.has(`${stop.x},${spot.y - 1},${stop.z}`), `${on} floats`).toBe(true);
+          for (const up of [0, 1, 2, 3]) {
+            expect(painted.has(`${stop.x},${spot.y + up},${stop.z}`), `${on} is walled in`).toBe(
+              false,
+            );
+          }
+        }
+      }
+    }
+  });
+
+  it('gives every bar, kitchen and counter a crew', () => {
+    for (const model of models) {
+      if (model.venue!.role !== 'drink' && model.venue!.role !== 'food') continue;
+      if (familyOf(model.id) === 'supermarket') continue;
+      const crew = (model.venue!.spots ?? []).filter((spot) => spot.for === 'crew');
+      expect(crew.length, `${model.id} has no crew`).toBeGreaterThan(0);
+    }
+  });
+
   // The dancers are drawn on the floor, and the standing audience cheers at the animator.
   it('stands the spectators of a show clear, and off its dance floor', () => {
     for (const model of models) {

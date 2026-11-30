@@ -42,7 +42,10 @@ export default defineModel({
     capacity: 4,
     dwellSeconds: { min: 120, max: 300 },
     price: 2,
-    spots: QUEUE,
+    spots: [
+      ...QUEUE,
+      { x: POLE.x, y: GROUND, z: CART.z0 - 2, facing: 0, for: 'crew', act: 'serve' },
+    ],
     doors: [{ x: 8, z: 12, facing: 0 }],
     litter: 0.06,
   },

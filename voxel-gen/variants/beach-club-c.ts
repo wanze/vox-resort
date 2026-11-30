@@ -73,7 +73,11 @@ export default defineModel({
     capacity: 18,
     dwellSeconds: { min: 1800, max: 5400 },
     price: 4,
-    spots: [{ x: SHELL.x, y: STAGE_TOP, z: STAGE.z0 + 5, facing: 0, for: 'animator' }],
+    spots: [
+      { x: SHELL.x, y: STAGE_TOP, z: STAGE.z0 + 5, facing: 0, for: 'animator' },
+      { x: STOOLS[2], y: GROUND, z: COUNTER - 2, facing: 0, for: 'crew', act: 'shake' },
+      { x: STOOLS[5], y: GROUND, z: COUNTER - 2, facing: 0, for: 'crew', act: 'serve' },
+    ],
     floor: FLOOR,
     doors: [
       { x: SHELL.x, z: Z, facing: 0 },

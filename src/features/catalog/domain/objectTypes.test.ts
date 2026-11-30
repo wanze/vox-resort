@@ -61,7 +61,7 @@ describe('model lights', () => {
   });
 });
 
-const EXTRAS: ReadonlySet<string> = new Set(['beach-attendant', 'courier']);
+const EXTRAS: ReadonlySet<string> = new Set(['beach-attendant', 'courier', 'crew-a', 'crew-b']);
 
 describe('the models kept apart from the catalogue', () => {
   it('keeps the balloons out of the catalogue, which is what they are apart from', () => {
@@ -83,7 +83,7 @@ describe('the models kept apart from the catalogue', () => {
     }
   });
 
-  it('keeps the balls, the wheelchair, the sand castles, the umbrellas, the bags, the cart, the birds, the dogs, the cats, the staff’s tools, the beach attendant with their rake, the linen trolleys and the courier with their hand truck out of the catalogue, which is what they are apart from', () => {
+  it('keeps the balls, the wheelchair, the sand castles, the umbrellas, the bags, the cart, the birds, the dogs, the cats, the staff’s tools, the beach attendant with their rake, the linen trolleys, the courier with their hand truck and the venues’ crew out of the catalogue, which is what they are apart from', () => {
     const catalogue = new Set(OBJECT_TYPES.map((type) => type.id));
     expect(PROP_MODELS.map((prop) => prop.id)).toEqual([
       'ball-tennis',
@@ -159,6 +159,8 @@ describe('the models kept apart from the catalogue', () => {
       'hammer',
       'toolbox',
       'binoculars',
+      'tray',
+      'tray-loaded',
       'beach-rake',
       'beach-attendant',
       'linen-trolley-0',
@@ -169,6 +171,8 @@ describe('the models kept apart from the catalogue', () => {
       'hand-truck-loaded',
       'hand-truck-empty',
       'courier',
+      'crew-a',
+      'crew-b',
     ]);
     for (const prop of PROP_MODELS) {
       expect(catalogue.has(prop.id), `${prop.id} is in the catalogue too`).toBe(false);

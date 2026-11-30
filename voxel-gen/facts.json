@@ -3946,6 +3946,14 @@
               "y": 2,
               "z": 14,
               "facing": 2
+            },
+            {
+              "x": 7,
+              "y": 2,
+              "z": 2,
+              "facing": 0,
+              "for": "crew",
+              "act": "serve"
             }
           ],
           "doors": [
@@ -4381,6 +4389,14 @@
               "y": 3,
               "z": 14,
               "facing": 2
+            },
+            {
+              "x": 29,
+              "y": 3,
+              "z": 11,
+              "facing": 0,
+              "for": "crew",
+              "act": "serve"
             }
           ],
           "doors": [
@@ -4992,6 +5008,16 @@
             "max": 480
           },
           "price": 3,
+          "spots": [
+            {
+              "x": 15,
+              "y": 3,
+              "z": 19,
+              "facing": 0,
+              "for": "crew",
+              "act": "serve"
+            }
+          ],
           "doors": [
             {
               "x": 8,
@@ -5255,6 +5281,42 @@
             "max": 1500
           },
           "price": 3,
+          "spots": [
+            {
+              "x": 31,
+              "y": 3,
+              "z": 25,
+              "facing": 0,
+              "for": "crew",
+              "act": "serve"
+            },
+            {
+              "x": 16,
+              "y": 3,
+              "z": 26,
+              "facing": 0,
+              "for": "crew",
+              "act": "tables",
+              "stops": [
+                {
+                  "x": 20,
+                  "z": 33
+                },
+                {
+                  "x": 32,
+                  "z": 33
+                },
+                {
+                  "x": 26,
+                  "z": 39
+                },
+                {
+                  "x": 14,
+                  "z": 39
+                }
+              ]
+            }
+          ],
           "doors": [
             {
               "x": 8,
@@ -5399,6 +5461,24 @@
           },
           "noise": 0.3,
           "price": 3,
+          "spots": [
+            {
+              "x": 13,
+              "y": 3,
+              "z": 10,
+              "facing": 0,
+              "for": "crew",
+              "act": "shake"
+            },
+            {
+              "x": 23,
+              "y": 3,
+              "z": 10,
+              "facing": 0,
+              "for": "crew",
+              "act": "serve"
+            }
+          ],
           "doors": [
             {
               "x": 15,
@@ -5594,6 +5674,24 @@
           },
           "noise": 0.4,
           "price": 4,
+          "spots": [
+            {
+              "x": 18,
+              "y": 3,
+              "z": 8,
+              "facing": 0,
+              "for": "crew",
+              "act": "shake"
+            },
+            {
+              "x": 30,
+              "y": 3,
+              "z": 8,
+              "facing": 0,
+              "for": "crew",
+              "act": "serve"
+            }
+          ],
           "doors": [
             {
               "x": 23,
@@ -8012,6 +8110,42 @@
             "max": 3600
           },
           "price": 8,
+          "spots": [
+            {
+              "x": 26,
+              "y": 3,
+              "z": 15,
+              "facing": 2,
+              "for": "crew",
+              "act": "cook"
+            },
+            {
+              "x": 31,
+              "y": 3,
+              "z": 27,
+              "facing": 0,
+              "for": "crew",
+              "act": "tables",
+              "stops": [
+                {
+                  "x": 20,
+                  "z": 31
+                },
+                {
+                  "x": 10,
+                  "z": 31
+                },
+                {
+                  "x": 41,
+                  "z": 31
+                },
+                {
+                  "x": 52,
+                  "z": 31
+                }
+              ]
+            }
+          ],
           "doors": [
             {
               "x": 31,
@@ -8323,6 +8457,22 @@
               "y": 6,
               "facing": 0,
               "for": "animator"
+            },
+            {
+              "x": 17,
+              "y": 6,
+              "z": 10,
+              "facing": 0,
+              "for": "crew",
+              "act": "shake"
+            },
+            {
+              "x": 32,
+              "y": 6,
+              "z": 10,
+              "facing": 0,
+              "for": "crew",
+              "act": "serve"
             }
           ],
           "floor": {
@@ -12110,6 +12260,14 @@
               "y": 2,
               "z": 15,
               "facing": 2
+            },
+            {
+              "x": 7,
+              "y": 2,
+              "z": 3,
+              "facing": 0,
+              "for": "crew",
+              "act": "serve"
             }
           ],
           "doors": [
@@ -12201,6 +12359,14 @@
               "y": 2,
               "z": 14,
               "facing": 2
+            },
+            {
+              "x": 21,
+              "y": 2,
+              "z": 10,
+              "facing": 0,
+              "for": "crew",
+              "act": "serve"
             }
           ],
           "doors": [
@@ -12292,6 +12458,14 @@
               "y": 2,
               "z": 14,
               "facing": 2
+            },
+            {
+              "x": 29,
+              "y": 2,
+              "z": 9,
+              "facing": 0,
+              "for": "crew",
+              "act": "serve"
             }
           ],
           "doors": [
@@ -12437,6 +12611,24 @@
             "max": 1800
           },
           "price": 3,
+          "spots": [
+            {
+              "x": 11,
+              "y": 3,
+              "z": 16,
+              "facing": 0,
+              "for": "crew",
+              "act": "shake"
+            },
+            {
+              "x": 19,
+              "y": 3,
+              "z": 16,
+              "facing": 0,
+              "for": "crew",
+              "act": "serve"
+            }
+          ],
           "doors": [
             {
               "x": 15,
@@ -12608,6 +12800,24 @@
             "max": 1800
           },
           "price": 3,
+          "spots": [
+            {
+              "x": 16,
+              "y": 3,
+              "z": 16,
+              "facing": 0,
+              "for": "crew",
+              "act": "shake"
+            },
+            {
+              "x": 13,
+              "y": 3,
+              "z": 13,
+              "facing": 3,
+              "for": "crew",
+              "act": "serve"
+            }
+          ],
           "doors": [
             {
               "x": 16,
@@ -14824,6 +15034,24 @@
             "max": 480
           },
           "price": 3,
+          "spots": [
+            {
+              "x": 11,
+              "y": 3,
+              "z": 19,
+              "facing": 0,
+              "for": "crew",
+              "act": "serve"
+            },
+            {
+              "x": 27,
+              "y": 3,
+              "z": 13,
+              "facing": 2,
+              "for": "crew",
+              "act": "cook"
+            }
+          ],
           "doors": [
             {
               "x": 8,
@@ -15001,6 +15229,42 @@
             "max": 1500
           },
           "price": 3,
+          "spots": [
+            {
+              "x": 31,
+              "y": 3,
+              "z": 20,
+              "facing": 0,
+              "for": "crew",
+              "act": "serve"
+            },
+            {
+              "x": 16,
+              "y": 3,
+              "z": 23,
+              "facing": 0,
+              "for": "crew",
+              "act": "tables",
+              "stops": [
+                {
+                  "x": 20,
+                  "z": 33
+                },
+                {
+                  "x": 32,
+                  "z": 33
+                },
+                {
+                  "x": 26,
+                  "z": 39
+                },
+                {
+                  "x": 14,
+                  "z": 39
+                }
+              ]
+            }
+          ],
           "doors": [
             {
               "x": 8,
@@ -15183,6 +15447,24 @@
             "max": 2400
           },
           "price": 4,
+          "spots": [
+            {
+              "x": 18,
+              "y": 3,
+              "z": 8,
+              "facing": 0,
+              "for": "crew",
+              "act": "shake"
+            },
+            {
+              "x": 30,
+              "y": 3,
+              "z": 8,
+              "facing": 0,
+              "for": "crew",
+              "act": "serve"
+            }
+          ],
           "doors": [
             {
               "x": 23,
@@ -15404,6 +15686,24 @@
             "max": 2400
           },
           "price": 4,
+          "spots": [
+            {
+              "x": 18,
+              "y": 3,
+              "z": 8,
+              "facing": 0,
+              "for": "crew",
+              "act": "shake"
+            },
+            {
+              "x": 30,
+              "y": 3,
+              "z": 8,
+              "facing": 0,
+              "for": "crew",
+              "act": "serve"
+            }
+          ],
           "doors": [
             {
               "x": 23,
@@ -17505,6 +17805,42 @@
             "max": 3600
           },
           "price": 8,
+          "spots": [
+            {
+              "x": 16,
+              "y": 3,
+              "z": 18,
+              "facing": 0,
+              "for": "crew",
+              "act": "cook"
+            },
+            {
+              "x": 16,
+              "y": 3,
+              "z": 20,
+              "facing": 0,
+              "for": "crew",
+              "act": "tables",
+              "stops": [
+                {
+                  "x": 13,
+                  "z": 23
+                },
+                {
+                  "x": 8,
+                  "z": 34
+                },
+                {
+                  "x": 22,
+                  "z": 34
+                },
+                {
+                  "x": 35,
+                  "z": 34
+                }
+              ]
+            }
+          ],
           "doors": [
             {
               "x": 51,
@@ -17667,6 +18003,42 @@
             "max": 3600
           },
           "price": 8,
+          "spots": [
+            {
+              "x": 32,
+              "y": 3,
+              "z": 14,
+              "facing": 0,
+              "for": "crew",
+              "act": "cook"
+            },
+            {
+              "x": 30,
+              "y": 3,
+              "z": 24,
+              "facing": 0,
+              "for": "crew",
+              "act": "tables",
+              "stops": [
+                {
+                  "x": 18,
+                  "z": 26
+                },
+                {
+                  "x": 9,
+                  "z": 26
+                },
+                {
+                  "x": 43,
+                  "z": 26
+                },
+                {
+                  "x": 52,
+                  "z": 26
+                }
+              ]
+            }
+          ],
           "doors": [
             {
               "x": 32,
@@ -17961,6 +18333,22 @@
               "z": 49,
               "facing": 0,
               "for": "animator"
+            },
+            {
+              "x": 61,
+              "y": 8,
+              "z": 12,
+              "facing": 0,
+              "for": "crew",
+              "act": "shake"
+            },
+            {
+              "x": 78,
+              "y": 8,
+              "z": 12,
+              "facing": 0,
+              "for": "crew",
+              "act": "serve"
             }
           ],
           "floor": {
@@ -18311,6 +18699,22 @@
               "z": 31,
               "facing": 0,
               "for": "animator"
+            },
+            {
+              "x": 65,
+              "y": 2,
+              "z": 8,
+              "facing": 0,
+              "for": "crew",
+              "act": "shake"
+            },
+            {
+              "x": 78,
+              "y": 2,
+              "z": 8,
+              "facing": 0,
+              "for": "crew",
+              "act": "serve"
             }
           ],
           "floor": {
@@ -22180,6 +22584,47 @@
       "ledges": [],
       "turnless": false,
       "footInset": 0
+    },
+    {
+      "id": "waiter",
+      "label": "Waiter",
+      "category": "people",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "sound": null,
+      "cost": null,
+      "mosaic": null,
+      "scenery": 0,
+      "shade": false,
+      "binReach": 0,
+      "run": null,
+      "width": 6,
+      "height": 14,
+      "depth": 4,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 144,
+      "dayVoxelCount": 144,
+      "dominantColor": 2895926,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
     }
   ],
   "sky": [
@@ -25840,6 +26285,88 @@
       "footInset": 0
     },
     {
+      "id": "tray",
+      "label": "Tray",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "sound": null,
+      "cost": null,
+      "mosaic": null,
+      "scenery": 0,
+      "shade": false,
+      "binReach": 0,
+      "run": null,
+      "width": 5,
+      "height": 1,
+      "depth": 5,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 25,
+      "dayVoxelCount": 25,
+      "dominantColor": 7304316,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": true,
+      "footInset": 0
+    },
+    {
+      "id": "tray-loaded",
+      "label": "Tray of Drinks",
+      "category": "props",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "sound": null,
+      "cost": null,
+      "mosaic": null,
+      "scenery": 0,
+      "shade": false,
+      "binReach": 0,
+      "run": null,
+      "width": 5,
+      "height": 3,
+      "depth": 5,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 31,
+      "dayVoxelCount": 31,
+      "dominantColor": 7304316,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
       "id": "beach-rake",
       "label": "Beach Rake",
       "category": "props",
@@ -26243,6 +26770,88 @@
       "voxelCount": 144,
       "dayVoxelCount": 144,
       "dominantColor": 12872258,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "crew-a",
+      "label": "Bar Crew",
+      "category": "people",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "sound": null,
+      "cost": null,
+      "mosaic": null,
+      "scenery": 0,
+      "shade": false,
+      "binReach": 0,
+      "run": null,
+      "width": 6,
+      "height": 14,
+      "depth": 4,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 144,
+      "dayVoxelCount": 144,
+      "dominantColor": 6200454,
+      "solidTops": [0],
+      "perches": [],
+      "ledges": [],
+      "turnless": false,
+      "footInset": 0
+    },
+    {
+      "id": "crew-b",
+      "label": "Kitchen Crew",
+      "category": "people",
+      "tiles": {
+        "x": 1,
+        "z": 1
+      },
+      "groundDecides": false,
+      "onTerrain": false,
+      "gateway": false,
+      "depot": null,
+      "sound": null,
+      "cost": null,
+      "mosaic": null,
+      "scenery": 0,
+      "shade": false,
+      "binReach": 0,
+      "run": null,
+      "width": 6,
+      "height": 14,
+      "depth": 4,
+      "emissive": [],
+      "water": [],
+      "windows": [],
+      "lights": [],
+      "seats": [],
+      "placement": {},
+      "venue": null,
+      "hire": null,
+      "nameplate": null,
+      "scale": 0.5,
+      "voxelCount": 144,
+      "dayVoxelCount": 144,
+      "dominantColor": 10133667,
       "solidTops": [0],
       "perches": [],
       "ledges": [],

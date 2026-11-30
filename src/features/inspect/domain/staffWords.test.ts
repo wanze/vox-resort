@@ -31,6 +31,18 @@ describe('taskWords', () => {
     expect(taskWords(facts({ kind: 'venue', venue: 'Bar' }))).toBe('On the way to the Bar');
   });
 
+  it('words a waiter’s round, the bar and then the loungers or the beach', () => {
+    const waiter = (parts: Partial<TaskFacts>) => taskWords(facts({ role: 'waiter', ...parts }));
+    expect(waiter({ kind: 'fetch', venue: 'Bar' })).toBe('Fetching drinks from the Bar');
+    expect(waiter({ kind: 'fetch', venue: 'The Anchor', named: true, working: true })).toBe(
+      'Loading a tray at The Anchor',
+    );
+    expect(waiter({ kind: 'serve', venue: 'Pool' })).toBe('Bringing drinks to the Pool');
+    expect(waiter({ kind: 'serve', venue: null, working: true })).toBe(
+      'Serving drinks at the beach',
+    );
+  });
+
   it('names a venue with a name of its own without "the"', () => {
     const named = (parts: Partial<TaskFacts>) =>
       taskWords(facts({ kind: 'venue', venue: 'The Anchor', named: true, ...parts }));

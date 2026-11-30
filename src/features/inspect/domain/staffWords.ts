@@ -6,6 +6,7 @@ const ROLE_TITLES: { readonly [role in StaffRole]: string } = {
   lifeguard: 'Lifeguard',
   animator: 'Animator',
   mechanic: 'Mechanic',
+  waiter: 'Waiter',
 };
 
 export const roleTitle = (role: StaffRole): string => ROLE_TITLES[role];
@@ -37,6 +38,7 @@ const AT_A_VENUE: { readonly [role in StaffRole]: (place: string) => string } = 
   lifeguard: (place) => `Watching ${place}`,
   animator: (place) => `Putting on a show at ${place}`,
   mechanic: (place) => `Mending ${place}`,
+  waiter: (place) => `Serving at ${place}`,
 };
 
 const theOf = (label: string | null): string | null => (label ? `the ${label}` : null);
@@ -51,20 +53,34 @@ function venueWords(facts: TaskFacts): string {
   return place ? AT_A_VENUE[facts.role](place) : 'At work';
 }
 
-export function taskWords(facts: TaskFacts): string {
-  const { kind, working } = facts;
-  if (kind === 'off') return 'Off duty';
-  if (kind === 'home') return 'Going home';
-  if (kind === 'idle') return 'Waiting for work';
-  if (kind === 'venue') return venueWords(facts);
-  if (kind === 'room') {
-    return working
-      ? `Making up a room at the ${facts.lodging ?? 'lodging'}`
-      : toThe(theOf(facts.lodging));
-  }
-  if (kind === 'sweep') return working ? 'Sweeping a path' : sweepWalk(facts);
-  if (kind === 'restock') return working ? 'Restocking at the depot' : 'Fetching supplies';
-  return working ? 'Watching the beach' : 'On the way to the tower';
+const roomWords = (facts: TaskFacts): string =>
+  facts.working
+    ? `Making up a room at the ${facts.lodging ?? 'lodging'}`
+    : toThe(theOf(facts.lodging));
+
+const WORDS: { readonly [kind in StaffTaskKind]: (facts: TaskFacts) => string } = {
+  off: () => 'Off duty',
+  home: () => 'Going home',
+  idle: () => 'Waiting for work',
+  venue: venueWords,
+  room: roomWords,
+  sweep: (facts) => (facts.working ? 'Sweeping a path' : sweepWalk(facts)),
+  restock: (facts) => (facts.working ? 'Restocking at the depot' : 'Fetching supplies'),
+  fetch: (facts) => fetchWords(facts),
+  serve: (facts) => serveWords(facts),
+  tower: (facts) => (facts.working ? 'Watching the beach' : 'On the way to the tower'),
+};
+
+export const taskWords = (facts: TaskFacts): string => WORDS[facts.kind](facts);
+
+function fetchWords(facts: TaskFacts): string {
+  const place = (facts.named ? facts.venue : theOf(facts.venue)) ?? 'the bar';
+  return facts.working ? `Loading a tray at ${place}` : `Fetching drinks from ${place}`;
+}
+
+function serveWords(facts: TaskFacts): string {
+  const place = (facts.named ? facts.venue : theOf(facts.venue)) ?? 'the beach';
+  return facts.working ? `Serving drinks at ${place}` : `Bringing drinks to ${place}`;
 }
 
 const sweepWalk = (facts: TaskFacts): string =>

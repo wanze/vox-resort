@@ -47,6 +47,17 @@ export default defineModel({
     capacity: 8,
     dwellSeconds: { min: 240, max: 480 },
     price: 3,
+    spots: [
+      { x: DISPLAY.along - 2, y: GROUND, z: FRONT + 1, facing: 0, for: 'crew', act: 'serve' },
+      {
+        x: (OVEN.x0 + OVEN.x1) / 2,
+        y: GROUND,
+        z: OVEN.z1 + 1,
+        facing: 2,
+        for: 'crew',
+        act: 'cook',
+      },
+    ],
     doors: [{ x: 8, z: FRONT, facing: 0 }],
     litter: 0.035,
   },

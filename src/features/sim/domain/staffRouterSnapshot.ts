@@ -28,6 +28,9 @@ export const STAFF_COLUMNS = [
   'load',
   'restocking',
   'goingHome',
+  'round',
+  'barOf',
+  'servedOf',
 ] as const;
 
 export type StaffColumn = (typeof STAFF_COLUMNS)[number];
@@ -47,6 +50,10 @@ export const staffRouterSnapshotSchema = z.object({
   load: uint8,
   restocking: uint8,
   goingHome: uint8,
+  // A waiter's: where in the fetch and serve of a round, the bar and what is served.
+  round: uint8,
+  barOf: int32,
+  servedOf: int32,
   now: z.number(),
   random: z.number().int(),
   // Optional, so a save from before orders loads with none open.
@@ -60,7 +67,7 @@ export function staffPerWorker(snapshot: StaffRouterSnapshot): readonly ArrayLik
 }
 
 // Venue and lodging indices are into the lists the snapshot was taken on; one past the end of
-// either means another list.
+// either means another list. A waiter may serve the beach, which is one past the venues.
 export function staffVenuesMatch(
   snapshot: StaffRouterSnapshot,
   venues: number,
@@ -71,6 +78,8 @@ export function staffVenuesMatch(
     snapshot.assigned.every(within) &&
     snapshot.lastStage.every(within) &&
     snapshot.roomOf.every((lodging) => lodging < lodgings) &&
+    snapshot.barOf.every(within) &&
+    snapshot.servedOf.every((venue) => venue <= venues) &&
     (snapshot.orders ?? []).every((order) => within(order.venue))
   );
 }

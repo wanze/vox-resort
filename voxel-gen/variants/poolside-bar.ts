@@ -52,6 +52,10 @@ export default defineModel({
     capacity: 10,
     dwellSeconds: { min: 600, max: 1800 },
     price: 3,
+    spots: [
+      { x: STOOLS[1], y: FLOOR, z: COUNTER.z1 - 3, facing: 0, for: 'crew', act: 'shake' },
+      { x: STOOLS[3], y: FLOOR, z: COUNTER.z1 - 3, facing: 0, for: 'crew', act: 'serve' },
+    ],
     doors: [{ x: 15, z: COUNTER.z1, facing: 0 }],
     litter: 0.02,
   },

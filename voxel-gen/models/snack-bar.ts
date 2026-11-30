@@ -38,7 +38,10 @@ export default defineModel({
     capacity: 10,
     dwellSeconds: { min: 300, max: 720 },
     price: 3,
-    spots: QUEUE.map((x) => ({ x, y: ON_BASE, z: COUNTER.z1 + 2, facing: 2 as const })),
+    spots: [
+      ...QUEUE.map((x) => ({ x, y: ON_BASE, z: COUNTER.z1 + 2, facing: 2 as const })),
+      { x: COUNTER.x1 + 2, y: ON_BASE, z: COUNTER.z + 1, facing: 0, for: 'crew', act: 'serve' },
+    ],
     doors: [{ x: 15, z: 12, facing: 0 }],
     litter: 0.05,
   },

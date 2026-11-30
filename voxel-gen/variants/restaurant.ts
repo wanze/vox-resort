@@ -20,6 +20,7 @@ const TERRACE = { x0: 1, x1: WING_LEFT - 1, z0: HALL_FRONT + 1, z1: 45 } as cons
 const PERGOLA = { z1: 30, piers: [3, 14, 25, 36] } as const;
 const GAP = { x0: 12, x1: 17 } as const;
 const DOOR = 50;
+const PASS = 15;
 
 // Only the table under the pergola sits by the west edge: further in, a chair is a
 // whole tile from any paving and the walk network drops it.
@@ -62,6 +63,21 @@ export default defineModel({
     capacity: 32,
     dwellSeconds: { min: 1800, max: 3600 },
     price: 8,
+    spots: [
+      { x: PASS + 1, y: GROUND, z: HALL_FRONT, facing: 0, for: 'crew', act: 'cook' },
+      {
+        x: PASS + 1,
+        y: GROUND,
+        z: HALL_FRONT + 2,
+        facing: 0,
+        for: 'crew',
+        act: 'tables',
+        stops: [
+          { x: TABLES[0][0] + 6, z: TABLES[0][1] + 1 },
+          ...SHADED.map(([x, z]) => ({ x: x + 2, z: z - 3 })),
+        ],
+      },
+    ],
     doors: [{ x: DOOR + 1, z: WING_FRONT, facing: 0 }],
   },
   build: (b: VoxelBuilder) => {
@@ -95,7 +111,7 @@ export default defineModel({
     for (const along of [5, 10]) {
       shutteredWindow(b, { face: 'z+', at: HALL_FRONT, along, y: ground + 4 });
     }
-    doorway(b, { face: 'z+', at: HALL_FRONT, along: 15, y: ground });
+    doorway(b, { face: 'z+', at: HALL_FRONT, along: PASS, y: ground });
     shutteredWindow(b, {
       face: 'z+',
       at: HALL_FRONT,

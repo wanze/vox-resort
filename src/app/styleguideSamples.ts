@@ -85,6 +85,7 @@ const STAFF_TALLY: StaffTally = {
   lifeguard: tally(1, 0, 0),
   animator: tally(0, 0, 2),
   mechanic: tally(0, 0, 0),
+  waiter: tally(1, 0, 0),
 };
 
 export const SAMPLE_STATUS: StatusView = {
@@ -99,10 +100,10 @@ export const SAMPLE_STATUS: StatusView = {
 };
 
 export const SAMPLE_STAFF: ShowcaseStats['staff'] = {
-  total: 5,
+  total: 6,
   working: 2,
-  roster: { cleaner: 2, lifeguard: 1, animator: 2, mechanic: 0 },
-  recommended: { cleaner: 3, lifeguard: 1, animator: 1, mechanic: 1 },
+  roster: { cleaner: 2, lifeguard: 1, animator: 2, mechanic: 0, waiter: 1 },
+  recommended: { cleaner: 3, lifeguard: 1, animator: 1, mechanic: 1, waiter: 1 },
   staffing: 'lean',
 };
 

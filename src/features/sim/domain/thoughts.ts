@@ -35,6 +35,7 @@ export const THOUGHT_KINDS = [
   'promised',
   'wedding',
   'heavy-bags',
+  'served',
 ] as const;
 
 export type ThoughtKind = (typeof THOUGHT_KINDS)[number];
@@ -52,6 +53,7 @@ const PRAISE: ReadonlySet<ThoughtKind> = new Set([
   'good-value',
   'sunrise',
   'wedding',
+  'served',
 ]);
 
 // Two simulated hours. The router reports a homeless guest at every node they reach all night,

@@ -87,11 +87,54 @@ const binoculars = defineModel({
   },
 });
 
-export const TOOL_SOURCES: readonly VoxelModelSource[] = [broom, hammer, toolbox, binoculars];
+// Fine voxels across, and the glasses stood on it: three, as a waiter's round is a few drinks.
+const TRAY_SIZE = 5;
+const GLASS_TOP = 2;
+const GLASSES = [
+  [1, 1],
+  [3, 2],
+  [1, 3],
+] as const;
+
+// Carried flat on the hands, so its underside is the grip.
+export const TRAY_GRIP_VOXELS = 0;
+
+const trayOf = (id: string, label: string, loaded: boolean) =>
+  defineModel({
+    id,
+    label,
+    category: 'props',
+    tiles: { x: 1, z: 1 },
+    scale: FIGURE_SCALE,
+    build: (b: VoxelBuilder) => {
+      const { amber, bloom, glass, metal } = PALETTE;
+      const last = TRAY_SIZE - 1;
+      b.box(0, last, 0, 0, 0, last, metal.light);
+      if (!loaded) return;
+      for (const [index, [x, z]] of GLASSES.entries()) {
+        b.box(x, x, 1, GLASS_TOP - 1, z, z, index === 1 ? bloom.base : amber.light);
+        b.set(x, GLASS_TOP, z, glass.light);
+      }
+    },
+  });
+
+const tray = trayOf('tray', 'Tray', false);
+const trayLoaded = trayOf('tray-loaded', 'Tray of Drinks', true);
+
+export const TOOL_SOURCES: readonly VoxelModelSource[] = [
+  broom,
+  hammer,
+  toolbox,
+  binoculars,
+  tray,
+  trayLoaded,
+];
 
 export const TOOL_IDS = {
   broom: broom.id,
   hammer: hammer.id,
   toolbox: toolbox.id,
   binoculars: binoculars.id,
+  tray: tray.id,
+  trayLoaded: trayLoaded.id,
 } as const;

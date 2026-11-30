@@ -57,8 +57,10 @@ function placesOf(model: VoxelModel) {
   };
 }
 
+// The crew stand behind the counter, nowhere a visitor is drawn, so they declare no place.
 const declaresPlaces = (model: VoxelModel): boolean =>
-  (model.venue?.spots ?? []).length > 0 || model.seats.some((seat) => seat.watches);
+  (model.venue?.spots ?? []).some((spot) => spot.for !== 'crew') ||
+  model.seats.some((seat) => seat.watches);
 
 describe('VARIANTS', () => {
   it('offers an alternative to a model the catalogue has', () => {

@@ -29,6 +29,11 @@ export const DRAWN_POSE = {
   sweep: 21,
   // Walking, the +x hand up in front holding a broom over the shoulder; progress as a haul's.
   shoulder: 22,
+  // Both forearms up at the shoulders, pumping a shaker with the progress.
+  shake: 23,
+  // Sat up flat as sitFlat, the near hand brought to the mouth and down again over the progress:
+  // a drink a waiter has just brought.
+  sip: 24,
 } as const;
 
 // Short of 1, so the shader's floor still reads the code the progress was added to.
@@ -74,3 +79,7 @@ export const broomArm = (progress: number): number =>
 // Radians the +x arm is held forward, the hand under a broom laid over the shoulder: the broom
 // is laid from this hand, so the shader and the crowd field must agree on it.
 export const CARRY_SHOULDER_ARM = 0.3 * Math.PI;
+
+// Voxels a reach lifts the whole figure at its height: a tray is held at the hands this leaves,
+// so the shader and the crowd field must agree on it.
+export const REACH_HOP_VOXELS = 0.8;

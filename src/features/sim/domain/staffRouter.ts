@@ -12,6 +12,7 @@ import { blockedAt } from '../../crowd/domain/sandGrid';
 import { BEACH_SURFACE, type WalkNetwork } from '../../crowd/domain/walkNetwork';
 import { createRandom, resumeRandom } from '../../layout/domain/random';
 import { isBeach } from '../../layout/domain/shoreline';
+import { beachVenueFor } from './beach';
 import { brokenFirst, isBroken, repair, type Breakdowns } from './breakdowns';
 import type { Depot } from './depots';
 import { doorsFor } from './doors';
@@ -20,6 +21,14 @@ import { openNow } from './hours';
 import type { Lodging } from './lodgings';
 import { litterAt, mostLittered, PIECE, sweep, type Litter } from './litter';
 import { sandRoutesFor, walkableOverSand, type SandPoint, type SandRoute } from './sandRoute';
+import {
+  FETCH_TICKS,
+  hopsFrom,
+  SERVE_TICKS,
+  servedVenues,
+  servingNodes,
+  type Service,
+} from './service';
 import type { Staff } from './staff';
 import { staffVenuesMatch, type StaffRouterSnapshot } from './staffRouterSnapshot';
 import {
@@ -130,6 +139,13 @@ const NOBODY = -1;
 
 const NOON = 12 * 60;
 
+// Where a waiter is in a round: a stand at the bar between rounds is a wait, not a round.
+const ROUND = { none: 0, fetch: 1, serve: 2, wait: 3 } as const;
+
+// A waiter with nothing to carry stands at the bar this long before looking again, held rather
+// than wandering: a wander draws from the staff crowd's stream, which every other body shares.
+const WAIT_TICKS = 10;
+
 export const STAFF_TASK_KINDS = [
   'off',
   'idle',
@@ -138,6 +154,8 @@ export const STAFF_TASK_KINDS = [
   'sweep',
   'restock',
   'tower',
+  'fetch',
+  'serve',
   'home',
 ] as const;
 
@@ -261,6 +279,12 @@ export function createStaffRouter(parts: {
   // Under renovation or still going up: no show and no watch, and a lifeguard there waits at the
   // door. Omitted, nothing ever is.
   readonly shut?: (venue: number) => boolean;
+  // Late-bound to the guests' router, whose list has the beach one past the resort's venues.
+  // Omitted, nobody is ever served.
+  readonly serving?: {
+    readonly thirstyAt: (venue: number) => number;
+    readonly serve: (venue: number, bar: number) => void;
+  };
   // Seeded so a bench run replays the same scene.
   readonly seed: number;
 }): StaffRouter {
@@ -886,6 +910,7 @@ export function createStaffRouter(parts: {
     }
     if (role === 'animator') state.lastStage[worker] = venue;
     if (role === 'mechanic') mend(venue);
+    if (role === 'waiter') finishRound(worker);
     state.sheltering[worker] = 0;
     giveUp(worker);
   };
@@ -1019,6 +1044,7 @@ export function createStaffRouter(parts: {
 
   const dropTasks = (worker: number): void => {
     if (state.towerOf[worker]! >= 0) giveUpTower(worker);
+    giveUpService(worker);
     giveUp(worker);
     giveUpTile(worker);
     giveUpRoom(worker);
@@ -1077,10 +1103,151 @@ export function createStaffRouter(parts: {
     return -1;
   };
 
+  // The guests' list: the resort's venues and, where there is sand, the beach after them.
+  const servedList = (): readonly Venue[] => {
+    if (caches.beach === undefined) caches.beach = beachVenueFor(network);
+    return caches.beach ? [...venues, caches.beach] : venues;
+  };
+
+  const servingField = (venue: number): FlowField => {
+    if (venue < venues.length) return fieldFor(venue);
+    caches.beachField ??= flowFieldFor(network, [...network.gates]);
+    return caches.beachField;
+  };
+
+  const servedOpen = (list: readonly Venue[], venue: number): boolean => {
+    const place = list[venue];
+    if (!place || (venue < venues.length && !isUsable(venue))) return false;
+    return openNow(place, weatherEffect(weatherNow()), tickOfDay());
+  };
+
+  // The venue with the most thirsty guests and nobody serving it, from a bar this waiter reaches.
+  const pickService = (at: number): Service | null => {
+    const serving = parts.serving;
+    if (!serving) return null;
+    const list = servedList();
+    const hops = (bar: number, venue: number): number => {
+      const key = bar * (list.length + 1) + venue;
+      let known = caches.serviceHops.get(key);
+      if (known === undefined) {
+        known = hopsFrom(fieldFor(bar), servingNodes(list[venue]!, network, routes.index));
+        caches.serviceHops.set(key, known);
+      }
+      return known;
+    };
+    let best: Service | null = null;
+    let most = 0;
+    for (const service of servedVenues(list, hops, (venue) => servedOpen(list, venue))) {
+      if (claims.servedBy[service.venue] !== NOBODY) continue;
+      const thirsty = serving.thirstyAt(service.venue);
+      if (thirsty <= most || fieldFor(service.bar).next[at]! < 0) continue;
+      best = service;
+      most = thirsty;
+    }
+    return best;
+  };
+
+  const takeService = (worker: number, service: Service): void => {
+    claims.servedBy[service.venue] = worker;
+    state.servedOf[worker] = service.venue;
+    state.barOf[worker] = service.bar;
+    state.round[worker] = ROUND.fetch;
+  };
+
+  const giveUpService = (worker: number): void => {
+    const venue = state.servedOf[worker]!;
+    if (venue >= 0 && claims.servedBy[venue] === worker) claims.servedBy[venue] = NOBODY;
+    state.servedOf[worker] = NOBODY;
+    state.barOf[worker] = NOBODY;
+    state.round[worker] = ROUND.none;
+  };
+
+  const holdFor = (worker: number, door: number, ticks: number): void => {
+    standAt(worker, door);
+    state.doorOf[worker] = door;
+    state.until[worker] = now + ticks;
+    state.working[worker] = 1;
+    workingCount++;
+  };
+
+  // The nearest bar's door, closed or not: a waiter with nothing to carry waits where the
+  // drinks come from.
+  const nearestBar = (at: number): number => {
+    let best = NOBODY;
+    let fewest = -1;
+    for (let venue = 0; venue < venues.length; venue++) {
+      if (venues[venue]!.role !== 'drink') continue;
+      const hops = fieldFor(venue).hops[at] ?? -1;
+      if (hops >= 0 && (fewest < 0 || hops < fewest)) {
+        best = venue;
+        fewest = hops;
+      }
+    }
+    return best;
+  };
+
+  const waitAtTheBar = (worker: number, at: number): number => {
+    const bar = nearestBar(at);
+    if (bar < 0) return -1;
+    const onward = fieldFor(bar).next[at] ?? -1;
+    if (onward >= 0 && onward !== at) return onward;
+    state.round[worker] = ROUND.wait;
+    holdFor(worker, at, WAIT_TICKS);
+    return -1;
+  };
+
+  // The served venue shut while the tray was loaded, say for the rain, or the bar on the way.
+  const serviceShut = (worker: number): boolean => {
+    const list = servedList();
+    const fetching = state.round[worker] === ROUND.fetch;
+    return (
+      !servedOpen(list, state.servedOf[worker]!) ||
+      (fetching && !servedOpen(list, state.barOf[worker]!))
+    );
+  };
+
+  // A round dropped on the way is no round: the waiter looks again from where they stand.
+  const towardsService = (worker: number, at: number): number => {
+    if (serviceShut(worker)) {
+      giveUpService(worker);
+      return waiterStep(worker, at);
+    }
+    const fetching = state.round[worker] === ROUND.fetch;
+    const target = fetching ? state.barOf[worker]! : state.servedOf[worker]!;
+    const onward = servingField(target).next[at] ?? -1;
+    if (onward < 0) {
+      giveUpService(worker);
+      return -1;
+    }
+    if (onward !== at) return onward;
+    holdFor(worker, at, fetching ? FETCH_TICKS : SERVE_TICKS);
+    if (!fetching) parts.serving?.serve(target, state.barOf[worker]!);
+    return -1;
+  };
+
+  function waiterStep(worker: number, at: number): number {
+    if (state.round[worker] === ROUND.fetch || state.round[worker] === ROUND.serve) {
+      return towardsService(worker, at);
+    }
+    const service = pickService(at);
+    if (!service) return waitAtTheBar(worker, at);
+    takeService(worker, service);
+    return towardsService(worker, at);
+  }
+
+  // Loaded at the bar, the tray goes out; handed round, the round is over.
+  const finishRound = (worker: number): void => {
+    const round = state.round[worker];
+    if (round === ROUND.fetch) state.round[worker] = ROUND.serve;
+    else if (round === ROUND.serve) giveUpService(worker);
+    else state.round[worker] = ROUND.none;
+  };
+
   const roleStep = (worker: number, at: number): number => {
     const role = staff.role[worker];
     if (role === 'lifeguard') return lifeguardStep(worker, at);
     if (role === 'animator') return animatorStep(worker, at);
+    if (role === 'waiter') return waiterStep(worker, at);
     return role === 'mechanic' ? mechanicStep(worker, at) : cleanerStep(worker, at);
   };
 
@@ -1094,6 +1261,7 @@ export function createStaffRouter(parts: {
       if (state.towerOf[worker]! >= 0) claims.towerBy.set(state.towerOf[worker]!, worker);
       if (state.tileOf[worker]! >= 0) claims.tileClaimedBy[state.tileOf[worker]!] = worker;
       if (state.roomOf[worker]! >= 0) claims.roomBy[state.roomOf[worker]!] = worker;
+      if (state.servedOf[worker]! >= 0) claims.servedBy[state.servedOf[worker]!] = worker;
     }
     workingCount = state.working.reduce((total, each) => total + each, 0);
   };
@@ -1106,6 +1274,8 @@ export function createStaffRouter(parts: {
   };
 
   const claimedKind = (worker: number): StaffTaskKind => {
+    if (state.round[worker] === ROUND.fetch) return 'fetch';
+    if (state.round[worker] === ROUND.serve) return 'serve';
     if (state.restocking[worker] === 1) return 'restock';
     if (state.roomOf[worker]! >= 0) return 'room';
     if (state.tileOf[worker]! >= 0) return 'sweep';
@@ -1351,6 +1521,13 @@ export function createStaffRouter(parts: {
     }
   };
 
+  // Where a waiter's leg goes, the bar or what is served; the beach is one past the venues.
+  const waiterTarget = (worker: number): number | undefined => {
+    const round = state.round[worker];
+    if (round === ROUND.fetch) return state.barOf[worker];
+    return round === ROUND.serve ? state.servedOf[worker] : undefined;
+  };
+
   const claimedAndWorking = (held: Int32Array, venue: number): boolean => {
     const worker = held[venue] ?? NOBODY;
     return worker >= 0 && state.working[worker] === 1;
@@ -1422,7 +1599,7 @@ export function createStaffRouter(parts: {
 
     taskOf(worker, into = createStaffTask()) {
       into.kind = kindOf(worker);
-      into.venue = state.assigned[worker] ?? NOBODY;
+      into.venue = waiterTarget(worker) ?? state.assigned[worker] ?? NOBODY;
       into.lodging = state.roomOf[worker] ?? NOBODY;
       into.tile = state.tileOf[worker] ?? NOBODY;
       into.seat = state.towerOf[worker] ?? NOBODY;
@@ -1506,6 +1683,11 @@ interface StaffCaches {
   readonly tileSandRoutes: Map<number, readonly SandRoute[]>;
   // Undefined until swept; null when no depot door reaches the paving.
   depotField: FlowField | null | undefined;
+  // Undefined until a waiter first asks; null on a plot with no sand.
+  beach: Venue | null | undefined;
+  beachField: FlowField | undefined;
+  // From a bar's door to what it serves, by bar and venue: the graph decides it, not the hour.
+  readonly serviceHops: Map<number, number>;
   readonly depotAtNode: Map<number, number>;
 }
 
@@ -1517,6 +1699,9 @@ function staffCachesFor(venues: readonly Venue[]): StaffCaches {
     tileSandRoutes: new Map(),
     depotField: undefined,
     depotAtNode: new Map(),
+    beach: undefined,
+    beachField: undefined,
+    serviceHops: new Map(),
   };
 }
 

@@ -166,7 +166,7 @@ export interface ModelSeat {
 }
 
 // Where a visitor is drawn: `watcher` places are for the line, the rest for somebody at work, a
-// `staff` place for a cleaner or a mechanic.
+// `staff` place for a cleaner or a mechanic, a `crew` one for the venue's own hands behind it.
 // Measured as a seat is, except that a standing spot's y is the layer the feet stand in.
 export interface ModelSpot {
   readonly x: number;
@@ -174,7 +174,7 @@ export interface ModelSpot {
   readonly z: number;
   readonly facing: QuarterTurns;
   readonly pose?: SeatPose | 'stand';
-  readonly for?: 'visitor' | 'watcher' | 'animator' | 'lifeguard' | 'staff';
+  readonly for?: 'visitor' | 'watcher' | 'animator' | 'lifeguard' | 'staff' | 'crew';
   // A player's place in the venue's game, on the half of the court that is theirs.
   readonly game?: GameKind;
   readonly side?: 0 | 1;
@@ -182,9 +182,11 @@ export interface ModelSpot {
   readonly lane?: number;
   // Drawn doing this rather than standing still; a swing hangs from the bar on layer `pivot`, and
   // tag is played over the `yard`'s cells by everybody at a spot sharing it.
-  readonly act?: SpotAct;
+  readonly act?: SpotAct | CrewAct;
   readonly pivot?: number;
   readonly yard?: ModelRect;
+  // A `tables` server's round, walked in order and back from the spot.
+  readonly stops?: readonly { readonly x: number; readonly z: number }[];
   // A gym's: run and jump on the spot, lift, or sit up on a mat lying with its legs to `facing`.
   readonly station?: Station;
   // Offered to a child before an adult.
@@ -192,6 +194,10 @@ export interface ModelSpot {
 }
 
 export type SpotAct = 'swing' | 'dig' | 'tag' | 'play' | 'rinse';
+
+// A crew spot's: shaking drinks, stirring at a stove, handing over the counter, or a round of
+// the venue's tables with a tray.
+export type CrewAct = 'shake' | 'cook' | 'serve' | 'tables';
 
 export type Station = 'run' | 'jump' | 'lift' | 'mat';
 
@@ -656,6 +662,7 @@ function venueFrom(venue: ModelVenue, minX: number, minY: number, minZ: number):
             y: spot.y - minY,
             ...(spot.pivot === undefined ? {} : { pivot: spot.pivot - minY }),
             ...(spot.yard ? { yard: moved(spot.yard) } : {}),
+            ...(spot.stops ? { stops: spot.stops.map(moved) } : {}),
           })),
         }
       : {}),

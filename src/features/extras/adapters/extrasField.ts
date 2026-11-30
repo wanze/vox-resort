@@ -8,6 +8,7 @@ import {
   buildCrowdField,
   type CrowdField,
   type PushedModels,
+  type ToolModels,
 } from '../../crowd/adapters/crowdField';
 import { createCrowd, holdAt } from '../../crowd/domain/crowd';
 import { walkNetworkFor } from '../../crowd/domain/walkNetwork';
@@ -35,6 +36,8 @@ export interface ExtrasFieldOptions {
   readonly rake?: ModelGeometry;
   // By EXTRA_PROP: what is drawn for an extra pushing it. Left out, nothing is.
   readonly pushes?: ReadonlyMap<number, ModelGeometry>;
+  // What is held rather than pushed, as a waiter's tray; left out, nothing is.
+  readonly tools?: ToolModels;
 }
 
 // Two paving tiles, so the crowd has an edge and counts its bodies on the plot: nothing reads
@@ -96,6 +99,7 @@ export function buildExtrasField(options: ExtrasFieldOptions): ExtrasField {
     drawnAs,
     joinsIn: false,
     pushes: pushesOf(extras, options),
+    ...(options.tools ? { tools: options.tools } : {}),
   });
   // Answers whether anybody is shown.
   const show = (): boolean => {

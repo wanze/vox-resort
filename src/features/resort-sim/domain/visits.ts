@@ -11,7 +11,7 @@ import { archetypeOf } from '../../sim/domain/archetypes';
 import { isBeach as isTheBeach } from '../../sim/domain/beach';
 import { conditionOf, DETOUR_UPSET, isShabby } from '../../sim/domain/condition';
 import { valueThought } from '../../sim/domain/expectations';
-import { frighten, remember, upset } from '../../sim/domain/happiness';
+import { frighten, please, remember, upset } from '../../sim/domain/happiness';
 import { DARK_UNEASE, darknessAt, gloomAt } from '../../sim/domain/lamplight';
 import { burnTheSunbathers, hurt, mishap, UNWATCHED_UNEASE } from '../../sim/domain/incidents';
 import { record } from '../../sim/domain/ledger';
@@ -30,6 +30,7 @@ import {
   worstAt,
   type NuisanceLive,
 } from '../../sim/domain/nuisance';
+import { relieve } from '../../sim/domain/needs';
 import { CROWD_UNEASE, crushOf } from '../../sim/domain/pathCrowds';
 import { factorOf, overpriced } from '../../sim/domain/pricing';
 import {
@@ -43,6 +44,7 @@ import {
 import { mix } from '../../random/domain/hash';
 import { type Review, reviewFor } from '../../sim/domain/reviews';
 import { sceneryAt } from '../../sim/domain/scenery';
+import { SERVED_BELOW, SERVED_CHEER, serveRound } from '../../sim/domain/service';
 import { earn } from '../../sim/domain/takings';
 import { TICKS_PER_DAY } from '../../sim/domain/simClock';
 import {
@@ -333,4 +335,45 @@ function payForVisit(resort: SimState, tick: number, person: number, venue: Venu
   if (priceOf(venue.id) > 0 && overpriced(factor, resort.rating.stars)) {
     hear(resort, tick, person, 'not-worth-it', venue.label);
   }
+}
+
+// Settled in: at the beach resting on the pitch, not on an errand off it, and inside a pool
+// rather than in its line. `venue` is the guests' router's, the beach one past the venues.
+function stayingAt(resort: SimState, venue: number): number[] {
+  const { guests, router } = resort;
+  const beach = venue >= resort.venues.length;
+  const staying: number[] = [];
+  for (let person = 0; person < guests.count; person++) {
+    if (guests.present[person] !== 1 || router.venueIndexOf(person) !== venue) continue;
+    if (beach ? router.stayOf(person) !== 'resting' : router.isWaitingAt(person)) continue;
+    staying.push(person);
+  }
+  return staying;
+}
+
+export function thirstyAt(resort: SimState, venue: number): number {
+  const thirst = resort.needs.level.thirst;
+  let thirsty = 0;
+  for (const person of stayingAt(resort, venue)) if (thirst[person]! < SERVED_BELOW) thirsty++;
+  return thirsty;
+}
+
+// A tray handed round where the guests are staying: the bar's thirst relief and price, without
+// the walk to its counter. Only thirst: the bar's fun is the bar's, not the tray's.
+export function serveAt(resort: SimState, venue: number, bar: number, tick: number): void {
+  const from = resort.venues[bar];
+  if (!from) return;
+  const price = chargeOf(from.id, factorOf(resort.prices, from.id));
+  const { needs } = resort;
+  const { served, earned } = serveRound(stayingAt(resort, venue), needs.level.thirst, tick, price);
+  if (served.length === 0) return;
+  const relief = from.satisfies.filter((each) => each.need === 'thirst');
+  for (const person of served) {
+    relieve(needs, person, relief);
+    please(resort.happiness, person, SERVED_CHEER);
+    hear(resort, tick, person, 'served', null);
+    resort.servedAt[person] = tick;
+  }
+  resort.ledger = record(resort.ledger, 'visit', earned);
+  earn(resort.takings, from.key, earned);
 }

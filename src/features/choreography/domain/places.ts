@@ -1,4 +1,5 @@
 import type {
+  CrewAct,
   ModelArea,
   ModelFloor,
   ModelLane,
@@ -74,6 +75,22 @@ export interface SpotActPlace extends PlaceAt {
 
 export type Place = StillPlace | AreaPlace | LoopPlace | SpotActPlace;
 
+// Where the venue's own crew works, kept apart from every place a guest or staff is given.
+export interface CrewPlace {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly heading: number;
+  readonly act: CrewAct;
+  // A tables server's round in world voxels, the spot itself first; the spot alone otherwise.
+  readonly stops: readonly { readonly x: number; readonly z: number }[];
+}
+
+const CREW_ACTS: ReadonlySet<string> = new Set<CrewAct>(['shake', 'cook', 'serve', 'tables']);
+
+const crewActOf = (act: ModelSpot['act']): CrewAct | undefined =>
+  act !== undefined && CREW_ACTS.has(act) ? (act as CrewAct) : undefined;
+
 export interface VenuePlaces {
   readonly visitors: readonly Place[];
   readonly watchers: readonly Place[];
@@ -81,6 +98,7 @@ export interface VenuePlaces {
   readonly lifeguards: readonly Place[];
   // Where a cleaner sweeps or a mechanic mends; with none, they are drawn where the sim has them.
   readonly staff?: readonly Place[];
+  readonly crew?: readonly CrewPlace[];
   readonly game?: Game;
   readonly golf?: GolfCourse;
   readonly floor?: Floor;
@@ -149,10 +167,10 @@ function yardOf(site: SeatSite, spot: ModelSpot, yards: Map<string, Yard>): Yard
 // What the art adds to a spot's place: the act it is drawn in, or the game it plays a part in.
 function extrasOf(site: SeatSite, spot: ModelSpot, yards: Map<string, Yard>) {
   if (spot.station) return { act: 'station' as const, station: spot.station };
-  if (spot.act) {
+  if (spot.act && !crewActOf(spot.act)) {
     const yard = yardOf(site, spot, yards);
     return {
-      act: spot.act,
+      act: spot.act as SpotAct,
       ...(spot.pivot === undefined ? {} : { pivot: site.y + spot.pivot }),
       ...(yard ? { yard } : {}),
     };
@@ -163,10 +181,31 @@ function extrasOf(site: SeatSite, spot: ModelSpot, yards: Map<string, Yard>) {
   };
 }
 
-function addSpots(places: PlacesByKind, site: SeatSite, spots: readonly ModelSpot[]): void {
+function crewPlace(site: SeatSite, spot: ModelSpot, at: SeatSpot): CrewPlace {
+  const stops = (spot.stops ?? []).map((stop) => turned(site, stop.x + 0.5, stop.z + 0.5));
+  return {
+    x: at.x,
+    y: at.y,
+    z: at.z,
+    heading: at.heading,
+    act: crewActOf(spot.act) ?? 'serve',
+    stops: [{ x: at.x, z: at.z }, ...stops],
+  };
+}
+
+function addSpots(
+  places: PlacesByKind,
+  crew: CrewPlace[],
+  site: SeatSite,
+  spots: readonly ModelSpot[],
+): void {
   const spotsAt = seatSpotsFor([{ ...site, seats: spots.map(asSeat) }]);
   const yards = new Map<string, Yard>();
   for (const [index, spot] of spots.entries()) {
+    if (spot.for === 'crew') {
+      crew.push(crewPlace(site, spot, spotsAt[index]!));
+      continue;
+    }
     const kind = spot.for ?? 'visitor';
     places[kind].push({
       ...placeAt(spotsAt[index]!, poseOf(spot.pose), kind, -1),
@@ -377,7 +416,8 @@ function placesOf(placement: Placement, seatIndex: ReadonlyMap<string, number>):
   const { spots = [], areas = [], loops = [], order = [] } = venue ?? {};
   if (site.seats.length + spots.length + areas.length + loops.length === 0) return NO_PLACES;
   const fromSpots = byKind();
-  addSpots(fromSpots, site, spots);
+  const crew: CrewPlace[] = [];
+  addSpots(fromSpots, crew, site, spots);
   const fromSeats = byKind();
   addSeats(fromSeats, site, seatIndex);
   const groups: Record<PlaceGroup, readonly Place[]> = {
@@ -393,6 +433,7 @@ function placesOf(placement: Placement, seatIndex: ReadonlyMap<string, number>):
     animators: fromSpots.animator,
     lifeguards: fromSpots.lifeguard,
     staff: fromSpots.staff,
+    ...(crew.length > 0 ? { crew } : {}),
     ...(venue ? playedOn(site, venue, visitors) : {}),
   };
 }

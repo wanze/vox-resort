@@ -5,6 +5,7 @@
 import type { VoxelModelSource } from '../voxelgen.ts';
 import beach_attendant from '../people/attendant.ts';
 import courier from '../people/courier.ts';
+import { CREW_SOURCES } from '../people/crew.ts';
 import ball_basket from './ball-basket.ts';
 import ball_golf from './ball-golf.ts';
 import ball_tennis from './ball-tennis.ts';
@@ -46,4 +47,5 @@ export const PROP_SOURCES: readonly VoxelModelSource[] = [
   ...LINEN_TROLLEY_SOURCES,
   ...HAND_TRUCK_SOURCES,
   courier,
+  ...CREW_SOURCES,
 ];

@@ -17,6 +17,7 @@ const PIN_ICONS: { readonly [role in StaffRole]: IconName } = {
   lifeguard: 'guard',
   animator: 'animator',
   mechanic: 'mechanic',
+  waiter: 'bar',
 };
 
 export function StaffPins({ elements, onSelectWorker }: StaffPinsProps) {

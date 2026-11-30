@@ -6,6 +6,7 @@ import { beachTilesOf, shoreFor } from '../../layout/domain/shoreline';
 import { terrainFor } from '../../layout/domain/terrain';
 import { referenceWorldOf } from '../../resort-prep/domain/referenceResort';
 import { planOfWorld } from '../../resort-prep/domain/savedWorld';
+import { servedPlaces } from '../../sim/domain/service';
 import { rosterFor, workplacesOf } from '../../sim/domain/staff';
 import { takeOffPlot } from '../../crowd/domain/crowd';
 import type { SimNow } from './simNow';
@@ -83,13 +84,14 @@ describe('litterWindowOf', () => {
 describe('rosterNow', () => {
   it('follows the venues standing', () => {
     const state = freshState();
-    const { posts } = state.staff.crowd.network;
+    const { network } = state.staff.crowd;
+    const served = servedPlaces(state.venues, network, pavingIndexOf(network));
     expect(rosterNow(state).recommended).toEqual(
-      rosterFor(workplacesOf(state.venues, posts, state.lodgings)),
+      rosterFor(workplacesOf(state.venues, network.posts, state.lodgings, served)),
     );
     state.venues = [];
     expect(rosterNow(state).recommended).toEqual(
-      rosterFor(workplacesOf([], posts, state.lodgings)),
+      rosterFor(workplacesOf([], network.posts, state.lodgings, 0)),
     );
   });
 });

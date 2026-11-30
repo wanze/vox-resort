@@ -1,11 +1,11 @@
-import type { RefObject } from 'react';
+import { memo, type RefObject } from 'react';
 import type { StaffRole } from '../../sim/domain/staff';
 import { PINNED_STAFF } from '../domain/staffPins';
 import { PixelIcon } from '../../../shared/components/PixelIcon';
 import type { IconName } from '../../../shared/components/pixelIcons';
 import { roleWord } from './staffWords';
 
-export interface StaffPinsProps {
+interface StaffPinsProps {
   // Positioned, titled and shown by the render loop; React only makes one per member of staff.
   readonly elements: RefObject<(HTMLButtonElement | null)[]>;
   readonly onSelectWorker: (worker: number) => void;
@@ -21,7 +21,8 @@ const PIN_ICONS: { readonly [role in StaffRole]: IconName } = {
   gardener: 'gardener',
 };
 
-export function StaffPins({ elements, onSelectWorker }: StaffPinsProps) {
+// The HUD re-renders on every publish; unchanged props would still re-bind each pin's ref.
+export const StaffPins = memo(function StaffPins({ elements, onSelectWorker }: StaffPinsProps) {
   return (
     <div className="hud-pins">
       {PINNED_STAFF.map(({ worker, role }) => (
@@ -44,4 +45,4 @@ export function StaffPins({ elements, onSelectWorker }: StaffPinsProps) {
       ))}
     </div>
   );
-}
+});

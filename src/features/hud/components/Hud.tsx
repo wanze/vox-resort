@@ -1,4 +1,12 @@
-import { useEffect, useState, type ReactNode, type RefCallback } from 'react';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+  type RefCallback,
+} from 'react';
 import { AdvicePanel } from './AdvicePanel';
 import { ArmedChip } from './ArmedChip';
 import { BuildPalette, type PreviewLookup } from './BuildPalette';
@@ -40,7 +48,6 @@ import { ProgrammePanel } from '../../events/components/ProgrammePanel';
 import { SavesPanel } from '../../saves/components/SavesPanel';
 import { readableById, slotsBusy, UNSAVED_ID } from '../../saves/domain/saveSlots';
 import { SharePanel } from '../../sharing/components/SharePanel';
-import { DebugPanel } from '../../debug/components/DebugPanel';
 import { FollowCard, type FollowSheet } from '../../guest-view/components/FollowCard';
 import { collapsedOnView } from '../../guest-view/domain/followSheet';
 import type { ViewMode } from '../../guest-view/domain/followRig';
@@ -66,7 +73,7 @@ import type { GameMode, Ledger } from '../../sim/domain/ledger';
 import type { SeasonReport } from '../../sim/domain/season';
 import type { LandView } from '../../land/domain/landRights';
 import { staffUpOffer } from '../domain/staffUpOffer';
-import { markersOf, type OrderSpot } from '../domain/markers';
+import { markersOf, type Marker, type OrderSpot } from '../domain/markers';
 import type { SignSpot } from '../domain/signs';
 import type { UpdateAction } from '../domain/news';
 import type { HudControls, InspectorControls } from './hudControls';
@@ -74,6 +81,11 @@ import type { HudNodes } from './hudNodes';
 import { useHudSlice } from './useHudSlice';
 import type { HudStore } from '../domain/hudStore';
 import type { ShowcaseStats, StatusView, VoicesView } from '../domain/views';
+
+// Only a debug build ever renders it, so production never fetches the chunk.
+const DebugPanel = lazy(() =>
+  import('../../debug/components/DebugPanel').then((m) => ({ default: m.DebugPanel })),
+);
 
 interface HudPlacement {
   readonly tool: BuildTool | null;
@@ -309,12 +321,14 @@ const CONTENT: { readonly [panel in Panel]: (props: HudView) => ReactNode } = {
     props.debug ? <RenderStats stats={props.stats} elements={props.nodes} /> : null,
   actions: ({ debug, resort, clock }) =>
     debug ? (
-      <DebugPanel
-        debug={debug}
-        season={resort.season}
-        forcedWeather={clock.forcedWeather}
-        onWeatherChange={clock.setWeather}
-      />
+      <Suspense fallback={null}>
+        <DebugPanel
+          debug={debug}
+          season={resort.season}
+          forcedWeather={clock.forcedWeather}
+          onWeatherChange={clock.setWeather}
+        />
+      </Suspense>
     ) : null,
 };
 
@@ -481,9 +495,17 @@ const turnShown = (props: HudView): boolean =>
 const signsShown = (props: HudView): boolean =>
   props.news.prefs.signs && props.guestView.following === null;
 
+const NO_TILES: readonly Marker['at'][] = [];
+
 // The same list ProblemMarkers draws, so a sign gives way only to a marker that is showing.
-const markedTiles = (props: HudView) =>
-  markersShown(props) ? markersOf(props.advice).map((marker) => marker.at) : [];
+// Memoised on its inputs so VenueSigns can skip the renders where neither changed.
+function useMarkedTiles(props: HudView) {
+  const shown = markersShown(props);
+  return useMemo(
+    () => (shown ? markersOf(props.advice).map((marker) => marker.at) : NO_TILES),
+    [shown, props.advice],
+  );
+}
 
 type Collapse = (collapsed: boolean) => void;
 
@@ -546,6 +568,7 @@ export function Hud({ hud, nodes, controls, placement, inspector, chrome }: HudP
     nodes,
     inspector,
   };
+  const marked = useMarkedTiles(props);
   return (
     <div className="hud">
       <TopBar
@@ -638,7 +661,7 @@ export function Hud({ hud, nodes, controls, placement, inspector, chrome }: HudP
           spots={props.signs}
           shown={signsShown(props)}
           named={props.signsNamed}
-          marked={markedTiles(props)}
+          marked={marked}
           elements={props.nodes.signs}
           onSelectAt={props.inspector.selectAt}
         />

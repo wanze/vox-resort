@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { pixelArt, type PixelArt } from '../domain/pixelArt';
 import { ICONS, INKS, type IconName } from './pixelIcons';
 
@@ -5,13 +6,14 @@ const ART = Object.fromEntries(
   Object.entries(ICONS).map(([name, rows]) => [name, pixelArt(rows)]),
 ) as { readonly [name in IconName]: PixelArt };
 
-export interface PixelPictureProps {
+interface PixelPictureProps {
   readonly art: PixelArt;
   // Whole numbers only: anything else lands pixels between screen pixels and blurs them.
   readonly scale?: number;
 }
 
-export function PixelPicture({ art, scale = 2 }: PixelPictureProps) {
+// Every icon re-rendered with the HUD is hundreds of rects for art that never changes.
+export const PixelPicture = memo(function PixelPicture({ art, scale = 2 }: PixelPictureProps) {
   return (
     <svg
       className="ui-pixel-icon"
@@ -34,7 +36,7 @@ export function PixelPicture({ art, scale = 2 }: PixelPictureProps) {
       ))}
     </svg>
   );
-}
+});
 
 export interface PixelIconProps {
   readonly name: IconName;

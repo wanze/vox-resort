@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { previewUrl } from '../features/catalog/adapters/previews';
 import { createHudOverlay } from '../features/hud/adapters/hudOverlay';
 import { markersOf } from '../features/hud/domain/markers';
@@ -36,11 +45,7 @@ import { track } from '../features/analytics/adapters/tracker';
 import { startedOf, type GameSource } from '../features/analytics/domain/gameEvents';
 import { useDebug } from './useDebug';
 import { DEBUG_MODE } from './debugFlag';
-import { PhotoBar } from '../features/photo/components/PhotoBar';
 import { PhotoFilterDefs } from '../features/photo/components/PhotoFilterDefs';
-import { PhotoViewfinder } from '../features/photo/components/PhotoViewfinder';
-import { Newspaper } from '../features/newspaper/components/Newspaper';
-import { PhotoCall } from '../features/newspaper/components/PhotoCall';
 import { isCompact, type LayoutMode } from '../features/hud/domain/layoutMode';
 import type { PhotoControls } from '../features/photo/components/photoControls';
 import type { SharedResort } from '../features/sharing/domain/sharedResort';
@@ -66,6 +71,21 @@ import type { BuildNote } from '../features/hud/domain/views';
 import { createHudStore, type HudStore } from '../features/hud/domain/hudStore';
 import { useHudSlice } from '../features/hud/components/useHudSlice';
 import type { SaveControls } from '../features/saves/components/saveControls';
+
+const PhotoBar = lazy(() =>
+  import('../features/photo/components/PhotoBar').then((m) => ({ default: m.PhotoBar })),
+);
+const PhotoViewfinder = lazy(() =>
+  import('../features/photo/components/PhotoViewfinder').then((m) => ({
+    default: m.PhotoViewfinder,
+  })),
+);
+const Newspaper = lazy(() =>
+  import('../features/newspaper/components/Newspaper').then((m) => ({ default: m.Newspaper })),
+);
+const PhotoCall = lazy(() =>
+  import('../features/newspaper/components/PhotoCall').then((m) => ({ default: m.PhotoCall })),
+);
 
 const GAME_TITLE = 'Vox Resort';
 
@@ -406,10 +426,10 @@ function PaperLayer(props: { readonly newspaper: NewspaperState; readonly playin
   const { open } = newspaper.paper;
   if (!props.playing) return null;
   return (
-    <>
+    <Suspense fallback={null}>
       <PhotoCall call={newspaper.call} />
       {open ? <Newspaper paper={open} controls={newspaper.paper} /> : null}
-    </>
+    </Suspense>
   );
 }
 
@@ -419,8 +439,10 @@ function PhotoLayer(props: { readonly photo: PhotoControls; readonly layout: Lay
   return (
     <>
       <PhotoFilterDefs />
-      <PhotoViewfinder photo={props.photo} />
-      <PhotoBar photo={props.photo} compact={isCompact(props.layout)} />
+      <Suspense fallback={null}>
+        <PhotoViewfinder photo={props.photo} />
+        <PhotoBar photo={props.photo} compact={isCompact(props.layout)} />
+      </Suspense>
     </>
   );
 }

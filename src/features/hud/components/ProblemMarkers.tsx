@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import { memo, type RefObject } from 'react';
 import type { Advice } from '../../sim/domain/advice';
 import { markersOf, orderedTiles, tileKey, type Marker, type OrderSpot } from '../domain/markers';
 import { severityOf } from '../domain/news';
@@ -7,7 +7,7 @@ import { PixelIcon } from '../../../shared/components/PixelIcon';
 
 type Tile = { readonly tileX: number; readonly tileZ: number };
 
-export interface ProblemMarkersProps {
+interface ProblemMarkersProps {
   readonly advice: readonly Advice[];
   readonly shown: boolean;
   // Positioned by the render loop, as the clock is; React only says what each one is.
@@ -82,7 +82,13 @@ function MarkerSpot({
   );
 }
 
-export function ProblemMarkers({ advice, shown, orders, elements, ...props }: ProblemMarkersProps) {
+export const ProblemMarkers = memo(function ProblemMarkers({
+  advice,
+  shown,
+  orders,
+  elements,
+  ...props
+}: ProblemMarkersProps) {
   if (!shown) return null;
   const ordered = orderedTiles(orders);
   return (
@@ -100,4 +106,4 @@ export function ProblemMarkers({ advice, shown, orders, elements, ...props }: Pr
       ))}
     </div>
   );
-}
+});

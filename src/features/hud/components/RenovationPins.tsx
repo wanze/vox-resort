@@ -1,11 +1,11 @@
-import type { RefObject } from 'react';
+import { memo, type RefObject } from 'react';
 import type { WorksPin } from '../../sim/domain/condition';
 import { PixelIcon } from '../../../shared/components/PixelIcon';
 import { worksWords } from './RenovateAction';
 
 type Tile = { readonly tileX: number; readonly tileZ: number };
 
-export interface RenovationPinsProps {
+interface RenovationPinsProps {
   readonly works: readonly WorksPin[];
   readonly shown: boolean;
   // Positioned, and their bars filled, by the render loop; React only says what each one is.
@@ -15,7 +15,12 @@ export interface RenovationPinsProps {
 
 const toldOf = (pin: WorksPin): string => `${pin.label}: ${worksWords(pin.works)}`;
 
-export function RenovationPins({ works, shown, elements, onSelectAt }: RenovationPinsProps) {
+export const RenovationPins = memo(function RenovationPins({
+  works,
+  shown,
+  elements,
+  onSelectAt,
+}: RenovationPinsProps) {
   if (!shown) return null;
   return (
     <div className="hud-works">
@@ -46,4 +51,4 @@ export function RenovationPins({ works, shown, elements, onSelectAt }: Renovatio
       ))}
     </div>
   );
-}
+});

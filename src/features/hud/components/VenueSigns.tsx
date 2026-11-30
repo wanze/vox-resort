@@ -1,11 +1,11 @@
-import type { RefObject } from 'react';
+import { memo, type RefObject } from 'react';
 import { signsUnder, type SignSpot } from '../domain/signs';
 import { PixelIcon } from '../../../shared/components/PixelIcon';
 import { SIGN_ICONS } from './signIcons';
 
 type Tile = { readonly tileX: number; readonly tileZ: number };
 
-export interface VenueSignsProps {
+interface VenueSignsProps {
   readonly spots: readonly SignSpot[];
   readonly shown: boolean;
   // Alt is held, so every sign says its name.
@@ -17,7 +17,14 @@ export interface VenueSignsProps {
   readonly onSelectAt: (at: Tile) => void;
 }
 
-export function VenueSigns({ spots, shown, named, marked, elements, onSelectAt }: VenueSignsProps) {
+export const VenueSigns = memo(function VenueSigns({
+  spots,
+  shown,
+  named,
+  marked,
+  elements,
+  onSelectAt,
+}: VenueSignsProps) {
   if (!shown) return null;
   const under = signsUnder(spots, marked);
   return (
@@ -50,4 +57,4 @@ export function VenueSigns({ spots, shown, named, marked, elements, onSelectAt }
       ))}
     </div>
   );
-}
+});

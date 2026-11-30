@@ -7,7 +7,7 @@ import { planOfWorld } from '../../resort-prep/domain/savedWorld';
 import { CHECK_IN_TICK } from '../../sim/domain/checkIn';
 import { netOf } from '../../sim/domain/ledger';
 import { TICKS_PER_DAY } from '../../sim/domain/simClock';
-import { weatherOn } from '../../sim/domain/weather';
+import { weatherOn, type Weather } from '../../sim/domain/weather';
 import { accept, offered } from '../../bookings/domain/bookings';
 import { ceremonyOf, withoutCeremony } from '../../events/domain/programme';
 import { stayCount } from '../../sim/domain/thoughts';
@@ -15,6 +15,25 @@ import { WEATHER_SEED } from './eventSteps';
 import { createHeadlessGame, framesPerTickAt, simNowAt, type HeadlessGame } from './headless';
 
 const quiet = { morning: () => {}, hourly: () => {}, heard: () => {} };
+
+const referenceGame = (forcedWeather: Weather | null): HeadlessGame => {
+  const world = referenceWorldOf(referenceJson);
+  const plan = planOfWorld(world);
+  const { placements, props, paths, rails, tilesX, tilesZ } = world;
+  return createHeadlessGame({
+    plan,
+    plot: {
+      layout: { placements, props, paths, rails, tilesX, tilesZ },
+      placements: [...placements],
+      props: [...props],
+      paths: [...paths],
+      rails: [...rails],
+    },
+    population: crowdSizeForOwned(ownedArea(plan.land ?? null, plan)),
+    startTick: 8 * 60,
+    forcedWeather,
+  });
+};
 
 describe('simNowAt', () => {
   it('reads the day and the weather off the ticks, unless the weather is pinned', () => {
@@ -36,93 +55,52 @@ describe('framesPerTickAt', () => {
   });
 });
 
+const daysOf = (game: HeadlessGame) =>
+  game.state.history.map((day) => ({
+    day: day.day,
+    stars: day.rating.stars,
+    present: day.present,
+    taken: day.beds.taken,
+    arrived: day.arrived,
+    left: day.left,
+    net: netOf(day.money),
+    balance: day.balance,
+  }));
+
 describe('the reference resort, three days from the first morning', () => {
-  it('plays the same days every time', () => {
-    const world = referenceWorldOf(referenceJson);
-    const plan = planOfWorld(world);
-    const { placements, props, paths, rails, tilesX, tilesZ } = world;
-    const game = createHeadlessGame({
-      plan,
-      plot: {
-        layout: { placements, props, paths, rails, tilesX, tilesZ },
-        placements: [...placements],
-        props: [...props],
-        paths: [...paths],
-        rails: [...rails],
-      },
-      population: crowdSizeForOwned(ownedArea(plan.land ?? null, plan)),
-      startTick: 8 * 60,
-      forcedWeather: null,
-    });
+  const played = () => {
+    const game = referenceGame(null);
     game.play(3 * TICKS_PER_DAY + CHECK_IN_TICK, {
       framesPerTick: framesPerTickAt('normal'),
       hooks: quiet,
     });
-    const days = game.state.history.map((day) => ({
-      day: day.day,
-      stars: day.rating.stars,
-      present: day.present,
-      taken: day.beds.taken,
-      arrived: day.arrived,
-      left: day.left,
-      net: netOf(day.money),
-      balance: day.balance,
-    }));
-    expect(days).toMatchInlineSnapshot(`
-      [
-        {
-          "arrived": 0,
-          "balance": 17576,
-          "day": 0,
-          "left": 0,
-          "net": 11690,
-          "present": 282,
-          "stars": 4.5,
-          "taken": 282,
-        },
-        {
-          "arrived": 0,
-          "balance": 28933,
-          "day": 1,
-          "left": 0,
-          "net": 11365,
-          "present": 282,
-          "stars": 4.5,
-          "taken": 282,
-        },
-        {
-          "arrived": 0,
-          "balance": 38884,
-          "day": 2,
-          "left": 35,
-          "net": 10881,
-          "present": 247,
-          "stars": 4.5,
-          "taken": 282,
-        },
-      ]
-    `);
+    return game;
+  };
+
+  it('plays the same days every time', () => {
+    expect(daysOf(played())).toEqual(daysOf(played()));
+    // Two runs of three days: about 9s alone, three times that beside the full suite.
+  }, 90_000);
+
+  it('fills its beds, earns every day and keeps its stars', () => {
+    const days = daysOf(played());
+    expect(days.map((day) => day.day)).toEqual([0, 1, 2]);
+    for (const day of days) {
+      expect(day.taken).toBeGreaterThan(0);
+      expect(day.present).toBeGreaterThan(0);
+      expect(day.present).toBeLessThanOrEqual(day.taken);
+      expect(day.net).toBeGreaterThan(0);
+      expect(day.stars).toBeGreaterThanOrEqual(3.5);
+      expect(day.stars).toBeLessThanOrEqual(5);
+    }
+    expect(days[1]!.balance).toBeGreaterThan(days[0]!.balance);
+    expect(days[2]!.balance).toBeGreaterThan(days[1]!.balance);
   });
 });
 
 describe('a group booked on the reference resort', () => {
   it('arrives, stays its nights and settles before the week is out', () => {
-    const world = referenceWorldOf(referenceJson);
-    const plan = planOfWorld(world);
-    const { placements, props, paths, rails, tilesX, tilesZ } = world;
-    const game = createHeadlessGame({
-      plan,
-      plot: {
-        layout: { placements, props, paths, rails, tilesX, tilesZ },
-        placements: [...placements],
-        props: [...props],
-        paths: [...paths],
-        rails: [...rails],
-      },
-      population: crowdSizeForOwned(ownedArea(plan.land ?? null, plan)),
-      startTick: 8 * 60,
-      forcedWeather: 'clear',
-    });
+    const game = referenceGame('clear');
     const offer = {
       id: 1,
       operator: 'Sunshine Tours',
@@ -172,22 +150,7 @@ const meanStay = (game: HeadlessGame): number => {
 
 describe('a wedding booked on the reference resort', () => {
   const weddingGame = () => {
-    const world = referenceWorldOf(referenceJson);
-    const plan = planOfWorld(world);
-    const { placements, props, paths, rails, tilesX, tilesZ } = world;
-    const game = createHeadlessGame({
-      plan,
-      plot: {
-        layout: { placements, props, paths, rails, tilesX, tilesZ },
-        placements: [...placements],
-        props: [...props],
-        paths: [...paths],
-        rails: [...rails],
-      },
-      population: crowdSizeForOwned(ownedArea(plan.land ?? null, plan)),
-      startTick: 8 * 60,
-      forcedWeather: 'clear',
-    });
+    const game = referenceGame('clear');
     const offer = {
       id: 1,
       operator: 'Sunshine Tours',

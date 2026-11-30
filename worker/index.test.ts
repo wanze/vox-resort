@@ -23,6 +23,25 @@ function post(body: unknown, headers: Record<string, string> = {}): Request {
   });
 }
 
+// A stream body leaves Content-Length unset, so only the Worker's own count can catch its size.
+function streamed(body: unknown): Request {
+  const stream =
+    body instanceof ReadableStream
+      ? body
+      : new ReadableStream<Uint8Array>({
+          start: (controller) => {
+            controller.enqueue(new TextEncoder().encode(JSON.stringify(body)));
+            controller.close();
+          },
+        });
+  return new Request('https://vox-resort.com/e', {
+    method: 'POST',
+    body: stream,
+    duplex: 'half',
+    headers: { Origin: 'https://vox-resort.com', 'User-Agent': SAFARI },
+  } as RequestInit);
+}
+
 const fetchOf = (request: Request, env: Parameters<typeof worker.fetch>[1]) =>
   worker.fetch(request as Parameters<typeof worker.fetch>[0], env);
 
@@ -68,7 +87,30 @@ describe('the analytics worker', () => {
   it('refuses a body larger than any batch, however it is announced', async () => {
     const { env } = envWith();
     const padded = { ...batch, padding: 'x'.repeat(20_000) };
-    expect((await fetchOf(post(padded), env)).status).toBe(400);
+    expect((await fetchOf(post(padded), env)).status).toBe(413);
+  });
+
+  it('refuses a malformed Content-Length as too long', async () => {
+    const { env, written } = envWith();
+    const response = await fetchOf(post(batch, { 'Content-Length': 'abc' }), env);
+    expect(response.status).toBe(413);
+    expect(written).toEqual([]);
+  });
+
+  it('measures the body in bytes', async () => {
+    const { env, written } = envWith();
+    const response = await fetchOf(streamed({ ...batch, padding: '€'.repeat(6_000) }), env);
+    expect(response.status).toBe(413);
+    expect(written).toEqual([]);
+  });
+
+  it('answers a body that cuts off as too long', async () => {
+    const { env, written } = envWith();
+    const cut = new ReadableStream<Uint8Array>({
+      start: (controller) => controller.error(new Error('cut')),
+    });
+    expect((await fetchOf(streamed(cut), env)).status).toBe(413);
+    expect(written).toEqual([]);
   });
 
   it('answers any other path with not found', async () => {

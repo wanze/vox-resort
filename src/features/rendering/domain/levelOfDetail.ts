@@ -17,6 +17,14 @@ export interface DetailView {
   readonly lens: DetailLens;
 }
 
+export function sameView(a: DetailView | null, b: DetailView | null): boolean {
+  if (a === null || b === null) return a === b;
+  if (a.x !== b.x || a.y !== b.y || a.z !== b.z || a.lens.kind !== b.lens.kind) return false;
+  return a.lens.kind === 'perspective'
+    ? a.lens.focalPixels === (b.lens as typeof a.lens).focalPixels
+    : a.lens.pixelsPerVoxel === (b.lens as typeof a.lens).pixelsPerVoxel;
+}
+
 // The rasteriser and multisampling blur a step that small into the one beside it.
 export const COARSE_VOXEL_PIXELS = 1.5;
 

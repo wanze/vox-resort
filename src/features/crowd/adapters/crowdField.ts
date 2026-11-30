@@ -21,7 +21,12 @@ import {
   POSE_STRIDE,
 } from '../../rendering/adapters/figureField';
 import { DRAWN_POSE, poseWith, STANDING, WALK } from '../../rendering/domain/poses';
-import { pixelsPerVoxel, standsOut, type DetailView } from '../../rendering/domain/levelOfDetail';
+import {
+  pixelsPerVoxel,
+  sameView,
+  standsOut,
+  type DetailView,
+} from '../../rendering/domain/levelOfDetail';
 import type { ModelGeometry } from '../../rendering/adapters/voxelMeshBuilder';
 import { standTurned } from '../../rendering/adapters/movingField';
 import { buildPutField, type PutField } from '../../rendering/adapters/putField';
@@ -100,9 +105,11 @@ export interface CrowdField {
   readonly count: number;
   readonly drawCalls: number;
   readonly triangleCount: number;
-  // One call so the walk cycle and the walk are stepped by the same clamped, scaled dt.
-  // A zero dt still writes: who is too small to draw follows the camera, not the clock.
+  // One call so the walk cycle and the walk are stepped by the same clamped, scaled dt. A zero dt
+  // writes only when something else changed: the view, the rain, a spectacle, or a touch.
   advance(dt: number, scale: number): void;
+  // Something the field reads changed in place, as the sim's offPlot or a recast cast.
+  touch(): void;
   setView(view: DetailView | null): void;
   // A rebuild renumbers the places, so it hands over a new cast rather than a new field.
   drawAs(next: DrawnAs | null): void;
@@ -967,7 +974,12 @@ export function buildCrowdField(options: CrowdFieldOptions): CrowdField {
   let hidden: number | null = null;
   let talk = talkFor(crowd.capacity);
   let watching: Watching = { spectacles: null, joinsIn: options.joinsIn ?? true };
+  // Spectacles are filled in place, so whatever is watched may have changed: kept stale while
+  // anything is, and written once more when nothing is, to let the cheering stop.
+  const watchesAny = (): boolean => (watching.spectacles?.count ?? 0) > 0;
+  let stale = true;
   const writeAll = (seconds = 0): void => {
+    stale = watchesAny();
     drawnCount = 0;
     if (talk.side.length < crowd.capacity) talk = talkFor(crowd.capacity);
     findTalkers(talk, crowd, drawnAs, { seconds, clock, watching });
@@ -1001,7 +1013,11 @@ export function buildCrowdField(options: CrowdFieldOptions): CrowdField {
       return talk;
     },
     setView(next) {
+      if (!sameView(view, next)) stale = true;
       view = next;
+    },
+    touch() {
+      stale = true;
     },
     drawAs(next) {
       drawnAs = next;
@@ -1034,11 +1050,14 @@ export function buildCrowdField(options: CrowdFieldOptions): CrowdField {
         stepCrowd(crowd, step);
         clock += step;
         walk.setClock(clock);
+        stale = true;
       }
-      writeAll(step > 0 ? step / scale : 0);
+      if (stale || watchesAny()) writeAll(step > 0 ? step / scale : 0);
     },
     watch(spectacles) {
-      if (spectacles !== watching.spectacles) watching = { ...watching, spectacles };
+      if (spectacles === watching.spectacles) return;
+      watching = { ...watching, spectacles };
+      stale = true;
     },
     relocate(network, holds) {
       crowd = reseatCrowd(crowd, network, holds);
@@ -1050,6 +1069,7 @@ export function buildCrowdField(options: CrowdFieldOptions): CrowdField {
       writeAll();
     },
     rain(on, gusty = false) {
+      if (on !== rain.on || gusty !== rain.gusty) stale = true;
       rain.on = on;
       rain.gusty = gusty;
     },

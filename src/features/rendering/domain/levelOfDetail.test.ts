@@ -11,6 +11,7 @@ import {
   perspectiveLens,
   pixelsPerVoxel,
   regionLevelOf,
+  sameView,
   standsOut,
   worthCoarsening,
 } from './levelOfDetail';
@@ -117,5 +118,15 @@ describe('worthCoarsening', () => {
 
   it('refuses a coarse model with nothing in it', () => {
     expect(worthCoarsening(1000, 0)).toBe(false);
+  });
+});
+
+describe('sameView', () => {
+  it('holds two equal views the same and a moved one not', () => {
+    const view = { x: 1, y: 2, z: 3, lens: perspectiveLens(1000, 60) };
+    expect(sameView(view, { ...view, lens: perspectiveLens(1000, 60) })).toBe(true);
+    expect(sameView(view, { ...view, x: 1.5 })).toBe(false);
+    expect(sameView(view, null)).toBe(false);
+    expect(sameView(null, null)).toBe(true);
   });
 });

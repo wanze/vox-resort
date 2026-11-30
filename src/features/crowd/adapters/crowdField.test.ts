@@ -188,6 +188,9 @@ const meshes = (group: { children: unknown[] }): InstancedMesh[] =>
 const poseOf = (mesh: InstancedMesh): BufferAttribute =>
   mesh.geometry.getAttribute('pose') as BufferAttribute;
 
+const versionsOf = (field: { group: { children: unknown[] } }): number[][] =>
+  meshes(field.group).map((mesh) => [mesh.instanceMatrix.version, poseOf(mesh).version]);
+
 function positionOf(mesh: InstancedMesh, slot: number): Vector3 {
   const matrix = new Matrix4();
   mesh.getMatrixAt(slot, matrix);
@@ -505,6 +508,92 @@ describe('buildCrowdField', () => {
     field.advance(0, 1);
     expect(field.drawnCount).toBe(0);
     expect([...crowd.x]).toEqual(before);
+    field.dispose();
+  });
+
+  it('keeps last frame’s buffers on a frame that steps nobody and changes nothing', () => {
+    const field = buildCrowdField({ crowd: crowdOf(40), models: MODELS });
+    field.advance(1 / 60, 1);
+    const before = versionsOf(field);
+    const drawn = field.drawnCount;
+    field.advance(0, 1);
+    expect(versionsOf(field)).toEqual(before);
+    expect(field.drawnCount).toBe(drawn);
+    field.dispose();
+  });
+
+  it('rewrites on a frame that steps nobody once the view moved, and not for an equal view', () => {
+    const field = buildCrowdField({ crowd: crowdOf(40), models: MODELS });
+    field.advance(1 / 60, 1);
+    const before = versionsOf(field);
+    field.setView({ x: 1, y: 0, z: 0, lens: orthographicLens(400, 100) });
+    field.advance(0, 1);
+    const moved = versionsOf(field);
+    expect(moved).not.toEqual(before);
+    field.setView({ x: 1, y: 0, z: 0, lens: orthographicLens(400, 100) });
+    field.advance(0, 1);
+    expect(versionsOf(field)).toEqual(moved);
+    field.dispose();
+  });
+
+  it('rewrites a frame that steps nobody only once touched, as the sim must after a tick', () => {
+    const crowd = crowdOf(6);
+    const field = buildCrowdField({ crowd, models: MODELS });
+    field.advance(1 / 60, 1);
+    takeOffPlot(crowd, 1, crowd.x[1]!, crowd.y[1]!, crowd.z[1]!);
+    field.advance(0, 1);
+    expect(field.drawnCount).toBe(6);
+    const before = versionsOf(field);
+    field.touch();
+    field.advance(0, 1);
+    expect(field.drawnCount).toBe(5);
+    expect(versionsOf(field)).not.toEqual(before);
+    field.dispose();
+  });
+
+  it('writes at once when the hidden person changes, and not again on the frame after', () => {
+    const field = buildCrowdField({ crowd: crowdOf(6), models: MODELS });
+    field.advance(1 / 60, 1);
+    const before = versionsOf(field);
+    field.hide(3);
+    const hidden = versionsOf(field);
+    expect(hidden).not.toEqual(before);
+    field.advance(0, 1);
+    expect(versionsOf(field)).toEqual(hidden);
+    field.dispose();
+  });
+
+  it('rewrites a frame that steps nobody once the rain changes, and not while it holds', () => {
+    const field = buildCrowdField({ crowd: crowdOf(6), models: MODELS });
+    field.advance(1 / 60, 1);
+    field.rain(false);
+    field.advance(0, 1);
+    const before = versionsOf(field);
+    field.rain(true, true);
+    field.advance(0, 1);
+    const wet = versionsOf(field);
+    expect(wet).not.toEqual(before);
+    field.rain(true, true);
+    field.advance(0, 1);
+    expect(versionsOf(field)).toEqual(wet);
+    field.dispose();
+  });
+
+  it('rewrites every frame that steps nobody while something is watched, and once after', () => {
+    const field = buildCrowdField({ crowd: crowdOf(6), models: MODELS });
+    const spectacles = watching('sky', { x: 60, y: 200, z: 40 });
+    field.watch(spectacles);
+    field.advance(1 / 60, 1);
+    let before = versionsOf(field);
+    field.advance(0, 1);
+    expect(versionsOf(field)).not.toEqual(before);
+    spectacles.count = 0;
+    before = versionsOf(field);
+    field.advance(0, 1);
+    expect(versionsOf(field)).not.toEqual(before);
+    before = versionsOf(field);
+    field.advance(0, 1);
+    expect(versionsOf(field)).toEqual(before);
     field.dispose();
   });
 
@@ -1126,9 +1215,11 @@ describe('a crowd in the rain', () => {
     expect(umbrellaMeshes(field).every((mesh) => mesh.count === 0)).toBe(true);
     drawnAs.pose[person] = RESTING.standing;
     drawnAs.chair[person] = 1;
+    field.touch();
     field.advance(0, 1);
     expect(umbrellaMeshes(field).every((mesh) => mesh.count === 0)).toBe(true);
     drawnAs.chair[person] = 0;
+    field.touch();
     field.advance(0, 1);
     expect(umbrellaMeshes(field)[umbrellaColourOf(person)]!.count).toBe(1);
     const pose = drawnOf({ children: peopleMeshes(field.group) }).find(
@@ -1312,6 +1403,7 @@ describe('a crowd with luggage', () => {
     )!;
     expect(Math.floor(sat.pose)).toBe(RESTING.sitting);
     drawnAs.chair[person] = 1;
+    field.touch();
     field.advance(0, 1);
     expect(bagsHeld(field)).toBe(0);
     field.dispose();
@@ -1362,6 +1454,7 @@ describe('a crowd with luggage', () => {
       positionOf(cart, 0).distanceTo(new Vector3(expected.x, expected.y, expected.z)),
     ).toBeLessThan(1e-4);
     parked = [];
+    field.touch();
     field.advance(0, 1);
     expect(cart.count).toBe(0);
     field.dispose();
@@ -1385,6 +1478,7 @@ describe('a crowd with luggage', () => {
     const empty = field.group.getObjectByName('luggage-cart-empty-lit') as InstancedMesh;
     expect(empty.count).toBe(3);
     free = 1;
+    field.touch();
     field.advance(0, 1);
     expect(empty.count).toBe(1);
     expect(positionOf(empty, 0).distanceTo(new Vector3(20, 1, 3))).toBeLessThan(1e-4);

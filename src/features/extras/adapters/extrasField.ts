@@ -126,7 +126,11 @@ export function buildExtrasField(options: ExtrasFieldOptions): ExtrasField {
     },
     advance(dt, scale) {
       const any = show();
-      if (any || drewAny) field.advance(dt, scale);
+      // The extras write the arrays the field draws in place, on any frame.
+      if (any || drewAny) {
+        field.touch();
+        field.advance(dt, scale);
+      }
       drewAny = any;
     },
     setView(view) {

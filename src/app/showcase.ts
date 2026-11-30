@@ -1681,6 +1681,9 @@ function lightTheFires(resort: Resort): void {
 
 function recastAll(resort: Resort): void {
   recast(resort.cast, resort.casting, resort.crowd.crowd.seatBy);
+  // In place, so the fields are told; it follows every sim tick, which takes people on and off the plot.
+  resort.crowd.touch();
+  resort.staff.touch();
   allowHire(resort);
   const { staffRouter, venues } = resort;
   noteShows(
@@ -3170,6 +3173,7 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
   // Kept across rebuilds, though a new cast starts everybody on a fresh leg anyway.
   let actSeconds = 0;
   let spectacles = spectaclesFor(0);
+  let posed = false;
   let lastShare: number | null = null;
   let drawnLitter: DrawnLitter = { litter: null, version: -1 };
   const litterKinds = litterKindsOf(catalogue.litter);
@@ -4121,6 +4125,9 @@ export async function mountShowcase(options: ShowcaseOptions): Promise<Showcase>
     performOnSand(current().cast, actSeconds, clock.ticks);
     performStaff(current(), actSeconds, clock.ticks, heardWhistles);
     photo.hold();
+    // A selfie poses a guest whatever the clock does, and leaving photo mode puts them back.
+    if (photo.active || posed) current().crowd.touch();
+    posed = photo.active;
     current().ballField.write(current().cast.played);
     const crowdStarted = timer.start();
     spectacles = gatherSpectacles(spectacles, current(), fireworks, actSeconds, crowdScale);
